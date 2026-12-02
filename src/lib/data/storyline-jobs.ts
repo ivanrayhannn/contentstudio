@@ -65,15 +65,6 @@ const SIMULATED_ERRORS = [
 ];
 let failCounter = 0;
 
-/** Pengaturan mode data tiruan. */
-export async function getSimulationSettings() {
-  return { ...mockSettings };
-}
-
-export async function setSimulateFailures(enabled: boolean): Promise<void> {
-  mockSettings.failJobs = enabled;
-}
-
 /** Majukan semua job tiruan sesuai waktu sekarang. Dipanggil sebelum membaca data. */
 export function syncSimulatedJobs(now = Date.now()): void {
   for (const [jobId, sim] of Object.entries(mockSimulations)) {

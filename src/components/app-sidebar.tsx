@@ -7,7 +7,8 @@ import {
   PlugIcon,
 } from "lucide-react";
 
-import { SimulationToggle } from "@/components/simulation-toggle";
+import { SimulationPanel } from "@/components/simulation-panel";
+import type { SimulationSettings } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -20,11 +21,11 @@ const navItems = [
 
 export function AppSidebar({
   active,
-  simulateFailures,
+  simulation,
 }: {
   active: string;
-  /** Status toggle "Simulasikan job gagal" (mode data tiruan). */
-  simulateFailures: boolean;
+  /** Pengaturan panel "Data tiruan". */
+  simulation: SimulationSettings;
 }) {
   return (
     <aside className="flex shrink-0 flex-col border-b bg-sidebar text-sidebar-foreground md:h-dvh md:w-56 md:border-r md:border-b-0">
@@ -73,7 +74,7 @@ export function AppSidebar({
       </nav>
 
       <div className="mt-auto hidden space-y-3 p-3 md:block">
-        <SimulationToggle failJobs={simulateFailures} />
+        <SimulationPanel settings={simulation} />
         <p className="px-1 text-xs text-muted-foreground">Berjalan lokal · tanpa akun</p>
       </div>
     </aside>

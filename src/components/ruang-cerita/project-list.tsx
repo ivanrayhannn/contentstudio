@@ -58,16 +58,18 @@ export function ProjectList({
             </Button>
           </NewProjectDialog>
         </div>
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari judul atau ide…"
-            aria-label="Cari proyek"
-            className="pl-8"
-          />
-        </div>
+        {projects.length > 0 && (
+          <div className="relative">
+            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari judul atau ide…"
+              aria-label="Cari proyek"
+              className="pl-8"
+            />
+          </div>
+        )}
       </div>
 
       <ul className="max-h-[45dvh] min-h-0 flex-1 overflow-y-auto p-2 md:max-h-none">
@@ -116,7 +118,13 @@ export function ProjectList({
           );
         })}
 
-        {filtered.length === 0 && (
+        {projects.length === 0 && (
+          <li className="px-3 py-6 text-sm text-muted-foreground">
+            Belum ada proyek. Proyek yang kamu buat akan muncul di sini.
+          </li>
+        )}
+
+        {projects.length > 0 && filtered.length === 0 && (
           <li className="px-3 py-8 text-center text-sm text-muted-foreground">
             Tidak ada proyek yang cocok dengan “{query}”.
             <div className="mt-3">

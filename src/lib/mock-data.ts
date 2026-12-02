@@ -224,7 +224,14 @@ export interface JobSimulation {
 export interface SimulationSettings {
   /** Job baru dibuat gagal di tengah jalan — untuk menguji penanganan error. */
   failJobs: boolean;
+  /** Daftar proyek tampil kosong (data tidak dihapus) — untuk melihat tampilan awal. */
+  emptyWorkspace: boolean;
 }
+
+export const DEFAULT_SIMULATION_SETTINGS: SimulationSettings = {
+  failJobs: false,
+  emptyWorkspace: false,
+};
 
 export const SIM_QUEUED_MS = 1_200;
 export const SIM_RUN_MS = 6_000;
@@ -253,12 +260,19 @@ const store = (globalStore.__studioCeritaMock ??= {
       runMs: SIM_RUN_MS,
     },
   },
-  settings: { failJobs: false },
+  settings: { ...DEFAULT_SIMULATION_SETTINGS },
 });
 
 // Store lama (mis. dari HMR saat dev) mungkin dibuat sebelum field ini ada.
 store.simulations ??= {};
-store.settings ??= { failJobs: false };
+store.settings ??= { ...DEFAULT_SIMULATION_SETTINGS };
+// Lengkapi field baru di tempat — jangan ganti objeknya, karena modul ini bisa
+// dievaluasi lebih dari sekali dan semua salinan harus memegang objek yang sama.
+for (const [key, value] of Object.entries(DEFAULT_SIMULATION_SETTINGS)) {
+  if (!(key in store.settings)) {
+    (store.settings as unknown as Record<string, boolean>)[key] = value;
+  }
+}
 
 export const mockProjects = store.projects;
 export const mockStorylines = store.storylines;

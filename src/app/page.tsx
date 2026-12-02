@@ -1,13 +1,10 @@
-import { PlusIcon } from "lucide-react";
-
 import { AppSidebar } from "@/components/app-sidebar";
 import { JobWatcher } from "@/components/ruang-cerita/job-watcher";
-import { NewProjectDialog } from "@/components/ruang-cerita/new-project-dialog";
-import { Button } from "@/components/ui/button";
+import { EmptyWorkspace } from "@/components/ruang-cerita/empty-workspace";
 import { ProjectDetail } from "@/components/ruang-cerita/project-detail";
 import { ProjectList } from "@/components/ruang-cerita/project-list";
 import { getProjectDetail, listProjects } from "@/lib/data/projects";
-import { getSimulationSettings } from "@/lib/data/storyline-jobs";
+import { getSimulationSettings } from "@/lib/data/simulation";
 import { isJobActive } from "@/lib/jobs";
 
 export default async function RuangCeritaPage({
@@ -17,18 +14,28 @@ export default async function RuangCeritaPage({
 }) {
   const { proyek } = await searchParams;
   const projects = await listProjects();
-  const selectedId =
-    projects.find((p) => p.id === proyek)?.id ?? projects[0]?.id ?? null;
+  const requested = proyek ? projects.find((p) => p.id === proyek) : undefined;
+  const selectedId = requested?.id ?? projects[0]?.id ?? null;
+  const notFound = !!proyek && !requested && projects.length > 0;
   const detail = selectedId ? await getProjectDetail(selectedId) : null;
   const settings = await getSimulationSettings();
 
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:flex-row">
-      <AppSidebar active="Ruang Cerita" simulateFailures={settings.failJobs} />
+      <AppSidebar active="Ruang Cerita" simulation={settings} />
       <ProjectList projects={projects} selectedId={selectedId} />
       <main className="min-w-0 flex-1 md:overflow-y-auto">
         {detail ? (
           <>
+            {notFound && (
+              <p
+                role="status"
+                className="mx-4 mt-4 rounded-lg border bg-muted/60 px-3 py-2 text-xs text-muted-foreground md:mx-8"
+              >
+                Proyek yang kamu buka tidak ditemukan (mungkin sudah dihapus). Menampilkan proyek
+                terbaru.
+              </p>
+            )}
             <JobWatcher
               key={detail.project.id}
               job={detail.latestJob}
@@ -39,19 +46,7 @@ export default async function RuangCeritaPage({
             <ProjectDetail detail={detail} />
           </>
         ) : (
-          <div className="grid h-full place-items-center p-8 text-center">
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                Belum ada proyek. Mulai dengan menulis satu ide cerita.
-              </p>
-              <NewProjectDialog>
-                <Button>
-                  <PlusIcon />
-                  Proyek Baru
-                </Button>
-              </NewProjectDialog>
-            </div>
-          </div>
+          <EmptyWorkspace />
         )}
       </main>
     </div>

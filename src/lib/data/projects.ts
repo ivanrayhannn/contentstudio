@@ -1,7 +1,7 @@
 import "server-only";
 
 import { syncSimulatedJobs } from "@/lib/data/storyline-jobs";
-import { mockJobs, mockProjects, mockStorylines } from "@/lib/mock-data";
+import { mockJobs, mockProjects, mockSettings, mockStorylines } from "@/lib/mock-data";
 import type { AiJob, Project, ProjectDetail, ProjectSummary } from "@/lib/types";
 import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project";
 
@@ -28,6 +28,7 @@ function latestJobFor(projectId: string): AiJob | null {
 /** Semua proyek, terbaru diperbarui di atas. */
 export async function listProjects(): Promise<ProjectSummary[]> {
   syncSimulatedJobs();
+  if (mockSettings.emptyWorkspace) return [];
   return mockProjects
     .map((project) => ({
       ...project,
@@ -83,6 +84,8 @@ export async function createProject(input: NewProjectInput): Promise<Project> {
     updatedAt: now,
   };
   mockProjects.push(project);
+  // Simulasi "ruang kosong" berakhir begitu proyek pertama dibuat.
+  mockSettings.emptyWorkspace = false;
   return project;
 }
 

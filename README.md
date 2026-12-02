@@ -27,3 +27,14 @@ Backend (SQLite + Drizzle, antrean `ai_jobs`, MCP) menyusul.
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/projects.ts` | Lapisan data (kontrak untuk backend). Saat ini membaca data tiruan. |
 | `src/lib/mock-data.ts` | Data tiruan fase frontend. |
+
+## Mode data tiruan (fase frontend)
+
+Selama backend belum ada, semua data hidup di memori server
+(`src/lib/mock-data.ts`) dan kembali ke data awal saat server di-restart.
+Job "Buat Storyline" disimulasikan (Menunggu → Diproses → Selesai, ±7 detik).
+
+Panel **Data tiruan** di sidebar membantu mencoba keadaan yang sulit dicapai:
+
+- **Simulasikan job gagal** — job berikutnya gagal di 40% dengan pesan error realistis.
+- **Tampilkan ruang kosong** — daftar proyek tampil kosong (data tidak dihapus).
