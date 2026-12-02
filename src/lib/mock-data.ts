@@ -3,9 +3,14 @@ import type { AiJob, Project, Storyline } from "@/lib/types";
 /**
  * Data tiruan untuk fase frontend. Dipakai oleh `src/lib/data/projects.ts`
  * sampai backend (SQLite + Drizzle) tersedia.
+ *
+ * Seed di bawah disalin ke satu store di `globalThis`, karena Next.js bisa
+ * memuat modul ini lebih dari sekali (bundle server action vs. bundle
+ * halaman). Tanpa itu, proyek yang dibuat lewat action tidak terlihat di
+ * halaman.
  */
 
-export const mockProjects: Project[] = [
+const seedProjects: Project[] = [
   {
     id: "prj_barista",
     title: "Resep Kopi Nenek",
@@ -68,7 +73,7 @@ export const mockProjects: Project[] = [
   },
 ];
 
-export const mockStorylines: Storyline[] = [
+const seedStorylines: Storyline[] = [
   {
     id: "stl_barista_v2",
     projectId: "prj_barista",
@@ -156,7 +161,7 @@ export const mockStorylines: Storyline[] = [
   },
 ];
 
-export const mockJobs: AiJob[] = [
+const seedJobs: AiJob[] = [
   {
     id: "job_barista_storyline",
     projectId: "prj_barista",
@@ -202,3 +207,23 @@ export const mockJobs: AiJob[] = [
     finishedAt: "2026-11-12T09:59:58+07:00",
   },
 ];
+
+interface MockStore {
+  projects: Project[];
+  storylines: Storyline[];
+  jobs: AiJob[];
+}
+
+const globalStore = globalThis as typeof globalThis & {
+  __studioCeritaMock?: MockStore;
+};
+
+const store = (globalStore.__studioCeritaMock ??= {
+  projects: structuredClone(seedProjects),
+  storylines: structuredClone(seedStorylines),
+  jobs: structuredClone(seedJobs),
+});
+
+export const mockProjects = store.projects;
+export const mockStorylines = store.storylines;
+export const mockJobs = store.jobs;

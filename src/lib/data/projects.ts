@@ -1,7 +1,8 @@
 import "server-only";
 
 import { mockJobs, mockProjects, mockStorylines } from "@/lib/mock-data";
-import type { AiJob, ProjectDetail, ProjectSummary } from "@/lib/types";
+import type { AiJob, Project, ProjectDetail, ProjectSummary } from "@/lib/types";
+import type { NewProjectInput } from "@/lib/validation/project";
 
 /**
  * Lapisan data Ruang Cerita.
@@ -11,10 +12,15 @@ import type { AiJob, ProjectDetail, ProjectSummary } from "@/lib/types";
  * semuanya membaca data tiruan dari `@/lib/mock-data`.
  */
 
+/** Bandingkan waktu sebagai angka — string ISO bisa beda zona (Z vs +07:00). */
+function toTime(iso: string | null): number {
+  return iso ? Date.parse(iso) : 0;
+}
+
 function latestJobFor(projectId: string): AiJob | null {
   const jobs = mockJobs
     .filter((job) => job.projectId === projectId)
-    .sort((a, b) => (b.startedAt ?? "").localeCompare(a.startedAt ?? ""));
+    .sort((a, b) => toTime(b.startedAt) - toTime(a.startedAt));
   return jobs[0] ?? null;
 }
 
@@ -27,7 +33,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
         mockStorylines.find((s) => s.projectId === project.id)?.beats.length ?? 0,
       latestJob: latestJobFor(project.id),
     }))
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a, b) => toTime(b.updatedAt) - toTime(a.updatedAt));
 }
 
 /** Detail satu proyek beserta storyline terbaru & job terakhirnya. */
@@ -52,4 +58,27 @@ export async function getProjectDetail(
       : null,
     latestJob: latestJobFor(projectId),
   };
+}
+
+/**
+ * Buat proyek baru dari judul & ide. Field lain memakai nilai bawaan
+ * sampai form pengaturan proyek tersedia. Data tiruan disimpan di memori
+ * proses (hilang saat server di-restart).
+ */
+export async function createProject(input: NewProjectInput): Promise<Project> {
+  const now = new Date().toISOString();
+  const project: Project = {
+    id: `prj_${crypto.randomUUID().slice(0, 8)}`,
+    title: input.title.trim(),
+    idea: input.idea.trim(),
+    platform: "tiktok",
+    targetDuration: 60,
+    tone: "Santai",
+    status: "draft",
+    modelProvider: "anthropic",
+    createdAt: now,
+    updatedAt: now,
+  };
+  mockProjects.push(project);
+  return project;
 }

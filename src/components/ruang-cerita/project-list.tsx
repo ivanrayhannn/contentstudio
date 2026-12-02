@@ -7,7 +7,7 @@ import { PlusIcon, SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { JobStatusBadge } from "@/components/ruang-cerita/job-status";
-import { StubButton } from "@/components/ruang-cerita/stub-button";
+import { NewProjectDialog } from "@/components/ruang-cerita/new-project-dialog";
 import {
   formatDateTime,
   formatDuration,
@@ -45,10 +45,12 @@ export function ProjectList({
           <h1 className="font-heading text-lg font-semibold tracking-tight">
             Ruang Cerita
           </h1>
-          <StubButton size="sm" message="Form proyek baru belum tersambung.">
-            <PlusIcon />
-            Proyek Baru
-          </StubButton>
+          <NewProjectDialog>
+            <Button size="sm">
+              <PlusIcon />
+              Proyek Baru
+            </Button>
+          </NewProjectDialog>
         </div>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />

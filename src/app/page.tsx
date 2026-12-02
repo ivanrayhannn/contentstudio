@@ -1,4 +1,8 @@
+import { PlusIcon } from "lucide-react";
+
 import { AppSidebar } from "@/components/app-sidebar";
+import { NewProjectDialog } from "@/components/ruang-cerita/new-project-dialog";
+import { Button } from "@/components/ui/button";
 import { ProjectDetail } from "@/components/ruang-cerita/project-detail";
 import { ProjectList } from "@/components/ruang-cerita/project-list";
 import { getProjectDetail, listProjects } from "@/lib/data/projects";
@@ -22,8 +26,18 @@ export default async function RuangCeritaPage({
         {detail ? (
           <ProjectDetail detail={detail} />
         ) : (
-          <div className="grid h-full place-items-center p-8 text-center text-sm text-muted-foreground">
-            Belum ada proyek. Mulai dengan menulis satu ide cerita.
+          <div className="grid h-full place-items-center p-8 text-center">
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Belum ada proyek. Mulai dengan menulis satu ide cerita.
+              </p>
+              <NewProjectDialog>
+                <Button>
+                  <PlusIcon />
+                  Proyek Baru
+                </Button>
+              </NewProjectDialog>
+            </div>
           </div>
         )}
       </main>
