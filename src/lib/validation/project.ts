@@ -1,11 +1,19 @@
 /** Aturan validasi proyek — dipakai bersama oleh form (klien) dan action (server). */
 
+import { isTargetDuration, isTone } from "@/lib/story-options";
+
 export const PROJECT_TITLE_MIN = 3;
 export const PROJECT_TITLE_MAX = 80;
 export const PROJECT_IDEA_MIN = 10;
 export const PROJECT_IDEA_MAX = 500;
 
-export interface NewProjectInput {
+export interface StoryStyleInput {
+  tone: string;
+  /** Detik. */
+  targetDuration: number;
+}
+
+export interface NewProjectInput extends StoryStyleInput {
   title: string;
   idea: string;
 }
@@ -21,8 +29,18 @@ export function validateProjectTitle(raw: string): string | undefined {
   return undefined;
 }
 
+export type StoryStyleErrors = Partial<Record<keyof StoryStyleInput, string>>;
+
+export function validateStoryStyle(input: StoryStyleInput): StoryStyleErrors {
+  const errors: StoryStyleErrors = {};
+  if (!isTone(input.tone)) errors.tone = "Pilih salah satu gaya bahasa.";
+  if (!isTargetDuration(input.targetDuration))
+    errors.targetDuration = "Pilih salah satu durasi target.";
+  return errors;
+}
+
 export function validateNewProject(input: NewProjectInput): NewProjectErrors {
-  const errors: NewProjectErrors = {};
+  const errors: NewProjectErrors = { ...validateStoryStyle(input) };
   const idea = input.idea.trim();
 
   const titleError = validateProjectTitle(input.title);

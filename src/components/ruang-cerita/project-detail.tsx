@@ -3,11 +3,11 @@ import { ArrowRightIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { ProjectActionsMenu } from "@/components/ruang-cerita/project-actions-menu";
+import { ProjectStyleSettings } from "@/components/ruang-cerita/project-style-settings";
 import { StorylinePanel } from "@/components/ruang-cerita/storyline-panel";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
 import {
   formatDateTime,
-  formatDuration,
   platformLabel,
   projectStatusLabel,
   providerLabel,
@@ -34,8 +34,6 @@ export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
 
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="secondary">{platformLabel[project.platform]}</Badge>
-          <Badge variant="secondary">{formatDuration(project.targetDuration)}</Badge>
-          <Badge variant="secondary">{project.tone}</Badge>
           <Badge variant="outline">{projectStatusLabel[project.status]}</Badge>
           <Badge variant="outline">Model: {providerLabel[project.modelProvider]}</Badge>
         </div>
@@ -46,6 +44,14 @@ export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
           </span>
           {project.idea}
         </blockquote>
+
+        <ProjectStyleSettings
+          key={project.id}
+          projectId={project.id}
+          tone={project.tone}
+          targetDuration={project.targetDuration}
+          hasStoryline={!!storyline}
+        />
       </header>
 
       <Separator />

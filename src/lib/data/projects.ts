@@ -2,7 +2,7 @@ import "server-only";
 
 import { mockJobs, mockProjects, mockStorylines } from "@/lib/mock-data";
 import type { AiJob, Project, ProjectDetail, ProjectSummary } from "@/lib/types";
-import type { NewProjectInput } from "@/lib/validation/project";
+import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project";
 
 /**
  * Lapisan data Ruang Cerita.
@@ -61,8 +61,8 @@ export async function getProjectDetail(
 }
 
 /**
- * Buat proyek baru dari judul & ide. Field lain memakai nilai bawaan
- * sampai form pengaturan proyek tersedia. Data tiruan disimpan di memori
+ * Buat proyek baru dari judul, ide, gaya bahasa, dan durasi target.
+ * Platform & model memakai nilai bawaan sampai pemilihnya tersedia. Data tiruan disimpan di memori
  * proses (hilang saat server di-restart).
  */
 export async function createProject(input: NewProjectInput): Promise<Project> {
@@ -72,8 +72,8 @@ export async function createProject(input: NewProjectInput): Promise<Project> {
     title: input.title.trim(),
     idea: input.idea.trim(),
     platform: "tiktok",
-    targetDuration: 60,
-    tone: "Santai",
+    targetDuration: input.targetDuration,
+    tone: input.tone,
     status: "draft",
     modelProvider: "anthropic",
     createdAt: now,
@@ -91,6 +91,19 @@ export async function renameProject(
   const project = mockProjects.find((p) => p.id === projectId);
   if (!project) return null;
   project.title = title.trim();
+  project.updatedAt = new Date().toISOString();
+  return project;
+}
+
+/** Ubah gaya bahasa & durasi target. Mengembalikan `null` bila proyek tidak ditemukan. */
+export async function updateProjectStyle(
+  projectId: string,
+  style: StoryStyleInput,
+): Promise<Project | null> {
+  const project = mockProjects.find((p) => p.id === projectId);
+  if (!project) return null;
+  project.tone = style.tone;
+  project.targetDuration = style.targetDuration;
   project.updatedAt = new Date().toISOString();
   return project;
 }

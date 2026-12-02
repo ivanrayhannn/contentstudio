@@ -2,11 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
-import { createProject, renameProject } from "@/lib/data/projects";
+import { createProject, renameProject, updateProjectStyle } from "@/lib/data/projects";
 import {
   type NewProjectErrors,
   validateNewProject,
   validateProjectTitle,
+  validateStoryStyle,
+  type StoryStyleInput,
 } from "@/lib/validation/project";
 
 export type CreateProjectState =
@@ -21,6 +23,8 @@ export async function createProjectAction(
   const input = {
     title: String(formData.get("title") ?? ""),
     idea: String(formData.get("idea") ?? ""),
+    tone: String(formData.get("tone") ?? ""),
+    targetDuration: Number(formData.get("targetDuration")),
   };
 
   const errors = validateNewProject(input);
@@ -51,4 +55,22 @@ export async function renameProjectAction(
 
   revalidatePath("/");
   return { status: "success", title: project.title };
+}
+
+export type UpdateStyleResult = { ok: true } | { ok: false; error: string };
+
+/** Dipanggil langsung dari pemilih gaya & durasi di detail proyek (simpan otomatis). */
+export async function updateProjectStyleAction(
+  projectId: string,
+  style: StoryStyleInput,
+): Promise<UpdateStyleResult> {
+  const errors = validateStoryStyle(style);
+  const first = errors.tone ?? errors.targetDuration;
+  if (first) return { ok: false, error: first };
+
+  const project = await updateProjectStyle(projectId, style);
+  if (!project) return { ok: false, error: "Proyek tidak ditemukan." };
+
+  revalidatePath("/");
+  return { ok: true };
 }

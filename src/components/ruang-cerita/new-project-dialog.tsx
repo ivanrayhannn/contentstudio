@@ -23,6 +23,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { StoryStylePicker } from "@/components/ruang-cerita/story-style-picker";
+import { DEFAULT_DURATION, DEFAULT_TONE } from "@/lib/story-options";
 import {
   PROJECT_IDEA_MAX,
   PROJECT_TITLE_MAX,
@@ -39,6 +41,8 @@ export function NewProjectDialog({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [idea, setIdea] = useState("");
+  const [tone, setTone] = useState<string>(DEFAULT_TONE);
+  const [duration, setDuration] = useState<number>(DEFAULT_DURATION);
   const [clientErrors, setClientErrors] = useState<NewProjectErrors>({});
   const [state, formAction, pending] = useActionState(createProjectAction, initialState);
 
@@ -52,13 +56,15 @@ export function NewProjectDialog({ children }: { children: ReactNode }) {
     setOpen(false);
     setTitle("");
     setIdea("");
+    setTone(DEFAULT_TONE);
+    setDuration(DEFAULT_DURATION);
     setClientErrors({});
     toast.success("Proyek dibuat", { description: state.title });
     router.push(`/?proyek=${state.projectId}`, { scroll: false });
   }, [state, router]);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    const found = validateNewProject({ title, idea });
+    const found = validateNewProject({ title, idea, tone, targetDuration: duration });
     setClientErrors(found);
     if (Object.keys(found).length > 0) e.preventDefault();
   }
@@ -72,7 +78,7 @@ export function NewProjectDialog({ children }: { children: ReactNode }) {
       }}
     >
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <form action={formAction} onSubmit={handleSubmit} noValidate className="space-y-5">
           <DialogHeader>
             <DialogTitle>Proyek baru</DialogTitle>
@@ -141,6 +147,15 @@ export function NewProjectDialog({ children }: { children: ReactNode }) {
               </p>
             )}
           </div>
+
+          <StoryStylePicker
+            idPrefix="new-project"
+            tone={tone}
+            duration={duration}
+            onToneChange={setTone}
+            onDurationChange={setDuration}
+            errors={{ tone: errors.tone, targetDuration: errors.targetDuration }}
+          />
 
           <DialogFooter>
             <DialogClose asChild>
