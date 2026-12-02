@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
+
 import { beatLabel, formatDuration, formatTimecode } from "@/lib/format";
-import type { BeatLabel, StoryBeat } from "@/lib/types";
+import type { BeatLabel, StoryBeat, Storyline } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Warna penanda tiap jenis babak (token di globals.css). */
@@ -49,8 +51,17 @@ export function groupIntoActs(beats: StoryBeat[]): Act[] {
   return acts;
 }
 
-/** Storyline per babak: berlabel, berurutan, dengan rentang waktu tiap poin. */
-export function StorylineActs({ beats }: { beats: StoryBeat[] }) {
+/**
+ * Storyline per babak: berlabel, berurutan, dengan rentang waktu tiap poin.
+ * `renderContent` mengganti teks poin (mis. dengan editor).
+ */
+export function StorylineActs({
+  beats,
+  renderContent,
+}: {
+  beats: StoryBeat[];
+  renderContent?: (beat: StoryBeat) => ReactNode;
+}) {
   const acts = groupIntoActs(beats);
   let point = 0;
 
@@ -84,7 +95,11 @@ export function StorylineActs({ beats }: { beats: StoryBeat[] }) {
                     <span aria-hidden>·</span>
                     <span>±{formatDuration(beat.durationEstimate)}</span>
                   </div>
-                  <p className="text-sm leading-relaxed text-pretty">{beat.content}</p>
+                  {renderContent ? (
+                    renderContent(beat)
+                  ) : (
+                    <p className="text-sm leading-relaxed text-pretty">{beat.content}</p>
+                  )}
                 </li>
               );
             })}
@@ -107,5 +122,40 @@ export function BeatLegend({ labels }: { labels: BeatLabel[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Bilah durasi: porsi tiap babak terhadap durasi target proyek. */
+export function DurationBar({
+  storyline,
+  target,
+}: {
+  storyline: Storyline;
+  target: number;
+}) {
+  const total = storyline.beats.reduce((sum, b) => sum + b.durationEstimate, 0);
+  const scale = Math.max(total, target);
+  const over = total > target;
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+        {storyline.beats.map((beat) => (
+          <div
+            key={beat.id}
+            className={cn("h-full first:rounded-l-full last:rounded-r-full", beatTone[beat.label])}
+            style={{ width: `${(beat.durationEstimate / scale) * 100}%` }}
+            title={`${beatLabel[beat.label]} · ${formatDuration(beat.durationEstimate)}`}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className={cn("text-xs text-muted-foreground", over && "text-destructive")}>
+          Perkiraan {formatDuration(total)} dari target {formatDuration(target)}
+          {over && " — melebihi target"}
+        </p>
+        <BeatLegend labels={storyline.beats.map((b) => b.label)} />
+      </div>
+    </div>
   );
 }

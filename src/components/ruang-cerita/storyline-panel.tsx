@@ -1,57 +1,12 @@
-import {
-  PencilLineIcon,
-  RefreshCwIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { SparklesIcon } from "lucide-react";
 
 import { GenerateStorylineButton } from "@/components/ruang-cerita/generate-storyline-button";
 import { JobFailure } from "@/components/ruang-cerita/job-failure";
 import { JobProgress } from "@/components/ruang-cerita/job-status";
-import {
-  BeatLegend,
-  beatTone,
-  StorylineActs,
-} from "@/components/ruang-cerita/storyline-acts";
-import { StubButton } from "@/components/ruang-cerita/stub-button";
-import { beatLabel, formatDateTime, formatDuration } from "@/lib/format";
+import { StorylineBody } from "@/components/ruang-cerita/storyline-body";
+import { formatDateTime } from "@/lib/format";
 import { isJobActive } from "@/lib/jobs";
 import type { AiJob, Project, Storyline } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-/** Bilah durasi: porsi tiap babak terhadap durasi target proyek. */
-function DurationBar({
-  storyline,
-  target,
-}: {
-  storyline: Storyline;
-  target: number;
-}) {
-  const total = storyline.beats.reduce((sum, b) => sum + b.durationEstimate, 0);
-  const scale = Math.max(total, target);
-  const over = total > target;
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
-        {storyline.beats.map((beat) => (
-          <div
-            key={beat.id}
-            className={cn("h-full first:rounded-l-full last:rounded-r-full", beatTone[beat.label])}
-            style={{ width: `${(beat.durationEstimate / scale) * 100}%` }}
-            title={`${beatLabel[beat.label]} · ${formatDuration(beat.durationEstimate)}`}
-          />
-        ))}
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <p className={cn("text-xs text-muted-foreground", over && "text-destructive")}>
-          Perkiraan {formatDuration(total)} dari target {formatDuration(target)}
-          {over && " — melebihi target"}
-        </p>
-        <BeatLegend labels={storyline.beats.map((b) => b.label)} />
-      </div>
-    </div>
-  );
-}
 
 function EmptyStoryline({ projectId, job }: { projectId: string; job: AiJob | null }) {
   if (job && isJobActive(job)) {
@@ -98,66 +53,49 @@ export function StorylinePanel({
   latestJob: AiJob | null;
 }) {
   const busy = isJobActive(latestJob);
-  const regenerateFailed = latestJob?.status === "failed";
+
+  const heading = (
+    <div>
+      <h3 id="storyline-heading" className="font-heading text-base font-semibold">
+        Storyline
+      </h3>
+      {storyline && (
+        <p className="text-xs text-muted-foreground">
+          Versi {storyline.version} · dibuat {formatDateTime(storyline.createdAt)}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <section aria-labelledby="storyline-heading" className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h3 id="storyline-heading" className="font-heading text-base font-semibold">
-            Storyline
-          </h3>
-          {storyline && (
-            <p className="text-xs text-muted-foreground">
-              Versi {storyline.version} · dibuat {formatDateTime(storyline.createdAt)}
-            </p>
-          )}
-        </div>
-        {storyline && (
-          <div className="flex gap-2">
-            <StubButton
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              message="Editor storyline belum tersambung."
-            >
-              <PencilLineIcon />
-              Edit
-            </StubButton>
-            <GenerateStorylineButton
-              projectId={project.id}
-              variant="outline"
-              size="sm"
-              disabled={busy}
-              icon={<RefreshCwIcon />}
-            >
-              Buat Ulang
-            </GenerateStorylineButton>
-          </div>
-        )}
-      </div>
-
       {!storyline ? (
-        <EmptyStoryline projectId={project.id} job={latestJob} />
-      ) : (
         <>
-          {busy && latestJob && (
-            <div className="space-y-3 rounded-xl border border-dashed p-4">
-              <p className="text-sm">
-                Menyusun <span className="font-medium">versi {storyline.version + 1}</span>…
-                versi sekarang tetap tersimpan.
-              </p>
-              <JobProgress job={latestJob} />
-            </div>
-          )}
-          {regenerateFailed && latestJob && (
-            <JobFailure projectId={project.id} job={latestJob} keptVersion={storyline.version} />
-          )}
-          <p className="text-sm leading-relaxed text-pretty">{storyline.summary}</p>
-          <DurationBar storyline={storyline} target={project.targetDuration} />
-
-          <StorylineActs beats={storyline.beats} />
+          {heading}
+          <EmptyStoryline projectId={project.id} job={latestJob} />
         </>
+      ) : (
+        <StorylineBody
+          key={storyline.id}
+          projectId={project.id}
+          storyline={storyline}
+          targetDuration={project.targetDuration}
+          busy={busy}
+          heading={heading}
+          notices={
+            latestJob && busy ? (
+              <div className="space-y-3 rounded-xl border border-dashed p-4">
+                <p className="text-sm">
+                  Menyusun <span className="font-medium">versi {storyline.version + 1}</span>…
+                  versi sekarang tetap tersimpan.
+                </p>
+                <JobProgress job={latestJob} />
+              </div>
+            ) : latestJob?.status === "failed" ? (
+              <JobFailure projectId={project.id} job={latestJob} keptVersion={storyline.version} />
+            ) : null
+          }
+        />
       )}
     </section>
   );
