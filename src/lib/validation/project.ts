@@ -12,16 +12,21 @@ export interface NewProjectInput {
 
 export type NewProjectErrors = Partial<Record<keyof NewProjectInput, string>>;
 
+/** Pesan error judul, atau `undefined` bila valid. */
+export function validateProjectTitle(raw: string): string | undefined {
+  const title = raw.trim();
+  if (!title) return "Judul wajib diisi.";
+  if (title.length < PROJECT_TITLE_MIN) return `Judul minimal ${PROJECT_TITLE_MIN} karakter.`;
+  if (title.length > PROJECT_TITLE_MAX) return `Judul maksimal ${PROJECT_TITLE_MAX} karakter.`;
+  return undefined;
+}
+
 export function validateNewProject(input: NewProjectInput): NewProjectErrors {
   const errors: NewProjectErrors = {};
-  const title = input.title.trim();
   const idea = input.idea.trim();
 
-  if (!title) errors.title = "Judul wajib diisi.";
-  else if (title.length < PROJECT_TITLE_MIN)
-    errors.title = `Judul minimal ${PROJECT_TITLE_MIN} karakter.`;
-  else if (title.length > PROJECT_TITLE_MAX)
-    errors.title = `Judul maksimal ${PROJECT_TITLE_MAX} karakter.`;
+  const titleError = validateProjectTitle(input.title);
+  if (titleError) errors.title = titleError;
 
   if (!idea) errors.idea = "Tulis ide ceritanya dulu.";
   else if (idea.length < PROJECT_IDEA_MIN)

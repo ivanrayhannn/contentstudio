@@ -1,7 +1,8 @@
-import { ArrowRightIcon, MoreHorizontalIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { ProjectActionsMenu } from "@/components/ruang-cerita/project-actions-menu";
 import { StorylinePanel } from "@/components/ruang-cerita/storyline-panel";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
 import {
@@ -28,14 +29,7 @@ export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
               {project.title}
             </h2>
           </div>
-          <StubButton
-            variant="ghost"
-            size="icon"
-            aria-label="Opsi proyek"
-            message="Ganti nama & hapus proyek belum tersambung."
-          >
-            <MoreHorizontalIcon />
-          </StubButton>
+          <ProjectActionsMenu project={project} />
         </div>
 
         <div className="flex flex-wrap gap-1.5">

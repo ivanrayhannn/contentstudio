@@ -82,3 +82,15 @@ export async function createProject(input: NewProjectInput): Promise<Project> {
   mockProjects.push(project);
   return project;
 }
+
+/** Ganti judul proyek. Mengembalikan `null` bila proyek tidak ditemukan. */
+export async function renameProject(
+  projectId: string,
+  title: string,
+): Promise<Project | null> {
+  const project = mockProjects.find((p) => p.id === projectId);
+  if (!project) return null;
+  project.title = title.trim();
+  project.updatedAt = new Date().toISOString();
+  return project;
+}

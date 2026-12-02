@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { JobStatusBadge } from "@/components/ruang-cerita/job-status";
 import { NewProjectDialog } from "@/components/ruang-cerita/new-project-dialog";
+import { ProjectActionsMenu } from "@/components/ruang-cerita/project-actions-menu";
 import {
   formatDateTime,
   formatDuration,
@@ -42,9 +43,14 @@ export function ProjectList({
     >
       <div className="space-y-3 border-b p-4">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="font-heading text-lg font-semibold tracking-tight">
-            Ruang Cerita
-          </h1>
+          <div className="flex items-baseline gap-2">
+            <h1 className="font-heading text-lg font-semibold tracking-tight">
+              Ruang Cerita
+            </h1>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {projects.length} proyek
+            </span>
+          </div>
           <NewProjectDialog>
             <Button size="sm">
               <PlusIcon />
@@ -68,7 +74,7 @@ export function ProjectList({
         {filtered.map((p) => {
           const selected = p.id === selectedId;
           return (
-            <li key={p.id}>
+            <li key={p.id} className="group relative">
               <Link
                 href={`/?proyek=${p.id}`}
                 scroll={false}
@@ -98,6 +104,14 @@ export function ProjectList({
                   <JobStatusBadge job={p.latestJob} />
                 )}
               </Link>
+              <ProjectActionsMenu
+                project={p}
+                size="icon-sm"
+                className={cn(
+                  "absolute right-2 bottom-2 bg-background/80 opacity-0 backdrop-blur-sm transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 max-md:opacity-100",
+                  selected && "opacity-100",
+                )}
+              />
             </li>
           );
         })}
