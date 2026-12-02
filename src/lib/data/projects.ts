@@ -1,5 +1,6 @@
 import "server-only";
 
+import { syncSimulatedJobs } from "@/lib/data/storyline-jobs";
 import { mockJobs, mockProjects, mockStorylines } from "@/lib/mock-data";
 import type { AiJob, Project, ProjectDetail, ProjectSummary } from "@/lib/types";
 import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project";
@@ -26,6 +27,7 @@ function latestJobFor(projectId: string): AiJob | null {
 
 /** Semua proyek, terbaru diperbarui di atas. */
 export async function listProjects(): Promise<ProjectSummary[]> {
+  syncSimulatedJobs();
   return mockProjects
     .map((project) => ({
       ...project,
@@ -40,6 +42,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
 export async function getProjectDetail(
   projectId: string,
 ): Promise<ProjectDetail | null> {
+  syncSimulatedJobs();
   const project = mockProjects.find((p) => p.id === projectId);
   if (!project) return null;
 

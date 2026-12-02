@@ -6,9 +6,11 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { GenerateStorylineButton } from "@/components/ruang-cerita/generate-storyline-button";
 import { JobProgress } from "@/components/ruang-cerita/job-status";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
 import { beatLabel, formatDateTime, formatDuration } from "@/lib/format";
+import { isJobActive } from "@/lib/jobs";
 import type { AiJob, BeatLabel, Project, Storyline } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -50,8 +52,8 @@ function DurationBar({
   );
 }
 
-function EmptyStoryline({ job }: { job: AiJob | null }) {
-  if (job?.status === "running" || job?.status === "queued") {
+function EmptyStoryline({ projectId, job }: { projectId: string; job: AiJob | null }) {
+  if (job && isJobActive(job)) {
     return (
       <div className="space-y-4 rounded-xl border border-dashed p-6">
         <div>
@@ -76,10 +78,9 @@ function EmptyStoryline({ job }: { job: AiJob | null }) {
             <p className="text-sm text-muted-foreground">{job.errorMessage}</p>
           </div>
         </div>
-        <StubButton message="Coba ulang job belum tersambung.">
-          <RefreshCwIcon />
+        <GenerateStorylineButton projectId={projectId} icon={<RefreshCwIcon />}>
           Coba Lagi
-        </StubButton>
+        </GenerateStorylineButton>
       </div>
     );
   }
@@ -92,10 +93,9 @@ function EmptyStoryline({ job }: { job: AiJob | null }) {
           Ubah ide di atas menjadi cerita per babak dalam satu klik.
         </p>
       </div>
-      <StubButton message="Generator storyline belum tersambung.">
-        <SparklesIcon />
+      <GenerateStorylineButton projectId={projectId} icon={<SparklesIcon />}>
         Buat Storyline
-      </StubButton>
+      </GenerateStorylineButton>
     </div>
   );
 }
@@ -109,6 +109,9 @@ export function StorylinePanel({
   storyline: Storyline | null;
   latestJob: AiJob | null;
 }) {
+  const busy = isJobActive(latestJob);
+  const regenerateFailed = !!storyline && latestJob?.status === "failed";
+
   return (
     <section aria-labelledby="storyline-heading" className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -127,27 +130,55 @@ export function StorylinePanel({
             <StubButton
               variant="outline"
               size="sm"
+              disabled={busy}
               message="Editor storyline belum tersambung."
             >
               <PencilLineIcon />
               Edit
             </StubButton>
-            <StubButton
+            <GenerateStorylineButton
+              projectId={project.id}
               variant="outline"
               size="sm"
-              message="Buat ulang storyline belum tersambung."
+              disabled={busy}
+              icon={<RefreshCwIcon />}
             >
-              <RefreshCwIcon />
               Buat Ulang
-            </StubButton>
+            </GenerateStorylineButton>
           </div>
         )}
       </div>
 
       {!storyline ? (
-        <EmptyStoryline job={latestJob} />
+        <EmptyStoryline projectId={project.id} job={latestJob} />
       ) : (
         <>
+          {busy && latestJob && (
+            <div className="space-y-3 rounded-xl border border-dashed p-4">
+              <p className="text-sm">
+                Menyusun <span className="font-medium">versi {storyline.version + 1}</span>…
+                versi sekarang tetap tersimpan.
+              </p>
+              <JobProgress job={latestJob} />
+            </div>
+          )}
+          {regenerateFailed && (
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+              <CircleAlertIcon className="size-4 shrink-0 text-destructive" />
+              <p className="min-w-0 flex-1 text-sm">
+                Versi baru gagal dibuat.{" "}
+                <span className="text-muted-foreground">{latestJob?.errorMessage}</span>
+              </p>
+              <GenerateStorylineButton
+                projectId={project.id}
+                size="sm"
+                variant="outline"
+                icon={<RefreshCwIcon />}
+              >
+                Coba Lagi
+              </GenerateStorylineButton>
+            </div>
+          )}
           <p className="text-sm leading-relaxed text-pretty">{storyline.summary}</p>
           <DurationBar storyline={storyline} target={project.targetDuration} />
 

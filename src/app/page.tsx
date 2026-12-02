@@ -1,11 +1,13 @@
 import { PlusIcon } from "lucide-react";
 
 import { AppSidebar } from "@/components/app-sidebar";
+import { JobWatcher } from "@/components/ruang-cerita/job-watcher";
 import { NewProjectDialog } from "@/components/ruang-cerita/new-project-dialog";
 import { Button } from "@/components/ui/button";
 import { ProjectDetail } from "@/components/ruang-cerita/project-detail";
 import { ProjectList } from "@/components/ruang-cerita/project-list";
 import { getProjectDetail, listProjects } from "@/lib/data/projects";
+import { isJobActive } from "@/lib/jobs";
 
 export default async function RuangCeritaPage({
   searchParams,
@@ -24,7 +26,16 @@ export default async function RuangCeritaPage({
       <ProjectList projects={projects} selectedId={selectedId} />
       <main className="min-w-0 flex-1 md:overflow-y-auto">
         {detail ? (
-          <ProjectDetail detail={detail} />
+          <>
+            <JobWatcher
+              key={detail.project.id}
+              job={detail.latestJob}
+              otherJobsActive={projects.some(
+                (p) => p.id !== detail.project.id && isJobActive(p.latestJob),
+              )}
+            />
+            <ProjectDetail detail={detail} />
+          </>
         ) : (
           <div className="grid h-full place-items-center p-8 text-center">
             <div className="space-y-3">

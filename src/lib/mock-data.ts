@@ -208,10 +208,23 @@ const seedJobs: AiJob[] = [
   },
 ];
 
+/** Jadwal job tiruan: status & progres dihitung dari waktu yang sudah berlalu. */
+export interface JobSimulation {
+  startMs: number;
+  /** Lama di status `queued`. */
+  queuedMs: number;
+  /** Lama di status `running` sebelum `done`. */
+  runMs: number;
+}
+
+export const SIM_QUEUED_MS = 1_200;
+export const SIM_RUN_MS = 6_000;
+
 interface MockStore {
   projects: Project[];
   storylines: Storyline[];
   jobs: AiJob[];
+  simulations: Record<string, JobSimulation>;
 }
 
 const globalStore = globalThis as typeof globalThis & {
@@ -222,8 +235,20 @@ const store = (globalStore.__studioCeritaMock ??= {
   projects: structuredClone(seedProjects),
   storylines: structuredClone(seedStorylines),
   jobs: structuredClone(seedJobs),
+  // Job seed yang "Diproses 60%" ikut berjalan sejak server dinyalakan.
+  simulations: {
+    job_ojol_storyline: {
+      startMs: Date.now() - (SIM_QUEUED_MS + SIM_RUN_MS * 0.6),
+      queuedMs: SIM_QUEUED_MS,
+      runMs: SIM_RUN_MS,
+    },
+  },
 });
+
+// Store lama (mis. dari HMR saat dev) mungkin dibuat sebelum field ini ada.
+store.simulations ??= {};
 
 export const mockProjects = store.projects;
 export const mockStorylines = store.storylines;
 export const mockJobs = store.jobs;
+export const mockSimulations = store.simulations;
