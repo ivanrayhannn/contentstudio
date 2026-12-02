@@ -1,0 +1,72 @@
+import Link from "next/link";
+import {
+  BookOpenTextIcon,
+  ClapperboardIcon,
+  FilmIcon,
+  LayoutGridIcon,
+  PlugIcon,
+} from "lucide-react";
+
+import { cn } from "@/lib/utils";
+
+const navItems = [
+  { href: "/", label: "Ruang Cerita", icon: BookOpenTextIcon, ready: true },
+  { href: "#", label: "Storyboard", icon: LayoutGridIcon, ready: false },
+  { href: "#", label: "Video", icon: ClapperboardIcon, ready: false },
+  { href: "#", label: "Library", icon: FilmIcon, ready: false },
+  { href: "#", label: "Koneksi MCP", icon: PlugIcon, ready: false },
+];
+
+export function AppSidebar({ active }: { active: string }) {
+  return (
+    <aside className="flex shrink-0 flex-col border-b bg-sidebar text-sidebar-foreground md:h-dvh md:w-56 md:border-r md:border-b-0">
+      <div className="flex items-center gap-2 px-4 py-3 md:py-5">
+        <span className="grid size-7 place-items-center rounded-md bg-primary text-xs font-semibold text-primary-foreground">
+          SC
+        </span>
+        <span className="font-heading text-sm font-semibold tracking-tight">
+          Studio Cerita
+        </span>
+      </div>
+
+      <nav
+        aria-label="Navigasi utama"
+        className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:overflow-visible md:pb-0"
+      >
+        {navItems.map(({ href, label, icon: Icon, ready }) =>
+          ready ? (
+            <Link
+              key={label}
+              href={href}
+              aria-current={active === label ? "page" : undefined}
+              className={cn(
+                "flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors hover:bg-sidebar-accent",
+                active === label && "bg-sidebar-accent font-medium",
+              )}
+            >
+              <Icon className="size-4" />
+              {label}
+            </Link>
+          ) : (
+            <span
+              key={label}
+              aria-disabled="true"
+              title="Tersedia di fase berikutnya"
+              className="flex shrink-0 cursor-not-allowed items-center gap-2 rounded-md px-3 py-2 text-sm text-muted-foreground/70"
+            >
+              <Icon className="size-4" />
+              {label}
+              <span className="ml-auto hidden text-[10px] uppercase tracking-wide md:inline">
+                Segera
+              </span>
+            </span>
+          ),
+        )}
+      </nav>
+
+      <p className="mt-auto hidden px-4 py-4 text-xs text-muted-foreground md:block">
+        Berjalan lokal · tanpa akun
+      </p>
+    </aside>
+  );
+}

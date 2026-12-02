@@ -1,0 +1,29 @@
+# Studio Cerita
+
+Studio konten lokal bertenaga AI untuk kreator solo:
+**ide → storyline → storyboard → video → edit → library berjadwal.**
+Berjalan di komputer sendiri (`localhost`), tanpa akun.
+
+## Menjalankan
+
+```bash
+npm install
+npm run dev
+```
+
+Buka <http://localhost:3000>.
+
+## Stack
+
+Next.js (App Router) + TypeScript · Tailwind CSS v4 + shadcn/ui.
+Backend (SQLite + Drizzle, antrean `ai_jobs`, MCP) menyusul.
+
+## Struktur
+
+| Path | Isi |
+| --- | --- |
+| `src/app/page.tsx` | Halaman **Ruang Cerita** (daftar proyek + storyline). Proyek terpilih lewat `?proyek=<id>`. |
+| `src/components/ruang-cerita/` | Komponen halaman Ruang Cerita. |
+| `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
+| `src/lib/data/projects.ts` | Lapisan data (kontrak untuk backend). Saat ini membaca data tiruan. |
+| `src/lib/mock-data.ts` | Data tiruan fase frontend. |

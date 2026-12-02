@@ -1,0 +1,80 @@
+import { ArrowRightIcon, MoreHorizontalIcon } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { StorylinePanel } from "@/components/ruang-cerita/storyline-panel";
+import { StubButton } from "@/components/ruang-cerita/stub-button";
+import {
+  formatDateTime,
+  formatDuration,
+  platformLabel,
+  projectStatusLabel,
+  providerLabel,
+} from "@/lib/format";
+import type { ProjectDetail as ProjectDetailData } from "@/lib/types";
+
+export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
+  const { project, storyline, latestJob } = detail;
+
+  return (
+    <article className="mx-auto w-full max-w-3xl space-y-8 p-4 md:p-8">
+      <header className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1">
+            <p className="text-xs text-muted-foreground">
+              Diperbarui {formatDateTime(project.updatedAt)}
+            </p>
+            <h2 className="font-heading text-2xl font-semibold tracking-tight text-balance">
+              {project.title}
+            </h2>
+          </div>
+          <StubButton
+            variant="ghost"
+            size="icon"
+            aria-label="Opsi proyek"
+            message="Ganti nama & hapus proyek belum tersambung."
+          >
+            <MoreHorizontalIcon />
+          </StubButton>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant="secondary">{platformLabel[project.platform]}</Badge>
+          <Badge variant="secondary">{formatDuration(project.targetDuration)}</Badge>
+          <Badge variant="secondary">{project.tone}</Badge>
+          <Badge variant="outline">{projectStatusLabel[project.status]}</Badge>
+          <Badge variant="outline">Model: {providerLabel[project.modelProvider]}</Badge>
+        </div>
+
+        <blockquote className="rounded-xl bg-muted/60 p-4 text-sm leading-relaxed text-pretty">
+          <span className="mb-1 block text-xs font-medium text-muted-foreground">
+            Ide cerita
+          </span>
+          {project.idea}
+        </blockquote>
+      </header>
+
+      <Separator />
+
+      <StorylinePanel project={project} storyline={storyline} latestJob={latestJob} />
+
+      {storyline && (
+        <>
+          <Separator />
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4">
+            <div>
+              <p className="text-sm font-medium">Cerita sudah pas?</p>
+              <p className="text-xs text-muted-foreground">
+                Lanjut pecah jadi adegan 5–10 detik di Storyboard.
+              </p>
+            </div>
+            <StubButton message="Storyboard tersedia di fase 2.">
+              Buat Storyboard
+              <ArrowRightIcon />
+            </StubButton>
+          </div>
+        </>
+      )}
+    </article>
+  );
+}
