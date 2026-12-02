@@ -23,7 +23,7 @@ interface TimedBeat extends StoryBeat {
   end: number;
 }
 
-interface Act {
+export interface Act {
   label: BeatLabel;
   beats: TimedBeat[];
   start: number;
@@ -53,14 +53,19 @@ export function groupIntoActs(beats: StoryBeat[]): Act[] {
 
 /**
  * Storyline per babak: berlabel, berurutan, dengan rentang waktu tiap poin.
- * `renderContent` mengganti teks poin (mis. dengan editor).
+ * Slot opsional untuk mode sunting: `renderContent` (ganti teks poin),
+ * `renderActions` (tombol di kanan atas poin), `renderActFooter` (di bawah babak).
  */
 export function StorylineActs({
   beats,
   renderContent,
+  renderActions,
+  renderActFooter,
 }: {
   beats: StoryBeat[];
   renderContent?: (beat: StoryBeat) => ReactNode;
+  renderActions?: (beat: StoryBeat, position: { index: number; total: number }) => ReactNode;
+  renderActFooter?: (act: Act) => ReactNode;
 }) {
   const acts = groupIntoActs(beats);
   let point = 0;
@@ -94,16 +99,24 @@ export function StorylineActs({
                     </span>
                     <span aria-hidden>·</span>
                     <span>±{formatDuration(beat.durationEstimate)}</span>
+                    {renderActions && (
+                      <span className="ml-auto flex items-center gap-0.5">
+                        {renderActions(beat, { index: point - 1, total: beats.length })}
+                      </span>
+                    )}
                   </div>
                   {renderContent ? (
                     renderContent(beat)
-                  ) : (
+                  ) : beat.content ? (
                     <p className="text-sm leading-relaxed text-pretty">{beat.content}</p>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">Belum ada isi.</p>
                   )}
                 </li>
               );
             })}
           </ol>
+          {renderActFooter && <div className="pl-4">{renderActFooter(act)}</div>}
         </li>
       ))}
     </ol>

@@ -22,8 +22,10 @@ export function BeatTextEditor({
   label,
   onStatusChange,
   registerFlush,
+  autoFocus,
 }: {
   beat: StoryBeat;
+  autoFocus?: boolean;
   /** Label aksesibel, mis. "Teks poin #2 (Konflik)". */
   label: string;
   onStatusChange: (beatId: string, status: BeatSaveStatus) => void;
@@ -87,6 +89,8 @@ export function BeatTextEditor({
         aria-invalid={!!error}
         aria-describedby={error ? errorId : undefined}
         maxLength={BEAT_CONTENT_MAX}
+        autoFocus={autoFocus}
+        placeholder="Tulis isi poin ini…"
         onChange={(e) => {
           setValue(e.target.value);
           latest.current = e.target.value;

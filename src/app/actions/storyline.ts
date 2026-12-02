@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 
 import { setSimulateFailures, startStorylineJob } from "@/lib/data/storyline-jobs";
-import { updateBeatContent } from "@/lib/data/storylines";
+import {
+  addBeat,
+  deleteBeat,
+  moveBeat,
+  type NewBeatInput,
+  updateBeatContent,
+} from "@/lib/data/storylines";
+import type { BeatLabel, StoryBeat } from "@/lib/types";
 import { validateBeatContent } from "@/lib/validation/storyline";
 
 export type GenerateStorylineResult =
@@ -41,4 +48,43 @@ export async function updateBeatContentAction(
 
   // Tidak revalidatePath: editor memegang nilai terbaru; halaman disegarkan saat "Selesai".
   return { ok: true };
+}
+
+const BEAT_LABELS: BeatLabel[] = ["hook", "konflik", "penutup"];
+
+export type AddBeatResult = { ok: true; beat: StoryBeat } | { ok: false; error: string };
+
+/** Tambah poin (juga dipakai untuk "Urungkan" hapus, dengan isi & durasi lama). */
+export async function addBeatAction(
+  storylineId: string,
+  input: NewBeatInput,
+): Promise<AddBeatResult> {
+  if (!BEAT_LABELS.includes(input.label)) return { ok: false, error: "Jenis babak tidak dikenal." };
+  if (input.content && validateBeatContent(input.content))
+    return { ok: false, error: validateBeatContent(input.content)! };
+
+  const beat = await addBeat(storylineId, input);
+  if (!beat) return { ok: false, error: "Storyline tidak ditemukan." };
+  return { ok: true, beat };
+}
+
+export type DeleteBeatResult = { ok: true; beat: StoryBeat } | { ok: false; error: string };
+
+export async function deleteBeatAction(beatId: string): Promise<DeleteBeatResult> {
+  const result = await deleteBeat(beatId);
+  if (result.ok) return { ok: true, beat: result.beat };
+  return {
+    ok: false,
+    error:
+      result.reason === "last_beat"
+        ? "Storyline butuh minimal satu poin."
+        : "Poin tidak ditemukan.",
+  };
+}
+
+export async function moveBeatAction(
+  beatId: string,
+  direction: -1 | 1,
+): Promise<{ ok: boolean }> {
+  return { ok: await moveBeat(beatId, direction) };
 }

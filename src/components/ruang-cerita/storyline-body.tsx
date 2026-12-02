@@ -1,16 +1,41 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   CheckIcon,
   CircleAlertIcon,
   Loader2Icon,
   PencilLineIcon,
+  PlusIcon,
   RefreshCwIcon,
+  Trash2Icon,
 } from "lucide-react";
+import { toast } from "sonner";
+
+import {
+  addBeatAction,
+  deleteBeatAction,
+  moveBeatAction,
+} from "@/app/actions/storyline";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   BeatTextEditor,
   type BeatSaveStatus,
@@ -18,7 +43,9 @@ import {
 import { GenerateStorylineButton } from "@/components/ruang-cerita/generate-storyline-button";
 import { DurationBar, StorylineActs } from "@/components/ruang-cerita/storyline-acts";
 import { beatLabel } from "@/lib/format";
-import type { Storyline } from "@/lib/types";
+import type { BeatLabel, StoryBeat, Storyline } from "@/lib/types";
+
+const ACT_TYPES: BeatLabel[] = ["hook", "konflik", "penutup"];
 
 /**
  * Isi storyline + mode sunting. `heading` dan `notices` dirender di server
@@ -45,6 +72,16 @@ export function StorylineBody({
   const [finishing, setFinishing] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, BeatSaveStatus>>({});
   const flushers = useRef(new Map<string, () => Promise<boolean>>());
+
+  // Salinan lokal urutan poin untuk perubahan optimistis; disinkronkan saat data server berubah.
+  const [beats, setBeats] = useState(storyline.beats);
+  const [serverBeats, setServerBeats] = useState(storyline.beats);
+  if (storyline.beats !== serverBeats) {
+    setServerBeats(storyline.beats);
+    setBeats(storyline.beats);
+  }
+  const [focusBeatId, setFocusBeatId] = useState<string>();
+  const [structurePending, startStructure] = useTransition();
 
   const onStatusChange = useCallback((beatId: string, status: BeatSaveStatus) => {
     setStatuses((s) => (s[beatId] === status ? s : { ...s, [beatId]: status }));
@@ -75,6 +112,73 @@ export function StorylineBody({
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [unsaved]);
+
+  function move(beat: StoryBeat, direction: -1 | 1) {
+    const before = beats;
+    const next = [...beats];
+    const i = next.findIndex((b) => b.id === beat.id);
+    [next[i], next[i + direction]] = [next[i + direction], next[i]];
+    setBeats(next.map((b, orderIndex) => ({ ...b, orderIndex })));
+    startStructure(async () => {
+      const { ok } = await moveBeatAction(beat.id, direction);
+      if (!ok) {
+        setBeats(before);
+        toast.error("Gagal mengubah urutan");
+      }
+      router.refresh();
+    });
+  }
+
+  function add(label: BeatLabel, index: number, restore?: StoryBeat) {
+    startStructure(async () => {
+      const result = await addBeatAction(storyline.id, {
+        label,
+        index,
+        content: restore?.content || undefined,
+        durationEstimate: restore?.durationEstimate,
+      });
+      if (!result.ok) {
+        toast.error("Gagal menambah poin", { description: result.error });
+        return;
+      }
+      if (!restore) setFocusBeatId(result.beat.id);
+      const next = [...beats.filter((b) => b.id !== result.beat.id)];
+      next.splice(result.beat.orderIndex, 0, result.beat);
+      setBeats(next.map((b, orderIndex) => ({ ...b, orderIndex })));
+      router.refresh();
+    });
+  }
+
+  function remove(beat: StoryBeat) {
+    if (beats.length <= 1) {
+      toast.error("Storyline butuh minimal satu poin.");
+      return;
+    }
+    const before = beats;
+    setBeats(beats.filter((b) => b.id !== beat.id).map((b, orderIndex) => ({ ...b, orderIndex })));
+    setStatuses((s) => {
+      const next = { ...s };
+      delete next[beat.id];
+      return next;
+    });
+    startStructure(async () => {
+      const result = await deleteBeatAction(beat.id);
+      if (!result.ok) {
+        setBeats(before);
+        toast.error("Gagal menghapus", { description: result.error });
+        return;
+      }
+      const removed = result.beat;
+      toast("Poin dihapus", {
+        description: removed.content ? `“${truncate(removed.content, 60)}”` : undefined,
+        action: {
+          label: "Urungkan",
+          onClick: () => add(removed.label, removed.orderIndex, removed),
+        },
+      });
+      router.refresh();
+    });
+  }
 
   async function finish() {
     setFinishing(true);
@@ -131,7 +235,7 @@ export function StorylineBody({
       <DurationBar storyline={storyline} target={targetDuration} />
 
       <StorylineActs
-        beats={storyline.beats}
+        beats={editing ? beats : storyline.beats}
         renderContent={
           editing
             ? (beat) => (
@@ -140,11 +244,82 @@ export function StorylineBody({
                   label={`Teks poin #${beat.orderIndex + 1} (${beatLabel[beat.label]})`}
                   onStatusChange={onStatusChange}
                   registerFlush={registerFlush}
+                  autoFocus={beat.id === focusBeatId}
                 />
               )
             : undefined
         }
+        renderActions={
+          editing
+            ? (beat, { index, total }) => (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Naikkan poin #${index + 1}`}
+                    disabled={structurePending || index === 0}
+                    onClick={() => move(beat, -1)}
+                  >
+                    <ArrowUpIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Turunkan poin #${index + 1}`}
+                    disabled={structurePending || index === total - 1}
+                    onClick={() => move(beat, 1)}
+                  >
+                    <ArrowDownIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={`Hapus poin #${index + 1}`}
+                    disabled={structurePending || total <= 1}
+                    onClick={() => remove(beat)}
+                    className="hover:text-destructive"
+                  >
+                    <Trash2Icon />
+                  </Button>
+                </>
+              )
+            : undefined
+        }
+        renderActFooter={
+          editing
+            ? (act) => (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={structurePending}
+                  onClick={() => add(act.label, act.beats.at(-1)!.orderIndex + 1)}
+                  className="text-muted-foreground"
+                >
+                  <PlusIcon />
+                  Tambah poin {beatLabel[act.label].split(" /")[0].toLowerCase()}
+                </Button>
+              )
+            : undefined
+        }
       />
+
+      {editing && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" disabled={structurePending} className="w-full border-dashed">
+              <PlusIcon />
+              Tambah babak di akhir
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="center">
+            {ACT_TYPES.map((label) => (
+              <DropdownMenuItem key={label} onSelect={() => add(label, beats.length)}>
+                {beatLabel[label]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </>
   );
 }
@@ -175,4 +350,8 @@ function SaveIndicator({ status }: { status: BeatSaveStatus }) {
       {content}
     </span>
   );
+}
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
