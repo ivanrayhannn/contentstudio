@@ -5,20 +5,18 @@ import {
   SparklesIcon,
 } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { GenerateStorylineButton } from "@/components/ruang-cerita/generate-storyline-button";
 import { JobProgress } from "@/components/ruang-cerita/job-status";
+import {
+  BeatLegend,
+  beatTone,
+  StorylineActs,
+} from "@/components/ruang-cerita/storyline-acts";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
 import { beatLabel, formatDateTime, formatDuration } from "@/lib/format";
 import { isJobActive } from "@/lib/jobs";
-import type { AiJob, BeatLabel, Project, Storyline } from "@/lib/types";
+import type { AiJob, Project, Storyline } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const beatTone: Record<BeatLabel, string> = {
-  hook: "bg-beat-hook",
-  konflik: "bg-beat-konflik",
-  penutup: "bg-beat-penutup",
-};
 
 /** Bilah durasi: porsi tiap babak terhadap durasi target proyek. */
 function DurationBar({
@@ -44,10 +42,13 @@ function DurationBar({
           />
         ))}
       </div>
-      <p className={cn("text-xs text-muted-foreground", over && "text-destructive")}>
-        Perkiraan {formatDuration(total)} dari target {formatDuration(target)}
-        {over && " — melebihi target"}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <p className={cn("text-xs text-muted-foreground", over && "text-destructive")}>
+          Perkiraan {formatDuration(total)} dari target {formatDuration(target)}
+          {over && " — melebihi target"}
+        </p>
+        <BeatLegend labels={storyline.beats.map((b) => b.label)} />
+      </div>
     </div>
   );
 }
@@ -182,30 +183,7 @@ export function StorylinePanel({
           <p className="text-sm leading-relaxed text-pretty">{storyline.summary}</p>
           <DurationBar storyline={storyline} target={project.targetDuration} />
 
-          <ol className="space-y-3">
-            {storyline.beats.map((beat, i) => (
-              <li
-                key={beat.id}
-                className="grid grid-cols-[auto_1fr] gap-x-3 rounded-xl border bg-card p-4"
-              >
-                <span
-                  aria-hidden
-                  className={cn("mt-1.5 size-2 rounded-full", beatTone[beat.label])}
-                />
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {i + 1}. {beatLabel[beat.label]}
-                    </span>
-                    <Badge variant="outline" className="tabular-nums">
-                      ±{formatDuration(beat.durationEstimate)}
-                    </Badge>
-                  </div>
-                  <p className="text-sm leading-relaxed text-pretty">{beat.content}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <StorylineActs beats={storyline.beats} />
         </>
       )}
     </section>

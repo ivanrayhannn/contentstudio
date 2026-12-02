@@ -57,3 +57,10 @@ const dateFormatter = new Intl.DateTimeFormat("id-ID", {
 export function formatDateTime(iso: string): string {
   return dateFormatter.format(new Date(iso));
 }
+
+/** Kode waktu "m:ss", mis. 0:08 atau 1:05. */
+export function formatTimecode(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
