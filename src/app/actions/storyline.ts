@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { startStorylineJob } from "@/lib/data/storyline-jobs";
+import { setSimulateFailures, startStorylineJob } from "@/lib/data/storyline-jobs";
 
 export type GenerateStorylineResult =
   | { ok: true; jobId: string }
@@ -16,4 +16,10 @@ export async function generateStorylineAction(
   if (!job) return { ok: false, error: "Proyek tidak ditemukan." };
   revalidatePath("/");
   return { ok: true, jobId: job.id };
+}
+
+/** Khusus mode data tiruan: buat job berikutnya gagal untuk menguji penanganan error. */
+export async function setSimulateFailuresAction(enabled: boolean): Promise<void> {
+  await setSimulateFailures(enabled);
+  revalidatePath("/");
 }

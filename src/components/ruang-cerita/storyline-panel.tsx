@@ -1,11 +1,11 @@
 import {
-  CircleAlertIcon,
   PencilLineIcon,
   RefreshCwIcon,
   SparklesIcon,
 } from "lucide-react";
 
 import { GenerateStorylineButton } from "@/components/ruang-cerita/generate-storyline-button";
+import { JobFailure } from "@/components/ruang-cerita/job-failure";
 import { JobProgress } from "@/components/ruang-cerita/job-status";
 import {
   BeatLegend,
@@ -70,20 +70,7 @@ function EmptyStoryline({ projectId, job }: { projectId: string; job: AiJob | nu
   }
 
   if (job?.status === "failed") {
-    return (
-      <div className="space-y-4 rounded-xl border border-destructive/30 bg-destructive/5 p-6">
-        <div className="flex gap-3">
-          <CircleAlertIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
-          <div>
-            <p className="font-medium">Storyline gagal dibuat</p>
-            <p className="text-sm text-muted-foreground">{job.errorMessage}</p>
-          </div>
-        </div>
-        <GenerateStorylineButton projectId={projectId} icon={<RefreshCwIcon />}>
-          Coba Lagi
-        </GenerateStorylineButton>
-      </div>
-    );
+    return <JobFailure projectId={projectId} job={job} />;
   }
 
   return (
@@ -111,7 +98,7 @@ export function StorylinePanel({
   latestJob: AiJob | null;
 }) {
   const busy = isJobActive(latestJob);
-  const regenerateFailed = !!storyline && latestJob?.status === "failed";
+  const regenerateFailed = latestJob?.status === "failed";
 
   return (
     <section aria-labelledby="storyline-heading" className="space-y-4">
@@ -163,22 +150,8 @@ export function StorylinePanel({
               <JobProgress job={latestJob} />
             </div>
           )}
-          {regenerateFailed && (
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
-              <CircleAlertIcon className="size-4 shrink-0 text-destructive" />
-              <p className="min-w-0 flex-1 text-sm">
-                Versi baru gagal dibuat.{" "}
-                <span className="text-muted-foreground">{latestJob?.errorMessage}</span>
-              </p>
-              <GenerateStorylineButton
-                projectId={project.id}
-                size="sm"
-                variant="outline"
-                icon={<RefreshCwIcon />}
-              >
-                Coba Lagi
-              </GenerateStorylineButton>
-            </div>
+          {regenerateFailed && latestJob && (
+            <JobFailure projectId={project.id} job={latestJob} keptVersion={storyline.version} />
           )}
           <p className="text-sm leading-relaxed text-pretty">{storyline.summary}</p>
           <DurationBar storyline={storyline} target={project.targetDuration} />

@@ -3,6 +3,7 @@ import "server-only";
 import {
   mockJobs,
   mockProjects,
+  mockSettings,
   mockSimulations,
   mockStorylines,
   SIM_QUEUED_MS,
@@ -44,8 +45,33 @@ export async function startStorylineJob(projectId: string): Promise<AiJob | null
     finishedAt: null,
   };
   mockJobs.push(job);
-  mockSimulations[job.id] = { startMs: now, queuedMs: SIM_QUEUED_MS, runMs: SIM_RUN_MS };
+  mockSimulations[job.id] = {
+    startMs: now,
+    queuedMs: SIM_QUEUED_MS,
+    runMs: SIM_RUN_MS,
+    ...(mockSettings.failJobs && {
+      failAtProgress: 40,
+      failMessage: SIMULATED_ERRORS[failCounter++ % SIMULATED_ERRORS.length],
+    }),
+  };
   return job;
+}
+
+/** Contoh error yang realistis dari layanan AI, dipakai bergiliran. */
+const SIMULATED_ERRORS = [
+  "Layanan AI tidak merespons dalam 60 detik (timeout). Coba lagi sebentar lagi.",
+  "Batas kuota API tercapai. Coba lagi nanti atau ganti penyedia model.",
+  "Hasil AI tidak sesuai format storyline (JSON tidak valid). Coba lagi.",
+];
+let failCounter = 0;
+
+/** Pengaturan mode data tiruan. */
+export async function getSimulationSettings() {
+  return { ...mockSettings };
+}
+
+export async function setSimulateFailures(enabled: boolean): Promise<void> {
+  mockSettings.failJobs = enabled;
 }
 
 /** Majukan semua job tiruan sesuai waktu sekarang. Dipanggil sebelum membaca data. */
@@ -58,13 +84,25 @@ export function syncSimulatedJobs(now = Date.now()): void {
     }
 
     const elapsed = now - sim.startMs;
+    const finished = elapsed >= sim.queuedMs + sim.runMs;
+    // Dibulatkan ke kelipatan 5 supaya terasa seperti laporan progres worker.
+    const progress = Math.min(95, Math.round(((elapsed - sim.queuedMs) / sim.runMs) * 20) * 5);
+
     if (elapsed < sim.queuedMs) {
       job.status = "queued";
       job.progress = 0;
-    } else if (elapsed < sim.queuedMs + sim.runMs) {
+    } else if (
+      sim.failAtProgress !== undefined &&
+      (finished || progress >= sim.failAtProgress)
+    ) {
+      job.status = "failed";
+      job.progress = sim.failAtProgress;
+      job.errorMessage = sim.failMessage ?? "Proses gagal.";
+      job.finishedAt = new Date(now).toISOString();
+      delete mockSimulations[jobId];
+    } else if (!finished) {
       job.status = "running";
-      // Dibulatkan ke kelipatan 5 supaya terasa seperti laporan progres worker.
-      job.progress = Math.min(95, Math.round(((elapsed - sim.queuedMs) / sim.runMs) * 20) * 5);
+      job.progress = progress;
     } else {
       completeJob(job, sim.startMs + sim.queuedMs + sim.runMs);
       delete mockSimulations[jobId];

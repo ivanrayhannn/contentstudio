@@ -215,6 +215,15 @@ export interface JobSimulation {
   queuedMs: number;
   /** Lama di status `running` sebelum `done`. */
   runMs: number;
+  /** Bila diisi, job gagal begitu progres mencapai angka ini. */
+  failAtProgress?: number;
+  failMessage?: string;
+}
+
+/** Pengaturan khusus mode data tiruan. */
+export interface SimulationSettings {
+  /** Job baru dibuat gagal di tengah jalan — untuk menguji penanganan error. */
+  failJobs: boolean;
 }
 
 export const SIM_QUEUED_MS = 1_200;
@@ -225,6 +234,7 @@ interface MockStore {
   storylines: Storyline[];
   jobs: AiJob[];
   simulations: Record<string, JobSimulation>;
+  settings: SimulationSettings;
 }
 
 const globalStore = globalThis as typeof globalThis & {
@@ -243,12 +253,15 @@ const store = (globalStore.__studioCeritaMock ??= {
       runMs: SIM_RUN_MS,
     },
   },
+  settings: { failJobs: false },
 });
 
 // Store lama (mis. dari HMR saat dev) mungkin dibuat sebelum field ini ada.
 store.simulations ??= {};
+store.settings ??= { failJobs: false };
 
 export const mockProjects = store.projects;
 export const mockStorylines = store.storylines;
 export const mockJobs = store.jobs;
 export const mockSimulations = store.simulations;
+export const mockSettings = store.settings;

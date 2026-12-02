@@ -7,6 +7,7 @@ import {
   PlugIcon,
 } from "lucide-react";
 
+import { SimulationToggle } from "@/components/simulation-toggle";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -17,7 +18,14 @@ const navItems = [
   { href: "#", label: "Koneksi MCP", icon: PlugIcon, ready: false },
 ];
 
-export function AppSidebar({ active }: { active: string }) {
+export function AppSidebar({
+  active,
+  simulateFailures,
+}: {
+  active: string;
+  /** Status toggle "Simulasikan job gagal" (mode data tiruan). */
+  simulateFailures: boolean;
+}) {
   return (
     <aside className="flex shrink-0 flex-col border-b bg-sidebar text-sidebar-foreground md:h-dvh md:w-56 md:border-r md:border-b-0">
       <div className="flex items-center gap-2 px-4 py-3 md:py-5">
@@ -64,9 +72,10 @@ export function AppSidebar({ active }: { active: string }) {
         )}
       </nav>
 
-      <p className="mt-auto hidden px-4 py-4 text-xs text-muted-foreground md:block">
-        Berjalan lokal · tanpa akun
-      </p>
+      <div className="mt-auto hidden space-y-3 p-3 md:block">
+        <SimulationToggle failJobs={simulateFailures} />
+        <p className="px-1 text-xs text-muted-foreground">Berjalan lokal · tanpa akun</p>
+      </div>
     </aside>
   );
 }

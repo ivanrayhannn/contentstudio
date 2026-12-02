@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ProjectDetail } from "@/components/ruang-cerita/project-detail";
 import { ProjectList } from "@/components/ruang-cerita/project-list";
 import { getProjectDetail, listProjects } from "@/lib/data/projects";
+import { getSimulationSettings } from "@/lib/data/storyline-jobs";
 import { isJobActive } from "@/lib/jobs";
 
 export default async function RuangCeritaPage({
@@ -19,10 +20,11 @@ export default async function RuangCeritaPage({
   const selectedId =
     projects.find((p) => p.id === proyek)?.id ?? projects[0]?.id ?? null;
   const detail = selectedId ? await getProjectDetail(selectedId) : null;
+  const settings = await getSimulationSettings();
 
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:flex-row">
-      <AppSidebar active="Ruang Cerita" />
+      <AppSidebar active="Ruang Cerita" simulateFailures={settings.failJobs} />
       <ProjectList projects={projects} selectedId={selectedId} />
       <main className="min-w-0 flex-1 md:overflow-y-auto">
         {detail ? (
