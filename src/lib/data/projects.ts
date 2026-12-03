@@ -113,20 +113,34 @@ export type ProjectPatch = Partial<Pick<Project, "title" | "tone" | "targetDurat
 /**
  * Ubah sebagian kolom proyek dan perbarui `updated_at`. Mengembalikan `null`
  * bila proyek tidak ditemukan. Nilai harus sudah divalidasi pemanggil.
+ *
+ * Bila tidak ada nilai yang benar-benar berubah, tidak ada yang ditulis —
+ * menyimpan ulang gaya yang sama tidak membuat proyek naik ke atas daftar.
  */
 export async function updateProject(
   projectId: string,
   patch: ProjectPatch,
 ): Promise<Project | null> {
-  const values: ProjectPatch & { updatedAt: string } = { updatedAt: nowIso() };
-  if (patch.title !== undefined) values.title = patch.title.trim();
-  if (patch.tone !== undefined) values.tone = patch.tone;
-  if (patch.targetDuration !== undefined) values.targetDuration = patch.targetDuration;
-  if (patch.status !== undefined) values.status = patch.status;
+  const current = findProject(projectId);
+  if (!current) return null;
+
+  const values: ProjectPatch = {};
+  const title = patch.title?.trim();
+  if (title !== undefined && title !== current.title) values.title = title;
+  if (patch.tone !== undefined && patch.tone !== current.tone) values.tone = patch.tone;
+  if (patch.targetDuration !== undefined && patch.targetDuration !== current.targetDuration)
+    values.targetDuration = patch.targetDuration;
+  if (patch.status !== undefined && patch.status !== current.status) values.status = patch.status;
+
+  if (Object.keys(values).length === 0) return current;
 
   return (
-    getDb().update(projects).set(values).where(eq(projects.id, projectId)).returning().get() ??
-    null
+    getDb()
+      .update(projects)
+      .set({ ...values, updatedAt: nowIso() })
+      .where(eq(projects.id, projectId))
+      .returning()
+      .get() ?? null
   );
 }
 

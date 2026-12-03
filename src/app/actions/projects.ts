@@ -68,8 +68,15 @@ export async function updateProjectStyleAction(
   const first = errors.tone ?? errors.targetDuration;
   if (first) return { ok: false, error: first };
 
-  const project = await updateProjectStyle(projectId, style);
-  if (!project) return { ok: false, error: "Proyek tidak ditemukan." };
+  try {
+    const project = await updateProjectStyle(projectId, style);
+    if (!project) return { ok: false, error: "Proyek tidak ditemukan." };
+  } catch (error) {
+    // Mis. berkas database terkunci — kembalikan pesan, jangan lempar ke klien,
+    // supaya pilihan di UI bisa dikembalikan ke nilai sebelumnya.
+    console.error("Gagal menyimpan gaya proyek", error);
+    return { ok: false, error: "Database sedang tidak bisa ditulis. Coba lagi sebentar lagi." };
+  }
 
   revalidatePath("/");
   return { ok: true };
