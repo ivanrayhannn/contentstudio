@@ -27,7 +27,7 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/projects.ts` | Lapisan data (kontrak untuk backend). Saat ini membaca data tiruan. |
 | `src/lib/mock-data.ts` | Data tiruan fase frontend. |
-| `src/db/schema.ts` | Skema Drizzle: `projects`, `storylines`, `story_beats`, `ai_jobs`. |
+| `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
 | `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |
 | `drizzle/` | Berkas migrasi SQL hasil `npm run db:generate` (ikut di-commit). |
 
@@ -39,7 +39,7 @@ tabelnya dibuat otomatis saat aplikasi pertama kali membuka database.
 
 | Perintah | Fungsi |
 | --- | --- |
-| `npm run db:generate` | Buat migrasi baru di `drizzle/` setelah mengubah `src/db/schema.ts`. |
+| `npm run db:generate` | Buat migrasi baru di `drizzle/` setelah mengubah `src/db/schema/`. |
 | `npm run db:migrate` | Terapkan migrasi ke database tanpa menjalankan aplikasi. |
 | `npm run db:studio` | Lihat & ubah isi database lewat Drizzle Studio. |
 
