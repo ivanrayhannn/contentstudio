@@ -4,30 +4,22 @@ import { desc, eq } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { projects } from "@/db/schema";
-import { syncSimulatedJobs } from "@/lib/data/storyline-jobs";
-import { mockJobs, mockSettings, mockStorylines } from "@/lib/mock-data";
-import type { AiJob, Project, ProjectDetail, ProjectSummary } from "@/lib/types";
+import { latestJobFor, latestJobsByProject } from "@/lib/data/ai-jobs";
+import { mockSettings, mockStorylines } from "@/lib/mock-data";
+import type { Project, ProjectDetail, ProjectSummary } from "@/lib/types";
+import { kickWorker } from "@/lib/worker";
 import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project";
 
 /**
  * Lapisan data Ruang Cerita.
  *
- * Proyek sudah tersimpan di SQLite (tabel `projects`). Storyline dan job AI
- * masih dari data tiruan (`@/lib/mock-data`) sampai tugas backend berikutnya;
- * keduanya terhubung ke proyek lewat `projectId`.
+ * Proyek dan job AI tersimpan di SQLite (`projects`, `ai_jobs`). Storyline
+ * masih dari data tiruan (`@/lib/mock-data`) sampai tugas backend-nya;
+ * terhubung ke proyek lewat `projectId`.
+ *
+ * Fungsi baca memanggil `kickWorker()` supaya job yang tertunda (mis. setelah
+ * server di-restart) langsung diproses lagi.
  */
-
-/** Bandingkan waktu sebagai angka — string ISO bisa beda zona (Z vs +07:00). */
-function toTime(iso: string | null): number {
-  return iso ? Date.parse(iso) : 0;
-}
-
-function latestJobFor(projectId: string): AiJob | null {
-  const jobs = mockJobs
-    .filter((job) => job.projectId === projectId)
-    .sort((a, b) => toTime(b.startedAt) - toTime(a.startedAt));
-  return jobs[0] ?? null;
-}
 
 function latestStorylineFor(projectId: string) {
   return (
@@ -48,14 +40,15 @@ export function findProject(projectId: string): Project | null {
 
 /** Semua proyek, terbaru diperbarui di atas. */
 export async function listProjects(): Promise<ProjectSummary[]> {
-  syncSimulatedJobs();
+  kickWorker();
   if (mockSettings.emptyWorkspace) return [];
   // Semua waktu ditulis sebagai ISO UTC, jadi urutan teks = urutan waktu.
   const rows = getDb().select().from(projects).orderBy(desc(projects.updatedAt)).all();
+  const jobs = latestJobsByProject();
   return rows.map((project) => ({
     ...project,
     beatCount: latestStorylineFor(project.id)?.beats.length ?? 0,
-    latestJob: latestJobFor(project.id),
+    latestJob: jobs.get(project.id) ?? null,
   }));
 }
 
@@ -63,7 +56,7 @@ export async function listProjects(): Promise<ProjectSummary[]> {
 export async function getProjectDetail(
   projectId: string,
 ): Promise<ProjectDetail | null> {
-  syncSimulatedJobs();
+  kickWorker();
   const project = findProject(projectId);
   if (!project) return null;
 

@@ -70,8 +70,11 @@ export interface AiJob {
   progress: number;
   errorMessage: string | null;
   tokensUsed: number | null;
+  /** Diisi saat worker mulai memproses (null selama menunggu). */
   startedAt: string | null;
   finishedAt: string | null;
+  /** Waktu job diantrekan — urutan antrean & "job terakhir". */
+  createdAt: string;
 }
 
 /** Baris ringkas untuk daftar proyek di Ruang Cerita. */

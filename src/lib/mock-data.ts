@@ -5,8 +5,9 @@ import type { AiJob, Project, Storyline } from "@/lib/types";
  *
  * - `sampleProjects`: contoh proyek untuk `npm run db:seed` — proyek sendiri
  *   sudah tersimpan di SQLite.
- * - Storyline & job AI masih hidup di memori sampai backend-nya tersedia.
- *   Keduanya merujuk proyek contoh lewat `projectId`.
+ * - `sampleJobs`: contoh riwayat job AI untuk seed yang sama.
+ * - Storyline masih hidup di memori sampai backend-nya tersedia; merujuk
+ *   proyek contoh lewat `projectId`.
  *
  * Data memori disalin ke satu store di `globalThis`, karena Next.js bisa
  * memuat modul ini lebih dari sekali (bundle server action vs. bundle
@@ -164,7 +165,11 @@ const seedStorylines: Storyline[] = [
   },
 ];
 
-const seedJobs: AiJob[] = [
+/**
+ * Contoh job untuk `npm run db:seed`. Job proyek ojol sengaja masih
+ * menunggu: begitu aplikasi dibuka, worker langsung memprosesnya.
+ */
+export const sampleJobs: AiJob[] = [
   {
     id: "job_barista_storyline",
     projectId: "prj_barista",
@@ -175,17 +180,19 @@ const seedJobs: AiJob[] = [
     tokensUsed: 1840,
     startedAt: "2026-12-01T20:44:10+07:00",
     finishedAt: "2026-12-01T20:44:52+07:00",
+    createdAt: "2026-12-01T20:44:08+07:00",
   },
   {
     id: "job_ojol_storyline",
     projectId: "prj_ojol",
     jobType: "storyline",
-    status: "running",
-    progress: 60,
+    status: "queued",
+    progress: 0,
     errorMessage: null,
     tokensUsed: null,
-    startedAt: "2026-12-02T08:10:00+07:00",
+    startedAt: null,
     finishedAt: null,
+    createdAt: "2026-12-02T08:10:00+07:00",
   },
   {
     id: "job_sawah_storyline",
@@ -197,6 +204,7 @@ const seedJobs: AiJob[] = [
     tokensUsed: null,
     startedAt: "2026-11-29T20:58:00+07:00",
     finishedAt: "2026-11-29T20:58:30+07:00",
+    createdAt: "2026-11-29T20:57:58+07:00",
   },
   {
     id: "job_pasar_storyline",
@@ -208,20 +216,9 @@ const seedJobs: AiJob[] = [
     tokensUsed: 1320,
     startedAt: "2026-11-12T09:59:20+07:00",
     finishedAt: "2026-11-12T09:59:58+07:00",
+    createdAt: "2026-11-12T09:59:18+07:00",
   },
 ];
-
-/** Jadwal job tiruan: status & progres dihitung dari waktu yang sudah berlalu. */
-export interface JobSimulation {
-  startMs: number;
-  /** Lama di status `queued`. */
-  queuedMs: number;
-  /** Lama di status `running` sebelum `done`. */
-  runMs: number;
-  /** Bila diisi, job gagal begitu progres mencapai angka ini. */
-  failAtProgress?: number;
-  failMessage?: string;
-}
 
 /** Pengaturan khusus mode data tiruan. */
 export interface SimulationSettings {
@@ -236,13 +233,8 @@ export const DEFAULT_SIMULATION_SETTINGS: SimulationSettings = {
   emptyWorkspace: false,
 };
 
-export const SIM_QUEUED_MS = 1_200;
-export const SIM_RUN_MS = 6_000;
-
 interface MockStore {
   storylines: Storyline[];
-  jobs: AiJob[];
-  simulations: Record<string, JobSimulation>;
   settings: SimulationSettings;
 }
 
@@ -252,20 +244,10 @@ const globalStore = globalThis as typeof globalThis & {
 
 const store = (globalStore.__studioCeritaMock ??= {
   storylines: structuredClone(seedStorylines),
-  jobs: structuredClone(seedJobs),
-  // Job seed yang "Diproses 60%" ikut berjalan sejak server dinyalakan.
-  simulations: {
-    job_ojol_storyline: {
-      startMs: Date.now() - (SIM_QUEUED_MS + SIM_RUN_MS * 0.6),
-      queuedMs: SIM_QUEUED_MS,
-      runMs: SIM_RUN_MS,
-    },
-  },
   settings: { ...DEFAULT_SIMULATION_SETTINGS },
 });
 
 // Store lama (mis. dari HMR saat dev) mungkin dibuat sebelum field ini ada.
-store.simulations ??= {};
 store.settings ??= { ...DEFAULT_SIMULATION_SETTINGS };
 // Lengkapi field baru di tempat — jangan ganti objeknya, karena modul ini bisa
 // dievaluasi lebih dari sekali dan semua salinan harus memegang objek yang sama.
@@ -276,6 +258,4 @@ for (const [key, value] of Object.entries(DEFAULT_SIMULATION_SETTINGS)) {
 }
 
 export const mockStorylines = store.storylines;
-export const mockJobs = store.jobs;
-export const mockSimulations = store.simulations;
 export const mockSettings = store.settings;

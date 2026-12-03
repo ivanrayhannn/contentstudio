@@ -2,7 +2,7 @@ import "server-only";
 
 import { touchProject } from "@/lib/data/projects";
 import { mockStorylines } from "@/lib/mock-data";
-import type { BeatLabel, StoryBeat } from "@/lib/types";
+import type { BeatLabel, StoryBeat, Storyline } from "@/lib/types";
 
 /**
  * Penyuntingan storyline (data tiruan).
@@ -33,6 +33,39 @@ function findStorylineOfBeat(beatId: string) {
 function renumber(beats: StoryBeat[]): void {
   beats.sort((a, b) => a.orderIndex - b.orderIndex);
   beats.forEach((b, i) => (b.orderIndex = i));
+}
+
+/** Hasil penyusun storyline yang siap disimpan sebagai versi baru. */
+export interface StorylineDraft {
+  title: string;
+  summary: string;
+  beats: Pick<StoryBeat, "label" | "content" | "durationEstimate">[];
+}
+
+/**
+ * Simpan storyline hasil job sebagai versi berikutnya proyek itu.
+ * KONTRAK: INSERT storylines (version = max + 1) + story_beats dalam satu transaksi.
+ */
+export function saveGeneratedStoryline(
+  projectId: string,
+  draft: StorylineDraft,
+  createdAt: string,
+): Storyline {
+  const previous = mockStorylines
+    .filter((s) => s.projectId === projectId)
+    .reduce((max, s) => Math.max(max, s.version), 0);
+  const id = `stl_${crypto.randomUUID().slice(0, 8)}`;
+  const storyline: Storyline = {
+    id,
+    projectId,
+    title: draft.title,
+    summary: draft.summary,
+    version: previous + 1,
+    createdAt,
+    beats: draft.beats.map((b, i) => ({ ...b, id: `${id}_b${i + 1}`, storylineId: id, orderIndex: i })),
+  };
+  mockStorylines.push(storyline);
+  return storyline;
 }
 
 /** Perkiraan durasi poin baru (detik). */

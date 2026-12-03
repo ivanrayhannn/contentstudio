@@ -21,10 +21,10 @@ export type GenerateStorylineResult =
 export async function generateStorylineAction(
   projectId: string,
 ): Promise<GenerateStorylineResult> {
-  const job = await startStorylineJob(projectId);
-  if (!job) return { ok: false, error: "Proyek tidak ditemukan." };
+  const started = await startStorylineJob(projectId);
+  if (!started) return { ok: false, error: "Proyek tidak ditemukan." };
   revalidatePath("/");
-  return { ok: true, jobId: job.id };
+  return { ok: true, jobId: started.job.id };
 }
 
 export type SaveBeatResult = { ok: true } | { ok: false; error: string };
