@@ -4,17 +4,23 @@
  * kontrak yang sama dari SQLite (Drizzle).
  */
 
-export type Platform = "youtube" | "tiktok" | "reels";
+export const PLATFORMS = ["youtube", "tiktok", "reels"] as const;
+export type Platform = (typeof PLATFORMS)[number];
 
-export type ProjectStatus = "draft" | "in_progress" | "completed";
+export const PROJECT_STATUSES = ["draft", "in_progress", "completed"] as const;
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 
-export type BeatLabel = "hook" | "konflik" | "penutup";
+export const BEAT_LABELS = ["hook", "konflik", "penutup"] as const;
+export type BeatLabel = (typeof BEAT_LABELS)[number];
 
-export type JobType = "storyline" | "storyboard" | "clip" | "render";
+export const JOB_TYPES = ["storyline", "storyboard", "clip", "render"] as const;
+export type JobType = (typeof JOB_TYPES)[number];
 
-export type JobStatus = "queued" | "running" | "done" | "failed";
+export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;
+export type JobStatus = (typeof JOB_STATUSES)[number];
 
-export type ModelProvider = "anthropic" | "google" | "openai";
+export const MODEL_PROVIDERS = ["anthropic", "google", "openai"] as const;
+export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
 /** Tabel `projects` — wadah satu ide/cerita. */
 export interface Project {

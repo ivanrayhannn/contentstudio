@@ -15,8 +15,8 @@ Buka <http://localhost:3000>.
 
 ## Stack
 
-Next.js (App Router) + TypeScript · Tailwind CSS v4 + shadcn/ui.
-Backend (SQLite + Drizzle, antrean `ai_jobs`, MCP) menyusul.
+Next.js (App Router) + TypeScript · Tailwind CSS v4 + shadcn/ui ·
+SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 
 ## Struktur
 
@@ -27,6 +27,21 @@ Backend (SQLite + Drizzle, antrean `ai_jobs`, MCP) menyusul.
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/projects.ts` | Lapisan data (kontrak untuk backend). Saat ini membaca data tiruan. |
 | `src/lib/mock-data.ts` | Data tiruan fase frontend. |
+| `src/db/schema.ts` | Skema Drizzle: `projects`, `storylines`, `story_beats`, `ai_jobs`. |
+| `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |
+| `drizzle/` | Berkas migrasi SQL hasil `npm run db:generate` (ikut di-commit). |
+
+## Database
+
+Data disimpan di berkas SQLite lokal `data/studio-cerita.db` (tidak ikut git).
+Ganti lokasinya lewat variabel `DATABASE_PATH` bila perlu. Berkas dan
+tabelnya dibuat otomatis saat aplikasi pertama kali membuka database.
+
+| Perintah | Fungsi |
+| --- | --- |
+| `npm run db:generate` | Buat migrasi baru di `drizzle/` setelah mengubah `src/db/schema.ts`. |
+| `npm run db:migrate` | Terapkan migrasi ke database tanpa menjalankan aplikasi. |
+| `npm run db:studio` | Lihat & ubah isi database lewat Drizzle Studio. |
 
 ## Mode data tiruan (fase frontend)
 

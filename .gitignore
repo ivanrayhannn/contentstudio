@@ -43,3 +43,6 @@ next-env.d.ts
 # NgodingPakeAI: berkas kerja lokal dari `sync --plan` / `sync`
 /.ngodingpakeai/pending.json
 /.ngodingpakeai/summaries.json
+
+# Database SQLite lokal (lihat src/db/path.ts)
+/data/
