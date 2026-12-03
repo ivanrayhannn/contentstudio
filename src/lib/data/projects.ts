@@ -1,16 +1,20 @@
 import "server-only";
 
+import { desc, eq } from "drizzle-orm";
+
+import { getDb } from "@/db";
+import { projects } from "@/db/schema";
 import { syncSimulatedJobs } from "@/lib/data/storyline-jobs";
-import { mockJobs, mockProjects, mockSettings, mockStorylines } from "@/lib/mock-data";
+import { mockJobs, mockSettings, mockStorylines } from "@/lib/mock-data";
 import type { AiJob, Project, ProjectDetail, ProjectSummary } from "@/lib/types";
 import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project";
 
 /**
  * Lapisan data Ruang Cerita.
  *
- * KONTRAK untuk backend: fungsi-fungsi ini akan diganti implementasi
- * SQLite + Drizzle dengan bentuk keluaran yang sama. Untuk sekarang
- * semuanya membaca data tiruan dari `@/lib/mock-data`.
+ * Proyek sudah tersimpan di SQLite (tabel `projects`). Storyline dan job AI
+ * masih dari data tiruan (`@/lib/mock-data`) sampai tugas backend berikutnya;
+ * keduanya terhubung ke proyek lewat `projectId`.
  */
 
 /** Bandingkan waktu sebagai angka — string ISO bisa beda zona (Z vs +07:00). */
@@ -25,18 +29,34 @@ function latestJobFor(projectId: string): AiJob | null {
   return jobs[0] ?? null;
 }
 
+function latestStorylineFor(projectId: string) {
+  return (
+    mockStorylines
+      .filter((s) => s.projectId === projectId)
+      .sort((a, b) => b.version - a.version)[0] ?? null
+  );
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+/** Satu proyek, atau `null` bila tidak ada. */
+export function findProject(projectId: string): Project | null {
+  return getDb().select().from(projects).where(eq(projects.id, projectId)).get() ?? null;
+}
+
 /** Semua proyek, terbaru diperbarui di atas. */
 export async function listProjects(): Promise<ProjectSummary[]> {
   syncSimulatedJobs();
   if (mockSettings.emptyWorkspace) return [];
-  return mockProjects
-    .map((project) => ({
-      ...project,
-      beatCount:
-        mockStorylines.find((s) => s.projectId === project.id)?.beats.length ?? 0,
-      latestJob: latestJobFor(project.id),
-    }))
-    .sort((a, b) => toTime(b.updatedAt) - toTime(a.updatedAt));
+  // Semua waktu ditulis sebagai ISO UTC, jadi urutan teks = urutan waktu.
+  const rows = getDb().select().from(projects).orderBy(desc(projects.updatedAt)).all();
+  return rows.map((project) => ({
+    ...project,
+    beatCount: latestStorylineFor(project.id)?.beats.length ?? 0,
+    latestJob: latestJobFor(project.id),
+  }));
 }
 
 /** Detail satu proyek beserta storyline terbaru & job terakhirnya. */
@@ -44,14 +64,10 @@ export async function getProjectDetail(
   projectId: string,
 ): Promise<ProjectDetail | null> {
   syncSimulatedJobs();
-  const project = mockProjects.find((p) => p.id === projectId);
+  const project = findProject(projectId);
   if (!project) return null;
 
-  const storyline =
-    mockStorylines
-      .filter((s) => s.projectId === projectId)
-      .sort((a, b) => b.version - a.version)[0] ?? null;
-
+  const storyline = latestStorylineFor(projectId);
   return {
     project,
     storyline: storyline
@@ -66,50 +82,79 @@ export async function getProjectDetail(
 
 /**
  * Buat proyek baru dari judul, ide, gaya bahasa, dan durasi target.
- * Platform & model memakai nilai bawaan sampai pemilihnya tersedia. Data tiruan disimpan di memori
- * proses (hilang saat server di-restart).
+ * Platform & model memakai nilai bawaan sampai pemilihnya tersedia.
+ * Input harus sudah lolos `validateNewProject`.
  */
 export async function createProject(input: NewProjectInput): Promise<Project> {
-  const now = new Date().toISOString();
-  const project: Project = {
-    id: `prj_${crypto.randomUUID().slice(0, 8)}`,
-    title: input.title.trim(),
-    idea: input.idea.trim(),
-    platform: "tiktok",
-    targetDuration: input.targetDuration,
-    tone: input.tone,
-    status: "draft",
-    modelProvider: "anthropic",
-    createdAt: now,
-    updatedAt: now,
-  };
-  mockProjects.push(project);
+  const now = nowIso();
+  const project = getDb()
+    .insert(projects)
+    .values({
+      id: `prj_${crypto.randomUUID().slice(0, 8)}`,
+      title: input.title.trim(),
+      idea: input.idea.trim(),
+      platform: "tiktok",
+      targetDuration: input.targetDuration,
+      tone: input.tone,
+      status: "draft",
+      modelProvider: "anthropic",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .returning()
+    .get();
   // Simulasi "ruang kosong" berakhir begitu proyek pertama dibuat.
   mockSettings.emptyWorkspace = false;
   return project;
 }
 
-/** Ganti judul proyek. Mengembalikan `null` bila proyek tidak ditemukan. */
-export async function renameProject(
+export type ProjectPatch = Partial<Pick<Project, "title" | "tone" | "targetDuration" | "status">>;
+
+/**
+ * Ubah sebagian kolom proyek dan perbarui `updated_at`. Mengembalikan `null`
+ * bila proyek tidak ditemukan. Nilai harus sudah divalidasi pemanggil.
+ */
+export async function updateProject(
   projectId: string,
-  title: string,
+  patch: ProjectPatch,
 ): Promise<Project | null> {
-  const project = mockProjects.find((p) => p.id === projectId);
-  if (!project) return null;
-  project.title = title.trim();
-  project.updatedAt = new Date().toISOString();
-  return project;
+  const values: ProjectPatch & { updatedAt: string } = { updatedAt: nowIso() };
+  if (patch.title !== undefined) values.title = patch.title.trim();
+  if (patch.tone !== undefined) values.tone = patch.tone;
+  if (patch.targetDuration !== undefined) values.targetDuration = patch.targetDuration;
+  if (patch.status !== undefined) values.status = patch.status;
+
+  return (
+    getDb().update(projects).set(values).where(eq(projects.id, projectId)).returning().get() ??
+    null
+  );
+}
+
+/** Ganti judul proyek. Mengembalikan `null` bila proyek tidak ditemukan. */
+export function renameProject(projectId: string, title: string): Promise<Project | null> {
+  return updateProject(projectId, { title });
 }
 
 /** Ubah gaya bahasa & durasi target. Mengembalikan `null` bila proyek tidak ditemukan. */
-export async function updateProjectStyle(
+export function updateProjectStyle(
   projectId: string,
   style: StoryStyleInput,
 ): Promise<Project | null> {
-  const project = mockProjects.find((p) => p.id === projectId);
-  if (!project) return null;
-  project.tone = style.tone;
-  project.targetDuration = style.targetDuration;
-  project.updatedAt = new Date().toISOString();
-  return project;
+  return updateProject(projectId, { tone: style.tone, targetDuration: style.targetDuration });
+}
+
+/** Tandai proyek baru saja diubah (mis. isi storyline disunting). */
+export function touchProject(projectId: string, at = nowIso()): void {
+  getDb().update(projects).set({ updatedAt: at }).where(eq(projects.id, projectId)).run();
+}
+
+/** Storyline selesai dibuat: proyek draft naik ke "Sedang dikerjakan". */
+export function markStorylineGenerated(projectId: string, at: string): void {
+  const project = findProject(projectId);
+  if (!project) return;
+  getDb()
+    .update(projects)
+    .set({ updatedAt: at, status: project.status === "draft" ? "in_progress" : project.status })
+    .where(eq(projects.id, projectId))
+    .run();
 }

@@ -1,8 +1,8 @@
 import "server-only";
 
+import { findProject, markStorylineGenerated } from "@/lib/data/projects";
 import {
   mockJobs,
-  mockProjects,
   mockSettings,
   mockSimulations,
   mockStorylines,
@@ -24,7 +24,7 @@ import type { AiJob, Project, StoryBeat, Storyline } from "@/lib/types";
 /** Mulai job storyline. Bila sudah ada job aktif untuk proyek itu, kembalikan job tersebut. */
 export async function startStorylineJob(projectId: string): Promise<AiJob | null> {
   syncSimulatedJobs();
-  const project = mockProjects.find((p) => p.id === projectId);
+  const project = findProject(projectId);
   if (!project) return null;
 
   const active = mockJobs.find(
@@ -102,7 +102,7 @@ export function syncSimulatedJobs(now = Date.now()): void {
 }
 
 function completeJob(job: AiJob, finishedMs: number): void {
-  const project = mockProjects.find((p) => p.id === job.projectId);
+  const project = findProject(job.projectId);
   job.status = "done";
   job.progress = 100;
   job.finishedAt = new Date(finishedMs).toISOString();
@@ -115,8 +115,7 @@ function completeJob(job: AiJob, finishedMs: number): void {
   mockStorylines.push(storyline);
 
   job.tokensUsed = 900 + project.idea.length * 3;
-  if (project.status === "draft") project.status = "in_progress";
-  project.updatedAt = job.finishedAt;
+  markStorylineGenerated(project.id, job.finishedAt);
 }
 
 /** Storyline tiruan dari ide, gaya, dan durasi proyek (pengganti hasil LLM). */

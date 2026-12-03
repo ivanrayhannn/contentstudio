@@ -1,6 +1,7 @@
 import "server-only";
 
-import { mockProjects, mockStorylines } from "@/lib/mock-data";
+import { touchProject } from "@/lib/data/projects";
+import { mockStorylines } from "@/lib/mock-data";
 import type { BeatLabel, StoryBeat } from "@/lib/types";
 
 /**
@@ -18,8 +19,7 @@ export async function updateBeatContent(
     const beat = storyline.beats.find((b) => b.id === beatId);
     if (!beat) continue;
     beat.content = content.trim();
-    const project = mockProjects.find((p) => p.id === storyline.projectId);
-    if (project) project.updatedAt = new Date().toISOString();
+    touchProject(storyline.projectId);
     return beat;
   }
   return null;
@@ -33,11 +33,6 @@ function findStorylineOfBeat(beatId: string) {
 function renumber(beats: StoryBeat[]): void {
   beats.sort((a, b) => a.orderIndex - b.orderIndex);
   beats.forEach((b, i) => (b.orderIndex = i));
-}
-
-function touchProject(projectId: string): void {
-  const project = mockProjects.find((p) => p.id === projectId);
-  if (project) project.updatedAt = new Date().toISOString();
 }
 
 /** Perkiraan durasi poin baru (detik). */

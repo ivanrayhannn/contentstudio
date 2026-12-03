@@ -1,16 +1,19 @@
 import type { AiJob, Project, Storyline } from "@/lib/types";
 
 /**
- * Data tiruan untuk fase frontend. Dipakai oleh `src/lib/data/projects.ts`
- * sampai backend (SQLite + Drizzle) tersedia.
+ * Data tiruan untuk fase frontend.
  *
- * Seed di bawah disalin ke satu store di `globalThis`, karena Next.js bisa
+ * - `sampleProjects`: contoh proyek untuk `npm run db:seed` — proyek sendiri
+ *   sudah tersimpan di SQLite.
+ * - Storyline & job AI masih hidup di memori sampai backend-nya tersedia.
+ *   Keduanya merujuk proyek contoh lewat `projectId`.
+ *
+ * Data memori disalin ke satu store di `globalThis`, karena Next.js bisa
  * memuat modul ini lebih dari sekali (bundle server action vs. bundle
- * halaman). Tanpa itu, proyek yang dibuat lewat action tidak terlihat di
- * halaman.
+ * halaman). Tanpa itu, perubahan lewat action tidak terlihat di halaman.
  */
 
-const seedProjects: Project[] = [
+export const sampleProjects: Project[] = [
   {
     id: "prj_barista",
     title: "Resep Kopi Nenek",
@@ -237,7 +240,6 @@ export const SIM_QUEUED_MS = 1_200;
 export const SIM_RUN_MS = 6_000;
 
 interface MockStore {
-  projects: Project[];
   storylines: Storyline[];
   jobs: AiJob[];
   simulations: Record<string, JobSimulation>;
@@ -249,7 +251,6 @@ const globalStore = globalThis as typeof globalThis & {
 };
 
 const store = (globalStore.__studioCeritaMock ??= {
-  projects: structuredClone(seedProjects),
   storylines: structuredClone(seedStorylines),
   jobs: structuredClone(seedJobs),
   // Job seed yang "Diproses 60%" ikut berjalan sejak server dinyalakan.
@@ -274,7 +275,6 @@ for (const [key, value] of Object.entries(DEFAULT_SIMULATION_SETTINGS)) {
   }
 }
 
-export const mockProjects = store.projects;
 export const mockStorylines = store.storylines;
 export const mockJobs = store.jobs;
 export const mockSimulations = store.simulations;
