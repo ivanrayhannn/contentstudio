@@ -104,6 +104,11 @@ export interface Clip {
   jobId: string;
   /** Path berkas di folder media lokal; `null` sampai klip siap. */
   fileUrl: string | null;
+  /**
+   * URL yang bisa diputar browser (route media lokal), atau `null` bila
+   * berkasnya belum bisa disajikan — pratinjau lalu memakai pemutar simulasi.
+   */
+  previewUrl: string | null;
   durationSeconds: number;
   status: ClipStatus;
   /** 0–100, dari job klip. */

@@ -4,10 +4,12 @@ import {
   ClockIcon,
   FilmIcon,
   Loader2Icon,
+  PlayIcon,
   type LucideIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { PreviewTrigger } from "@/components/video/clip-preview";
 import type { ClipSchedule } from "@/lib/data/videos";
 import { clipStatusLabel, formatDateTime, formatDuration, formatTimecode } from "@/lib/format";
 import type { Clip, ClipStatus, Platform, Scene } from "@/lib/types";
@@ -96,7 +98,19 @@ function ClipProgressPanel({
 
   // Klip siap: cukup satu baris keterangan, tahapnya tidak perlu diulang di setiap baris.
   if (clip.status === "ready") {
-    return <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>
+        <PreviewTrigger
+          sceneId={clip.sceneId}
+          label={`Pratinjau klip adegan ${sceneNumber}`}
+          className="inline-flex items-center gap-1 px-1 text-xs font-medium hover:underline"
+        >
+          <PlayIcon aria-hidden className="size-3" />
+          Pratinjau
+        </PreviewTrigger>
+      </div>
+    );
   }
 
   return (
@@ -183,19 +197,41 @@ export function ClipRow({
         status === "failed" && "border-destructive/40",
       )}
     >
-      <div
-        aria-hidden
-        className={cn(
-          "relative grid shrink-0 place-items-center self-start overflow-hidden rounded-md border bg-muted text-muted-foreground",
-          thumbShape[platform],
-          status === "ready" && "border-primary/50 bg-primary/90 text-primary-foreground",
-          status === "failed" && "border-destructive/40 bg-destructive/10 text-destructive",
-        )}
-      >
-        <span className="font-heading text-sm font-semibold tabular-nums">
-          {scene.orderIndex + 1}
-        </span>
-      </div>
+      {status === "ready" ? (
+        <PreviewTrigger
+          sceneId={scene.id}
+          label={`Putar pratinjau klip adegan ${scene.orderIndex + 1}`}
+          className="group/thumb shrink-0 self-start"
+        >
+          <span
+            className={cn(
+              "relative grid place-items-center overflow-hidden rounded-md border border-primary/50 bg-primary/90 text-primary-foreground",
+              thumbShape[platform],
+            )}
+          >
+            <span className="font-heading text-sm font-semibold tabular-nums transition-opacity group-hover/thumb:opacity-0 group-focus-visible/thumb:opacity-0">
+              {scene.orderIndex + 1}
+            </span>
+            <PlayIcon
+              aria-hidden
+              className="absolute size-5 opacity-0 transition-opacity group-hover/thumb:opacity-100 group-focus-visible/thumb:opacity-100"
+            />
+          </span>
+        </PreviewTrigger>
+      ) : (
+        <div
+          aria-hidden
+          className={cn(
+            "relative grid shrink-0 place-items-center self-start overflow-hidden rounded-md border bg-muted text-muted-foreground",
+            thumbShape[platform],
+            status === "failed" && "border-destructive/40 bg-destructive/10 text-destructive",
+          )}
+        >
+          <span className="font-heading text-sm font-semibold tabular-nums">
+            {scene.orderIndex + 1}
+          </span>
+        </div>
+      )}
 
       <div className="min-w-0 flex-1 space-y-1.5">
         <header className="flex items-start justify-between gap-2">

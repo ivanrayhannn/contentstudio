@@ -40,6 +40,8 @@ function clip(
     jobId: `job_clip_p${n}`,
     projectId: "prj_pasar",
     fileUrl: status === "ready" ? `storage/prj_pasar/clips/scn_p${n}.mp4` : null,
+    // Klip tiruan tidak punya berkas video sungguhan → pemutar simulasi.
+    previewUrl: null,
     durationSeconds,
     status,
     progress: status === "ready" ? 100 : 0,

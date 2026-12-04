@@ -4,6 +4,7 @@ import { ClapperboardIcon, LayoutGridIcon, Loader2Icon, PlayIcon } from "lucide-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
+import { ClipPreviewProvider, type PreviewItem } from "@/components/video/clip-preview";
 import { ClipRow } from "@/components/video/clip-row";
 import type { VideoBoard as VideoBoardData } from "@/lib/data/videos";
 import {
@@ -177,6 +178,23 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
     return { scene, start, clip: clips[scene.id] as Clip | undefined };
   });
 
+  const previewItems: PreviewItem[] = rows.flatMap(({ scene, start, clip }) =>
+    clip?.status === "ready"
+      ? [
+          {
+            sceneId: scene.id,
+            number: scene.orderIndex + 1,
+            start,
+            durationSeconds: clip.durationSeconds,
+            visualDescription: scene.visualDescription,
+            narration: scene.narration,
+            onScreenText: scene.onScreenText,
+            previewUrl: clip.previewUrl,
+          },
+        ]
+      : [],
+  );
+
   return (
     <article className="mx-auto w-full max-w-3xl space-y-6 p-4 md:p-8">
       <header className="space-y-4">
@@ -215,25 +233,27 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
 
       <FinalVideo project={project} board={board} ready={ready} total={buckets.length} />
 
-      <section aria-label="Klip per adegan" className="space-y-3">
-        <h3 className="text-sm font-medium">
-          Klip per adegan{" "}
-          <span className="text-muted-foreground tabular-nums">({rows.length})</span>
-        </h3>
-        <ol className="space-y-2">
-          {rows.map(({ scene, start, clip }) => (
-            <li key={scene.id}>
-              <ClipRow
-                scene={scene}
-                clip={clip}
-                start={start}
-                platform={project.platform}
-                schedule={schedule[scene.id]}
-              />
-            </li>
-          ))}
-        </ol>
-      </section>
+      <ClipPreviewProvider items={previewItems} platform={project.platform}>
+        <section aria-label="Klip per adegan" className="space-y-3">
+          <h3 className="text-sm font-medium">
+            Klip per adegan{" "}
+            <span className="text-muted-foreground tabular-nums">({rows.length})</span>
+          </h3>
+          <ol className="space-y-2">
+            {rows.map(({ scene, start, clip }) => (
+              <li key={scene.id}>
+                <ClipRow
+                  scene={scene}
+                  clip={clip}
+                  start={start}
+                  platform={project.platform}
+                  schedule={schedule[scene.id]}
+                />
+              </li>
+            ))}
+          </ol>
+        </section>
+      </ClipPreviewProvider>
     </article>
   );
 }
