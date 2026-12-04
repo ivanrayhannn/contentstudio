@@ -2,8 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 
-import { moveScene, startStoryboardJob, updateSceneDuration } from "@/lib/data/storyboards";
-import { validateSceneDuration } from "@/lib/validation/storyboard";
+import {
+  addScene,
+  deleteScene,
+  moveScene,
+  type NewSceneInput,
+  startStoryboardJob,
+  updateSceneDuration,
+} from "@/lib/data/storyboards";
+import { SCENE_STATUSES, type Scene } from "@/lib/types";
+import {
+  SCENE_ON_SCREEN_MAX,
+  validateSceneDuration,
+  validateSceneText,
+} from "@/lib/validation/storyboard";
 
 export type GenerateStoryboardResult =
   | { ok: true; jobId: string }
@@ -47,4 +59,41 @@ export async function updateSceneDurationAction(
   const scene = await updateSceneDuration(sceneId, seconds);
   if (!scene) return { ok: false, error: "Adegan tidak ditemukan." };
   return { ok: true };
+}
+
+export type AddSceneResult = { ok: true; scene: Scene } | { ok: false; error: string };
+
+/** Tambah adegan (juga dipakai "Urungkan" hapus, dengan isi lama). */
+export async function addSceneAction(
+  storyboardId: string,
+  input: NewSceneInput,
+): Promise<AddSceneResult> {
+  const error =
+    (Number.isInteger(input.index) ? undefined : "Posisi adegan tidak valid.") ??
+    validateSceneText(input.visualDescription) ??
+    validateSceneText(input.narration) ??
+    validateSceneText(input.onScreenText, SCENE_ON_SCREEN_MAX) ??
+    (input.durationSeconds !== undefined ? validateSceneDuration(input.durationSeconds) : undefined) ??
+    (input.status === undefined || SCENE_STATUSES.includes(input.status)
+      ? undefined
+      : "Status adegan tidak valid.");
+  if (error) return { ok: false, error };
+
+  const scene = await addScene(storyboardId, input);
+  if (!scene) return { ok: false, error: "Storyboard tidak ditemukan." };
+  return { ok: true, scene };
+}
+
+export type DeleteSceneResult = { ok: true; scene: Scene } | { ok: false; error: string };
+
+export async function deleteSceneAction(sceneId: string): Promise<DeleteSceneResult> {
+  const result = await deleteScene(sceneId);
+  if (result.ok) return { ok: true, scene: result.scene };
+  return {
+    ok: false,
+    error:
+      result.reason === "last_scene"
+        ? "Storyboard butuh minimal satu adegan."
+        : "Adegan tidak ditemukan.",
+  };
 }

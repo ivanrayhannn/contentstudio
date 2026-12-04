@@ -80,6 +80,7 @@ export function StoryboardBoard({
 
       <SceneList
         key={storyboard.id}
+        storyboardId={storyboard.id}
         scenes={storyboard.scenes}
         platform={project.platform}
         target={project.targetDuration}

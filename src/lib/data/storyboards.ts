@@ -13,7 +13,8 @@ import {
   storyboardMockStore as store,
 } from "@/lib/mock-storyboards";
 import { isJobActive } from "@/lib/jobs";
-import type { AiJob, Scene, Storyboard } from "@/lib/types";
+import type { AiJob, Scene, SceneStatus, Storyboard } from "@/lib/types";
+import { DEFAULT_SCENE_SECONDS } from "@/lib/validation/storyboard";
 
 /**
  * Storyboard, adegan, dan job "Buat Storyboard" — masih DATA TIRUAN
@@ -209,4 +210,51 @@ export async function updateSceneDuration(sceneId: string, seconds: number): Pro
   if (!found) return null;
   found.scene.durationSeconds = seconds;
   return { ...found.scene };
+}
+
+/** Isi adegan baru; kolom kosong memakai nilai bawaan. `index` di luar rentang = paling akhir. */
+export interface NewSceneInput {
+  index: number;
+  visualDescription?: string;
+  narration?: string;
+  onScreenText?: string;
+  durationSeconds?: number;
+  /** Hanya untuk "Urungkan" hapus: kembalikan status klip lama. */
+  status?: SceneStatus;
+}
+
+/** Sisipkan adegan di posisi `index` (adegan sesudahnya bergeser). `null` bila storyboard tidak ada. */
+export async function addScene(storyboardId: string, input: NewSceneInput): Promise<Scene | null> {
+  const storyboard = store.storyboards.find((s) => s.id === storyboardId);
+  if (!storyboard) return null;
+  renumber(storyboard);
+  const index = Math.min(Math.max(0, input.index), storyboard.scenes.length);
+  const scene: Scene = {
+    id: `scn_${crypto.randomUUID().slice(0, 8)}`,
+    storyboardId,
+    orderIndex: index - 0.5,
+    visualDescription: input.visualDescription?.trim() ?? "",
+    narration: input.narration?.trim() ?? "",
+    onScreenText: input.onScreenText?.trim() ?? "",
+    durationSeconds: input.durationSeconds ?? DEFAULT_SCENE_SECONDS,
+    status: input.status ?? "pending",
+  };
+  storyboard.scenes.push(scene);
+  renumber(storyboard);
+  return { ...scene };
+}
+
+export type DeleteSceneResult =
+  | { ok: true; scene: Scene }
+  | { ok: false; reason: "not_found" | "last_scene" };
+
+/** Hapus adegan. Adegan terakhir storyboard tidak bisa dihapus. */
+export async function deleteScene(sceneId: string): Promise<DeleteSceneResult> {
+  const found = findScene(sceneId);
+  if (!found) return { ok: false, reason: "not_found" };
+  const { storyboard, scene } = found;
+  if (storyboard.scenes.length <= 1) return { ok: false, reason: "last_scene" };
+  storyboard.scenes = storyboard.scenes.filter((s) => s.id !== sceneId);
+  renumber(storyboard);
+  return { ok: true, scene: { ...scene } };
 }

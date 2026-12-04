@@ -7,15 +7,34 @@ import {
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
+  PlusIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { moveSceneAction, updateSceneDurationAction } from "@/app/actions/storyboard";
+import {
+  addSceneAction,
+  deleteSceneAction,
+  moveSceneAction,
+  updateSceneDurationAction,
+} from "@/app/actions/storyboard";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SceneCard } from "@/components/storyboard/scene-card";
 import { SceneTimeline } from "@/components/storyboard/scene-timeline";
 import type { Platform, Scene } from "@/lib/types";
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
 
 /** Jeda sebelum durasi disimpan, agar klik −/+ beruntun jadi satu simpan. */
 const DURATION_SAVE_MS = 400;
@@ -26,11 +45,13 @@ const DURATION_SAVE_MS = 400;
  * langsung tampil (optimistis) dan tersimpan otomatis.
  */
 export function SceneList({
+  storyboardId,
   scenes: serverScenes,
   platform,
   target,
   locked = false,
 }: {
+  storyboardId: string;
   /** Adegan urut menurut `orderIndex`. */
   scenes: Scene[];
   platform: Platform;
@@ -44,6 +65,10 @@ export function SceneList({
   const [editing, setEditing] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [movePending, startMove] = useTransition();
+  const [structurePending, startStructure] = useTransition();
+  const [confirmScene, setConfirmScene] = useState<Scene | null>(null);
+  // Adegan yang perlu difokus setelah dirender (baru ditambah / dikembalikan).
+  const focusSceneId = useRef<string | null>(null);
   const [saving, setSaving] = useState(0);
 
   // Salinan lokal untuk perubahan optimistis; disinkronkan saat data server berubah.
@@ -60,6 +85,17 @@ export function SceneList({
     const timers = durationTimers.current;
     return () => timers.forEach(({ timer }) => window.clearTimeout(timer));
   }, []);
+
+  // Fokus ke adegan yang baru ditambah agar pengguna keyboard tidak tersesat.
+  useEffect(() => {
+    const id = focusSceneId.current;
+    if (!id) return;
+    const target = document.querySelector<HTMLButtonElement>(`#${id}-title button`);
+    if (!target) return;
+    focusSceneId.current = null;
+    target.focus();
+    target.scrollIntoView({ block: "nearest" });
+  }, [scenes]);
 
   const allOpen = scenes.length > 0 && scenes.every((s) => openIds.has(s.id));
   const editable = editing && !locked;
@@ -96,6 +132,65 @@ export function SceneList({
         toast.error("Gagal mengubah urutan adegan");
         router.refresh();
       }
+    });
+  }
+
+  function insert(index: number, restore?: Scene) {
+    startStructure(async () => {
+      const result = await addSceneAction(storyboardId, {
+        index,
+        visualDescription: restore?.visualDescription,
+        narration: restore?.narration,
+        onScreenText: restore?.onScreenText,
+        durationSeconds: restore?.durationSeconds,
+        status: restore?.status,
+      });
+      if (!result.ok) {
+        toast.error("Gagal menambah adegan", { description: result.error });
+        return;
+      }
+      const added = result.scene;
+      setScenes((prev) => {
+        const next = [...prev];
+        next.splice(added.orderIndex, 0, added);
+        return next.map((s, orderIndex) => ({ ...s, orderIndex }));
+      });
+      if (!restore) setOpenIds((prev) => new Set(prev).add(added.id));
+      focusSceneId.current = added.id;
+      setAnnouncement(
+        restore
+          ? `Adegan ${added.orderIndex + 1} dikembalikan.`
+          : `Adegan baru ditambahkan di posisi ${added.orderIndex + 1}.`,
+      );
+    });
+  }
+
+  function remove(scene: Scene) {
+    setConfirmScene(null);
+    const before = scenes;
+    const pending = durationTimers.current.get(scene.id);
+    if (pending) {
+      window.clearTimeout(pending.timer);
+      durationTimers.current.delete(scene.id);
+    }
+    setScenes(
+      scenes.filter((s) => s.id !== scene.id).map((s, orderIndex) => ({ ...s, orderIndex })),
+    );
+    startStructure(async () => {
+      const result = await deleteSceneAction(scene.id);
+      if (!result.ok) {
+        setScenes(before);
+        toast.error("Gagal menghapus adegan", { description: result.error });
+        return;
+      }
+      const removed = { ...result.scene, durationSeconds: scene.durationSeconds };
+      setAnnouncement(`Adegan ${scene.orderIndex + 1} dihapus.`);
+      toast(`Adegan ${scene.orderIndex + 1} dihapus`, {
+        description: removed.visualDescription
+          ? `“${truncate(removed.visualDescription, 60)}”`
+          : undefined,
+        action: { label: "Urungkan", onClick: () => insert(removed.orderIndex, removed) },
+      });
     });
   }
 
@@ -136,7 +231,7 @@ export function SceneList({
     router.refresh();
   }
 
-  const busy = movePending || saving > 0;
+  const busy = movePending || structurePending || saving > 0;
 
   return (
     <section aria-label="Adegan" className="space-y-4">
@@ -215,16 +310,62 @@ export function SceneList({
                 editing
                   ? {
                       total: scenes.length,
-                      disabled: !editable || movePending,
+                      disabled: !editable || movePending || structurePending,
                       onMove: (direction) => move(scene, direction),
                       onDurationChange: (seconds) => changeDuration(scene, seconds),
+                      onDelete: () => setConfirmScene(scene),
                     }
                   : undefined
               }
             />
+            {editing && (
+              <div className="flex justify-center py-0.5">
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  disabled={!editable || structurePending}
+                  onClick={() => insert(scene.orderIndex + 1)}
+                  className="text-muted-foreground"
+                  aria-label={`Sisipkan adegan baru setelah adegan ${scene.orderIndex + 1}`}
+                >
+                  <PlusIcon />
+                  Sisipkan adegan
+                </Button>
+              </div>
+            )}
           </li>
         ))}
       </ol>
+
+      <Dialog open={!!confirmScene} onOpenChange={(open) => !open && setConfirmScene(null)}>
+        <DialogContent className="sm:max-w-md">
+          {confirmScene && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Hapus adegan {confirmScene.orderIndex + 1}?</DialogTitle>
+                <DialogDescription>
+                  Adegan sesudahnya akan maju satu posisi dan total durasi berkurang{" "}
+                  {confirmScene.durationSeconds} dtk. Kamu masih bisa mengurungkannya sesaat
+                  setelah dihapus.
+                </DialogDescription>
+              </DialogHeader>
+              {confirmScene.visualDescription && (
+                <blockquote className="rounded-lg bg-muted/60 p-3 text-sm text-pretty">
+                  {truncate(confirmScene.visualDescription, 160)}
+                </blockquote>
+              )}
+              <DialogFooter>
+                <DialogClose asChild>
+                  <Button variant="outline">Batal</Button>
+                </DialogClose>
+                <Button variant="destructive" onClick={() => remove(confirmScene)}>
+                  Hapus adegan
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

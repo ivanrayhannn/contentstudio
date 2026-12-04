@@ -16,3 +16,19 @@ export function validateSceneDuration(value: unknown): string | undefined {
     return `Durasi adegan antara ${SCENE_DURATION_MIN}–${SCENE_DURATION_MAX} detik.`;
   return undefined;
 }
+
+/** Panjang maksimal teks adegan (deskripsi visual, narasi). */
+export const SCENE_TEXT_MAX = 1000;
+/** Teks di layar sengaja pendek agar terbaca dalam beberapa detik. */
+export const SCENE_ON_SCREEN_MAX = 120;
+
+/** Durasi bawaan adegan baru (detik). */
+export const DEFAULT_SCENE_SECONDS = 5;
+
+/** Pesan error satu kolom teks adegan, atau `undefined` bila valid. Kosong boleh. */
+export function validateSceneText(value: unknown, max = SCENE_TEXT_MAX): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") return "Harus berupa teks.";
+  if (value.trim().length > max) return `Maksimal ${max} karakter.`;
+  return undefined;
+}

@@ -110,7 +110,8 @@ data tiruan: storyline contoh "Resep Kopi Nenek" dan "Pasar Pagi Bu Tini"
 sudah punya papan adegan, dan tombol **Buat Storyboard**/**Buat Ulang**
 menjalankan job tiruan (± 7 detik, progres per tahap) yang memecah babak
 storyline jadi adegan 5–10 detik. Mode **Atur adegan** mengubah urutan dan
-durasi adegan (1–60 dtk, tersimpan otomatis). Storyboard & job tiruan hidup di
+durasi adegan (1–60 dtk), menyisipkan adegan, dan menghapusnya dengan
+konfirmasi (bisa diurungkan); semua tersimpan otomatis. Storyboard & job tiruan hidup di
 memori dan hilang saat server di-restart. Panel
 **Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit
 dicapai; pengaturannya hidup di memori dan kembali mati saat server di-restart:

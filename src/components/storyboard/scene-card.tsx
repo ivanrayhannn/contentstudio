@@ -11,6 +11,7 @@ import {
   ImageIcon,
   MinusIcon,
   PlusIcon,
+  Trash2Icon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -83,6 +84,10 @@ function SceneFrame({ scene, platform, open }: { scene: Scene; platform: Platfor
       )}
     </div>
   );
+}
+
+function EmptyVisual() {
+  return <span className="text-muted-foreground italic">Belum ada deskripsi visual</span>;
 }
 
 /** Pengatur durasi adegan: −/+ per detik atau ketik angkanya. */
@@ -160,6 +165,8 @@ export interface SceneEditControls {
   disabled: boolean;
   onMove: (direction: -1 | 1) => void;
   onDurationChange: (seconds: number) => void;
+  /** Minta hapus (konfirmasi ditangani pemanggil). */
+  onDelete: () => void;
 }
 
 /**
@@ -247,7 +254,7 @@ export function SceneCard({
 
         {!open && (
           <p className="line-clamp-2 text-sm text-muted-foreground text-pretty">
-            {scene.visualDescription}
+            {scene.visualDescription || <EmptyVisual />}
           </p>
         )}
 
@@ -257,7 +264,7 @@ export function SceneCard({
               <dl className="space-y-2.5 text-sm">
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Visual</dt>
-                  <dd className="text-pretty">{scene.visualDescription}</dd>
+                  <dd className="text-pretty">{scene.visualDescription || <EmptyVisual />}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-medium text-muted-foreground">Narasi</dt>
@@ -303,6 +310,17 @@ export function SceneCard({
             onClick={() => edit.onMove(1)}
           >
             <ArrowDownIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Hapus adegan ${number}`}
+            disabled={edit.disabled || edit.total <= 1}
+            title={edit.total <= 1 ? "Storyboard butuh minimal satu adegan" : undefined}
+            onClick={edit.onDelete}
+            className="hover:text-destructive"
+          >
+            <Trash2Icon />
           </Button>
         </div>
       )}
