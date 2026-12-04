@@ -18,8 +18,26 @@ function videoState(project: ProjectSummary, summary: VideoSummary | undefined):
       noteTone: "destructive",
     };
   }
-  if (summary.video) {
-    return { ready: summary.video.status === "ready", text: `Video ${videoStatusLabel[summary.video.status].toLowerCase()}` };
+  const video = summary.video;
+  if (summary.rendering) {
+    return { ready: false, text: "Menggabungkan video…" };
+  }
+  if (video?.status === "failed") {
+    return {
+      ready: video.currentVersion > 0,
+      text: video.currentVersion > 0 ? `Video v${video.currentVersion} siap` : "Belum ada video",
+      note: "Penggabungan gagal",
+      noteTone: "destructive",
+    };
+  }
+  if (video) {
+    return {
+      ready: video.status === "ready",
+      text: `Video v${video.currentVersion} ${videoStatusLabel[video.status].toLowerCase()}`,
+    };
+  }
+  if (summary.sceneCount > 0 && summary.readyClips === summary.sceneCount) {
+    return { ready: false, text: "Semua klip siap · belum digabung" };
   }
   return {
     ready: false,
@@ -42,7 +60,7 @@ export function VideoProjectList({
   summaries: Map<string, VideoSummary>;
   selectedId: string | null;
 }) {
-  const withVideo = [...summaries.values()].filter((s) => s.video?.status === "ready").length;
+  const withVideo = [...summaries.values()].filter((s) => (s.video?.currentVersion ?? 0) > 0).length;
   return (
     <ProjectPicker
       heading="Video"

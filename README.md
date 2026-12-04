@@ -26,7 +26,7 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/components/ruang-cerita/` | Komponen halaman Ruang Cerita. |
 | `src/app/storyboard/page.tsx` | Halaman **Storyboard** (papan adegan per proyek), `?proyek=<id>`. |
 | `src/components/storyboard/` | Komponen papan adegan: daftar proyek, garis waktu, kartu adegan. |
-| `src/app/video/page.tsx` | Halaman **Video** (Generate Video): progres klip per adegan + video utuh, `?proyek=<id>`. |
+| `src/app/video/page.tsx` | Halaman **Video** (Generate Video): progres klip per adegan, render ulang, pratinjau klip, gabung jadi video utuh + pratinjaunya, `?proyek=<id>`. |
 | `src/components/video/` | Komponen halaman Video. `src/components/project-picker.tsx` & `empty-state.tsx` dipakai bersama halaman tahap. |
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/` | Lapisan data SQLite (proyek, storyline & babak, job) — dipakai Server Action & API. |
@@ -124,9 +124,20 @@ otomatis (`storyboards.json.rusak-<waktu>`); bila disk gagal ditulis, papan
 menampilkan "Belum tersimpan ke komputer" dan mencoba lagi pada perubahan
 berikutnya.
 
+Klip dan video di halaman **Video** juga tiruan dan hanya hidup di memori
+(kembali ke contoh saat server di-restart). Klip dibuat bergiliran ± 6 detik
+per adegan; klip yang gagal bisa dirender ulang dan klip siap bisa
+dipratinjau. Setelah semua klip siap, **Gabung jadi video** menjalankan job
+render tiruan (± 5 detik, 4 tahap) yang menyusun klip sesuai urutan storyboard
+menjadi video utuh versi baru; hasilnya diputar dengan pemutar simulasi per
+adegan. Bila urutan/klip/teks adegan berubah sesudahnya, muncul **Gabung
+ulang**; versi lama tetap bisa diputar selama versi baru digabung atau bila
+penggabungan gagal. "Resep Kopi Nenek" sudah punya semua klip siap untuk
+mencoba alur ini.
+
 Panel
 **Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit
 dicapai; pengaturannya hidup di memori dan kembali mati saat server di-restart:
 
-- **Simulasikan job gagal** — job storyline/storyboard yang diantrekan selanjutnya gagal di 40% dengan pesan error realistis.
+- **Simulasikan job gagal** — job storyline/storyboard yang diantrekan selanjutnya gagal di 40% dengan pesan error realistis; klip gagal di 60% dan penggabungan video di 70%.
 - **Tampilkan ruang kosong** — daftar proyek tampil kosong (data tidak dihapus).

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-import type { ClipStatus } from "@/lib/types";
+import type { ClipStatus, JobStatus } from "@/lib/types";
 
 const POLL_MS = 1_000;
 
@@ -15,16 +15,47 @@ export interface WatchedClip {
   errorMessage: string | null;
 }
 
-const active = (s: ClipStatus | undefined) => s === "queued" || s === "running";
+/** Job penggabungan video proyek yang dibuka. */
+export interface WatchedRender {
+  jobId: string;
+  status: JobStatus;
+  version: number;
+  errorMessage: string | null;
+}
+
+const active = (s: ClipStatus | JobStatus | undefined) => s === "queued" || s === "running";
 
 /**
  * Memantau klip proyek yang dibuka: menyegarkan halaman selama ada klip
  * mengantre/dibuat (di proyek mana pun), lalu memberi toast saat klip proyek
  * ini selesai atau gagal. Tidak merender apa pun. Pasang dengan `key={projectId}`.
  */
-export function ClipWatcher({ clips, anyActive }: { clips: WatchedClip[]; anyActive: boolean }) {
+export function ClipWatcher({
+  clips,
+  render,
+  anyActive,
+}: {
+  clips: WatchedClip[];
+  render: WatchedRender | null;
+  anyActive: boolean;
+}) {
   const router = useRouter();
   const seen = useRef(new Map<string, ClipStatus>());
+  const seenRender = useRef<WatchedRender | null>(render);
+
+  useEffect(() => {
+    const prev = seenRender.current;
+    seenRender.current = render;
+    if (!render || !prev || prev.jobId !== render.jobId) return;
+    if (!active(prev.status) || active(render.status)) return;
+    if (render.status === "done") {
+      toast.success(`Video utuh versi ${render.version} siap`, {
+        description: "Klik bingkai video untuk menontonnya.",
+      });
+    } else if (render.status === "failed") {
+      toast.error("Penggabungan video gagal", { description: render.errorMessage ?? undefined });
+    }
+  }, [render]);
 
   useEffect(() => {
     const prev = seen.current;

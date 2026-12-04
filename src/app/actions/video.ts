@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { rerenderFailedClips } from "@/lib/data/videos";
+import { mergeVideo, rerenderFailedClips } from "@/lib/data/videos";
 
 export type RerenderActionResult =
   | { ok: true; queued: number[]; skippedIncomplete: number[] }
@@ -31,4 +31,30 @@ export async function rerenderClipsAction(
   if (!result.ok) return { ok: false, error: RERENDER_ERRORS[result.reason] };
   revalidatePath("/video");
   return { ok: true, queued: result.queued, skippedIncomplete: result.skippedIncomplete };
+}
+
+export type MergeActionResult =
+  | { ok: true; version: number; reused: boolean }
+  | { ok: false; error: string };
+
+/**
+ * Tombol "Gabung jadi video": gabungkan klip siap sesuai urutan storyboard
+ * menjadi video utuh versi baru. Aman ditekan dua kali (memakai job yang jalan).
+ */
+export async function mergeVideoAction(projectId: string): Promise<MergeActionResult> {
+  if (typeof projectId !== "string" || !projectId) {
+    return { ok: false, error: "Proyek tidak valid." };
+  }
+  const result = await mergeVideo(projectId);
+  if (!result.ok) {
+    const error =
+      result.reason === "clips_not_ready"
+        ? `Baru ${result.ready} dari ${result.total} klip siap. Tunggu antrean selesai atau render ulang yang gagal.`
+        : result.reason === "not_found"
+          ? "Proyek tidak ditemukan — mungkin sudah dihapus."
+          : "Proyek ini belum punya storyboard.";
+    return { ok: false, error };
+  }
+  revalidatePath("/video");
+  return { ok: true, version: result.video.currentVersion + 1, reused: result.reused };
 }

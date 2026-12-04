@@ -1,11 +1,13 @@
-import type { Clip, Video } from "@/lib/types";
+import type { AiJob, Clip, Video } from "@/lib/types";
 
 /**
  * Klip & video tiruan untuk halaman Generate Video, selama tabel `clips` dan
- * `videos` belum ada. Klip mengikuti adegan storyboard contoh "Pasar Pagi
- * Bu Tini" (`scn_p1`…`scn_p7`, lihat `mock-storyboards.ts`): tiga siap, satu
- * gagal, satu mengantre (diproses begitu server menyala), dua belum dibuat.
- * Storyboard "Resep Kopi Nenek" belum pernah di-generate.
+ * `videos` belum ada. Mengikuti adegan storyboard contoh (`mock-storyboards.ts`):
+ *
+ * - "Pasar Pagi Bu Tini" (`scn_p1`…`scn_p7`): tiga siap, satu gagal, satu
+ *   mengantre (diproses begitu server menyala), dua belum dibuat.
+ * - "Resep Kopi Nenek" (`scn_b1`…`scn_b8`): semua klip siap, video utuh
+ *   belum digabung — siap dicoba "Gabungkan Video".
  */
 
 /** Lama tiruan membuat satu klip. Antrean diproses satu per satu (FIFO). */
@@ -31,15 +33,21 @@ function clip(
   durationSeconds: number,
   status: Clip["status"],
   extra: Partial<MockClip> = {},
-): MockClip {
-  const at = `2026-11-14T09:0${n}:00+07:00`;
-  const done = status === "ready" || status === "failed";
-  return {
-    id: `clp_p${n}`,
-    sceneId: `scn_p${n}`,
-    jobId: `job_clip_p${n}`,
+  key: { prefix: string; projectId: string; day: string } = {
+    prefix: "p",
     projectId: "prj_pasar",
-    fileUrl: status === "ready" ? `storage/prj_pasar/clips/scn_p${n}.mp4` : null,
+    day: "2026-11-14",
+  },
+): MockClip {
+  const at = `${key.day}T09:0${n}:00+07:00`;
+  const done = status === "ready" || status === "failed";
+  const scene = `scn_${key.prefix}${n}`;
+  return {
+    id: `clp_${key.prefix}${n}`,
+    sceneId: scene,
+    jobId: `job_clip_${key.prefix}${n}`,
+    projectId: key.projectId,
+    fileUrl: status === "ready" ? `storage/${key.projectId}/clips/${scene}.mp4` : null,
     // Klip tiruan tidak punya berkas video sungguhan → pemutar simulasi.
     previewUrl: null,
     durationSeconds,
@@ -47,7 +55,7 @@ function clip(
     progress: status === "ready" ? 100 : 0,
     errorMessage: null,
     startedAt: done ? at : null,
-    finishedAt: done ? `2026-11-14T09:0${n}:06+07:00` : null,
+    finishedAt: done ? `${key.day}T09:0${n}:06+07:00` : null,
     createdAt: at,
     failMessage: null,
     ...extra,
@@ -64,13 +72,49 @@ export const sampleClips: MockClip[] = [
       "Layanan video menolak prompt adegan ini (konten tidak jelas). Perjelas deskripsi visual lalu buat ulang klipnya.",
   }),
   clip(5, 8, "queued"),
+  ...[8, 7, 8, 7, 8, 7, 8, 7].map((seconds, i) =>
+    clip(i + 1, seconds, "ready", {}, { prefix: "b", projectId: "prj_barista", day: "2026-12-03" }),
+  ),
 ];
 
-export const sampleVideos: Video[] = [];
+/** Lama tiruan menggabungkan klip jadi video utuh. */
+export const MOCK_RENDER_MS = 5_000;
+/** Bila simulasi gagal aktif, penggabungan berhenti di progres ini. */
+export const MOCK_RENDER_FAIL_AT = 70;
+
+export const MOCK_RENDER_ERRORS = [
+  "FFmpeg berhenti saat menyambung klip (berkas klip rusak). Coba gabungkan lagi.",
+  "Disk penuh saat menulis video utuh. Kosongkan ruang lalu gabungkan lagi.",
+];
+
+/** Satu potongan video utuh: klip satu adegan beserta isi adegan saat digabung. */
+export interface VideoSegment {
+  sceneId: string;
+  clipId: string;
+  /** Nomor adegan (1-based) saat digabung. */
+  number: number;
+  durationSeconds: number;
+  visualDescription: string;
+  narration: string;
+  onScreenText: string;
+}
+
+/** Video + data tiruan yang tidak ikut ke halaman. */
+export interface MockVideo extends Video {
+  /** Potongan versi terakhir yang berhasil (untuk pratinjau). */
+  segments: VideoSegment[];
+  /** Potongan yang sedang digabung. */
+  pendingSegments: VideoSegment[];
+  /** Job `render` terakhir. */
+  job: AiJob;
+  failMessage: string | null;
+}
+
+export const sampleVideos: MockVideo[] = [];
 
 interface VideoMockStore {
   clips: MockClip[];
-  videos: Video[];
+  videos: MockVideo[];
   failures: number;
 }
 

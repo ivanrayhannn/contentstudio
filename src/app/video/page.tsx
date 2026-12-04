@@ -42,7 +42,17 @@ export default async function VideoPage({
       <main className="min-w-0 flex-1 md:overflow-y-auto">
         <ClipWatcher
           key={detail?.project.id ?? "none"}
-          anyActive={[...summaries.values()].some((s) => s.activeClips > 0)}
+          anyActive={[...summaries.values()].some((s) => s.activeClips > 0 || s.rendering)}
+          render={
+            board?.renderJob && board.video
+              ? {
+                  jobId: board.renderJob.id,
+                  status: board.renderJob.status,
+                  version: board.video.currentVersion,
+                  errorMessage: board.renderJob.errorMessage,
+                }
+              : null
+          }
           clips={
             board
               ? board.storyboard.scenes.flatMap((scene) => {

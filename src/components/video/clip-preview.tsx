@@ -169,15 +169,38 @@ function ClipPlayer({ item, platform }: { item: PreviewItem; platform: Platform 
       </div>
     );
   }
-  return <SimulatedPlayer item={item} platform={platform} />;
+  return <SimulatedPlayer segments={[item]} platform={platform} />;
 }
 
+/** Satu potongan yang diputar pemutar simulasi. */
+export type PlayerSegment = Pick<
+  PreviewItem,
+  "sceneId" | "number" | "durationSeconds" | "visualDescription" | "narration" | "onScreenText"
+>;
+
 /**
- * Pemutar tiruan: memutar adegan sepanjang durasinya dengan visual, teks di
- * layar, dan narasi sebagai teks — gambaran kasar klip sebelum ada berkasnya.
+ * Pemutar tiruan: memutar satu adegan atau rangkaian adegan (video utuh)
+ * sepanjang durasinya dengan visual, teks di layar, dan narasi sebagai teks —
+ * gambaran kasar sebelum ada berkas videonya.
  */
-function SimulatedPlayer({ item, platform }: { item: PreviewItem; platform: Platform }) {
-  const duration = item.durationSeconds;
+export function SimulatedPlayer({
+  segments,
+  platform,
+  label = "Simulasi",
+}: {
+  segments: PlayerSegment[];
+  platform: Platform;
+  /** Teks kecil di pojok kanan atas bingkai. */
+  label?: string;
+}) {
+  const offsets: number[] = [];
+  let duration = 0;
+  for (const seg of segments) {
+    offsets.push(duration);
+    duration += seg.durationSeconds;
+  }
+  const sequence = segments.length > 1;
+
   const [time, setTimeState] = useState(0);
   const [playing, setPlaying] = useState(true);
   // Posisi terkini untuk loop animasi (state saja bisa tertinggal satu frame).
@@ -208,9 +231,14 @@ function SimulatedPlayer({ item, platform }: { item: PreviewItem; platform: Plat
   }, [playing, duration]);
 
   const ended = time >= duration;
-  const ratio = duration > 0 ? time / duration : 0;
+  // Potongan yang sedang tampil (di ujung akhir: potongan terakhir).
+  let index = 0;
+  while (index < segments.length - 1 && time >= offsets[index + 1]) index++;
+  const item = segments[index];
+  const local = time - offsets[index];
+  const ratio = item && item.durationSeconds > 0 ? Math.min(1, local / item.durationSeconds) : 0;
   // Narasi muncul sedikit setelah adegan mulai, seperti subtitle.
-  const showNarration = item.narration && ratio >= 0.08;
+  const showNarration = item?.narration && ratio >= 0.08;
 
   function toggle() {
     if (ended) {
@@ -220,6 +248,8 @@ function SimulatedPlayer({ item, platform }: { item: PreviewItem; platform: Plat
       setPlaying((p) => !p);
     }
   }
+
+  if (!item) return null;
 
   return (
     <div className="space-y-3">
@@ -234,17 +264,19 @@ function SimulatedPlayer({ item, platform }: { item: PreviewItem; platform: Plat
           )}
         >
           <div
+            key={item.sceneId}
             aria-hidden
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(255_255_255/0.16),transparent_60%),linear-gradient(160deg,rgb(64_64_64),rgb(10_10_10))] motion-reduce:!scale-100"
+            className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(255_255_255/0.16),transparent_60%),linear-gradient(160deg,rgb(64_64_64),rgb(10_10_10))] motion-safe:animate-in motion-safe:fade-in motion-reduce:!scale-100"
             style={{ transform: `scale(${1 + 0.08 * ratio})` }}
           />
-          <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
-            <Badge variant="secondary" className="bg-white/15 text-white">
+          <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+            <Badge variant="secondary" className="bg-white/15 text-white tabular-nums">
               Adegan {item.number}
+              {sequence && ` · ${index + 1}/${segments.length}`}
             </Badge>
-            <span className="text-[10px] tracking-wide text-white/60 uppercase">Simulasi</span>
+            <span className="text-[10px] tracking-wide text-white/60 uppercase">{label}</span>
           </div>
-          <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-xs leading-relaxed text-white/70 text-pretty sm:text-sm">
+          <p className="absolute inset-x-6 top-[22%] text-center text-xs leading-relaxed text-white/70 text-pretty sm:text-sm">
             {item.visualDescription || "Belum ada deskripsi visual"}
           </p>
           {item.onScreenText && (
@@ -279,21 +311,51 @@ function SimulatedPlayer({ item, platform }: { item: PreviewItem; platform: Plat
         >
           {ended ? <RotateCcwIcon /> : playing ? <PauseIcon /> : <PlayIcon />}
         </Button>
-        <input
-          type="range"
-          min={0}
-          max={duration}
-          step={0.1}
-          value={time}
-          onChange={(e) => setTime(Number(e.target.value))}
-          aria-label="Posisi pratinjau"
-          aria-valuetext={`${formatTimecode(time)} dari ${formatTimecode(duration)}`}
-          className="h-1.5 flex-1 cursor-pointer accent-primary"
-        />
+        <div className="relative flex flex-1 items-center">
+          <input
+            type="range"
+            min={0}
+            max={duration}
+            step={0.1}
+            value={time}
+            onChange={(e) => setTime(Number(e.target.value))}
+            aria-label="Posisi pratinjau"
+            aria-valuetext={`${formatTimecode(time)} dari ${formatTimecode(duration)}${sequence ? `, adegan ${item.number}` : ""}`}
+            className="h-1.5 w-full cursor-pointer accent-primary"
+          />
+          {sequence && (
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 -bottom-1.5 h-1">
+              {offsets.slice(1).map((offset) => (
+                <span
+                  key={offset}
+                  className="absolute h-1 w-px bg-muted-foreground/50"
+                  style={{ left: `${(offset / duration) * 100}%` }}
+                />
+              ))}
+            </span>
+          )}
+        </div>
         <span className="w-20 text-right text-xs text-muted-foreground tabular-nums">
           {formatTimecode(Math.floor(time))} / {formatTimecode(duration)}
         </span>
       </div>
+      {sequence && (
+        <ol aria-label="Lompat ke adegan" className="flex flex-wrap gap-1">
+          {segments.map((seg, i) => (
+            <li key={seg.sceneId}>
+              <Button
+                variant={i === index ? "secondary" : "ghost"}
+                size="xs"
+                aria-current={i === index || undefined}
+                onClick={() => setTime(offsets[i])}
+                className="tabular-nums"
+              >
+                {seg.number}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

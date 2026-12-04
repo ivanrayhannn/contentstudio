@@ -1,13 +1,23 @@
 import Link from "next/link";
-import { ClapperboardIcon, LayoutGridIcon, Loader2Icon, PlayIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  CheckIcon,
+  ClapperboardIcon,
+  LayoutGridIcon,
+  Loader2Icon,
+  PlayIcon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
 import { ClipPreviewProvider, type PreviewItem } from "@/components/video/clip-preview";
 import { ClipRow } from "@/components/video/clip-row";
+import { FinalVideoPlayer } from "@/components/video/final-video-player";
+import { MergeButton } from "@/components/video/merge-button";
 import { RerenderButton } from "@/components/video/rerender-button";
 import type { VideoBoard as VideoBoardData } from "@/lib/data/videos";
+import { isJobActive } from "@/lib/jobs";
 import {
   formatDateTime,
   formatDuration,
@@ -105,7 +115,71 @@ function QueueSummary({
   );
 }
 
-/** Kartu video utuh: pratinjau bila sudah digabung, atau penjelasan kapan terbentuk. */
+/** Tahap penggabungan tiruan menurut progres job render. */
+const renderStages = [
+  { label: "Menyusun klip sesuai urutan", until: 25 },
+  { label: "Menambahkan narasi & teks", until: 55 },
+  { label: "Menambahkan musik latar", until: 85 },
+  { label: "Menyimpan video", until: 100 },
+];
+
+function RenderProgress({ progress }: { progress: number }) {
+  const current = renderStages.findIndex((s) => progress < s.until);
+  return (
+    <div className="space-y-2" role="status">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="flex items-center gap-1.5 font-medium">
+          <Loader2Icon aria-hidden className="size-3.5 animate-spin" />
+          Menggabungkan video…
+        </span>
+        <span className="text-xs text-muted-foreground tabular-nums">{progress}%</span>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Progres penggabungan"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+        className="h-1.5 overflow-hidden rounded-full bg-muted"
+      >
+        <div
+          className="h-full rounded-full bg-primary transition-[width] duration-700"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+      <ol className="grid gap-1 text-xs sm:grid-cols-2">
+        {renderStages.map((stage, i) => {
+          const done = current === -1 || i < current;
+          return (
+            <li
+              key={stage.label}
+              className={cn(
+                "flex items-center gap-1.5",
+                done || i === current ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {done ? (
+                <CheckIcon aria-hidden className="size-3 text-primary" />
+              ) : i === current ? (
+                <Loader2Icon aria-hidden className="size-3 animate-spin" />
+              ) : (
+                <span aria-hidden className="size-3 rounded-full border" />
+              )}
+              {stage.label}
+              <span className="sr-only">{done ? " (selesai)" : i === current ? " (berjalan)" : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * Kartu video utuh: tombol gabung saat semua klip siap, progres penggabungan,
+ * pesan gagal, atau pemutar hasil. Versi terakhir yang berhasil tetap bisa
+ * diputar selama versi baru digabung atau bila penggabungan gagal.
+ */
 function FinalVideo({
   project,
   board,
@@ -117,47 +191,136 @@ function FinalVideo({
   ready: number;
   total: number;
 }) {
-  const { video } = board;
-  const large = !!video;
-  const stacked = large && project.platform === "youtube";
+  const { video, renderJob, videoSegments, videoStale } = board;
+  const rendering = isJobActive(renderJob);
+  const failed = !rendering && video?.status === "failed";
+  const playable = !!video && video.currentVersion > 0;
+  const canMerge = total > 0 && ready === total;
+  const shape = finalShape[project.platform];
+  const stacked = playable && project.platform === "youtube";
+  const waitingText = `${ready}/${total} klip siap`;
+
+  const frame = playable ? (
+    <FinalVideoPlayer
+      title={project.title}
+      version={video.currentVersion}
+      previewUrl={video.previewUrl}
+      segments={videoSegments}
+      platform={project.platform}
+      className={cn("group block shrink-0 rounded-lg", shape.large)}
+    >
+      <span className="relative grid size-full place-items-center overflow-hidden rounded-lg bg-neutral-900 text-white">
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgb(255_255_255/0.16),transparent_60%),linear-gradient(160deg,rgb(64_64_64),rgb(10_10_10))]"
+        />
+        <span className="relative grid size-12 place-items-center rounded-full bg-white/90 text-neutral-900 shadow transition-transform group-hover:scale-105">
+          <PlayIcon aria-hidden className="size-5 translate-x-px fill-current" />
+        </span>
+        <span className="absolute right-2 bottom-2 rounded bg-black/60 px-1.5 py-0.5 text-xs tabular-nums">
+          {formatDuration(video.durationSeconds)}
+        </span>
+      </span>
+    </FinalVideoPlayer>
+  ) : (
+    <div
+      className={cn(
+        "grid shrink-0 place-items-center rounded-lg border bg-muted text-muted-foreground",
+        shape.small,
+      )}
+    >
+      {rendering ? (
+        <Loader2Icon aria-hidden className="size-6 animate-spin" />
+      ) : (
+        <ClapperboardIcon aria-hidden className="size-6" />
+      )}
+    </div>
+  );
 
   return (
     <section
       aria-label="Video utuh"
       className={cn("gap-4 rounded-xl border p-4", stacked ? "space-y-3" : "flex items-start")}
     >
-      <div
-        className={cn(
-          "grid shrink-0 place-items-center rounded-lg border bg-muted text-muted-foreground",
-          large ? finalShape[project.platform].large : finalShape[project.platform].small,
-          video?.status === "ready" && "bg-primary text-primary-foreground",
-        )}
-      >
-        {video?.status === "ready" ? (
-          <PlayIcon aria-hidden className="size-8" />
-        ) : (
-          <ClapperboardIcon aria-hidden className="size-6" />
-        )}
-      </div>
-      <div className="min-w-0 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-medium">Video utuh</h3>
-          {video && (
-            <Badge variant={video.status === "failed" ? "destructive" : "secondary"}>
-              {videoStatusLabel[video.status]}
-            </Badge>
+      {frame}
+      <div className="min-w-0 flex-1 space-y-3">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-medium">Video utuh</h3>
+            {video && (
+              <Badge variant={failed ? "destructive" : "secondary"}>
+                {videoStatusLabel[rendering ? "rendering" : video.status]}
+              </Badge>
+            )}
+          </div>
+          {playable ? (
+            <p className="text-sm text-muted-foreground">
+              Versi {video.currentVersion} · {videoSegments.length} adegan ·{" "}
+              {formatDuration(video.durationSeconds)} · diperbarui {formatDateTime(video.updatedAt)}
+            </p>
+          ) : (
+            !rendering &&
+            !failed && (
+              <p className="text-sm text-muted-foreground text-pretty">
+                Setelah semua klip siap, gabungkan jadi satu video: klip disusun sesuai urutan
+                storyboard, lalu ditambah narasi, teks, dan musik latar.
+              </p>
+            )
           )}
         </div>
-        {video ? (
-          <p className="text-sm text-muted-foreground">
-            {formatDuration(video.durationSeconds)} · versi {video.currentVersion} · diperbarui{" "}
-            {formatDateTime(video.updatedAt)}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground text-pretty">
-            Terbentuk otomatis setelah semua klip siap ({ready}/{total}): klip disusun sesuai
-            urutan storyboard, lalu ditambah narasi dan musik latar.
-          </p>
+
+        {rendering && renderJob && (
+          <>
+            <RenderProgress progress={renderJob.progress} />
+            {playable && (
+              <p className="text-xs text-muted-foreground">
+                Versi {video.currentVersion} tetap bisa diputar sampai versi baru selesai.
+              </p>
+            )}
+          </>
+        )}
+
+        {failed && (
+          <div
+            role="alert"
+            className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
+          >
+            <p className="flex items-start gap-1.5 text-sm">
+              <AlertTriangleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+              <span>
+                Penggabungan gagal{renderJob?.errorMessage ? `: ${renderJob.errorMessage}` : "."}
+                {playable && ` Versi ${video.currentVersion} masih tersedia.`}
+              </span>
+            </p>
+            <MergeButton projectId={project.id} size="sm" variant="outline" disabled={!canMerge}>
+              {canMerge ? "Coba gabung lagi" : `Coba gabung lagi (${waitingText})`}
+            </MergeButton>
+          </div>
+        )}
+
+        {!rendering && !failed && !playable && (
+          <div className="flex flex-wrap items-center gap-2">
+            <MergeButton projectId={project.id} size="sm" disabled={!canMerge}>
+              Gabung jadi video
+            </MergeButton>
+            {!canMerge && (
+              <span className="text-xs text-muted-foreground">
+                Menunggu klip · {waitingText}
+              </span>
+            )}
+          </div>
+        )}
+
+        {!rendering && !failed && playable && videoStale && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-3 py-2">
+            <p className="text-sm text-pretty">
+              Klip atau isi adegan berubah sejak versi {video.currentVersion} digabung.
+              {!canMerge && ` Menunggu klip · ${waitingText}.`}
+            </p>
+            <MergeButton projectId={project.id} size="sm" variant="outline" disabled={!canMerge}>
+              Gabung ulang
+            </MergeButton>
+          </div>
         )}
       </div>
     </section>

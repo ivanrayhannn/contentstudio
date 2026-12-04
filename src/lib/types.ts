@@ -127,8 +127,11 @@ export interface Video {
   projectId: string;
   title: string;
   finalUrl: string | null;
+  /** URL yang bisa diputar browser; `null` → pratinjau memakai pemutar simulasi. */
+  previewUrl: string | null;
   thumbnailUrl: string | null;
   durationSeconds: number;
+  /** Versi hasil gabung terakhir yang berhasil (0 = belum pernah berhasil). */
   currentVersion: number;
   status: VideoStatus;
   createdAt: string;

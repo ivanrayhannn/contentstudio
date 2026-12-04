@@ -8,11 +8,19 @@ import {
   MOCK_CLIP_ERRORS,
   MOCK_CLIP_FAIL_AT,
   MOCK_CLIP_RUN_MS,
+  MOCK_RENDER_ERRORS,
+  MOCK_RENDER_FAIL_AT,
+  MOCK_RENDER_MS,
   type MockClip,
+  type MockVideo,
+  type VideoSegment,
   videoMockStore as store,
 } from "@/lib/mock-videos";
 import { isSceneIncomplete } from "@/lib/storyboard";
-import type { Clip, Storyboard, Video } from "@/lib/types";
+import { isJobActive } from "@/lib/jobs";
+import type { AiJob, Clip, Storyboard, Video } from "@/lib/types";
+
+export type { VideoSegment };
 
 /**
  * Klip & video — masih DATA TIRUAN (`src/lib/mock-videos.ts`, di memori).
@@ -39,8 +47,17 @@ export interface VideoBoard {
   clips: Record<string, Clip>;
   /** Perkiraan antrean per adegan, untuk klip yang mengantre/sedang dibuat. */
   schedule: Record<string, ClipSchedule>;
-  /** Video utuh terbaru proyek, atau `null` bila belum digabung. */
+  /** Video utuh proyek, atau `null` bila belum pernah digabung. */
   video: Video | null;
+  /** Job `render` terakhir (progres & pesan gagal penggabungan). */
+  renderJob: AiJob | null;
+  /** Potongan versi video terakhir yang berhasil, untuk pratinjau. */
+  videoSegments: VideoSegment[];
+  /**
+   * Video siap tapi klip/urutan adegan sudah berubah sejak digabung —
+   * perlu digabung ulang agar sesuai storyboard.
+   */
+  videoStale: boolean;
 }
 
 /** Ringkasan untuk kolom pilih proyek. */
@@ -51,6 +68,8 @@ export interface VideoSummary {
   /** Klip mengantre/sedang dibuat. */
   activeClips: number;
   video: Video | null;
+  /** Sedang digabung. */
+  rendering: boolean;
 }
 
 const isActive = (c: Clip) => c.status === "queued" || c.status === "running";
@@ -127,11 +146,72 @@ function clipsFor(storyboard: Storyboard): Record<string, Clip> {
   return clips;
 }
 
+function mockVideoFor(projectId: string): MockVideo | undefined {
+  return store.videos.find((v) => v.projectId === projectId);
+}
+
+function toVideo(video: MockVideo): Video {
+  const { id, projectId, title, finalUrl, previewUrl, thumbnailUrl, durationSeconds } = video;
+  const { currentVersion, status, createdAt, updatedAt } = video;
+  return { id, projectId, title, finalUrl, previewUrl, thumbnailUrl, durationSeconds, currentVersion, status, createdAt, updatedAt };
+}
+
 function videoFor(projectId: string): Video | null {
-  const video = store.videos
-    .filter((v) => v.projectId === projectId)
-    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-  return video ? { ...video } : null;
+  const video = mockVideoFor(projectId);
+  return video ? toVideo(video) : null;
+}
+
+/** Majukan job render tiruan menurut jam (penggabungan tidak ikut antrean klip). */
+function advanceRenders(now = Date.now()): void {
+  for (const video of store.videos) {
+    const job = video.job;
+    if (!isJobActive(job)) continue;
+    const start = Date.parse(job.createdAt);
+    const progress = Math.min(100, Math.floor(((now - start) / MOCK_RENDER_MS) * 100));
+    job.status = "running";
+    job.startedAt ??= job.createdAt;
+
+    if (video.failMessage && progress >= MOCK_RENDER_FAIL_AT) {
+      const finishedAt = iso(start + (MOCK_RENDER_MS * MOCK_RENDER_FAIL_AT) / 100);
+      Object.assign(job, { status: "failed", progress: MOCK_RENDER_FAIL_AT, errorMessage: video.failMessage, finishedAt });
+      Object.assign(video, { status: "failed", updatedAt: finishedAt });
+      continue;
+    }
+    if (progress < 100) {
+      job.progress = Math.max(job.progress, progress);
+      continue;
+    }
+
+    const finishedAt = iso(start + MOCK_RENDER_MS);
+    const version = video.currentVersion + 1;
+    Object.assign(job, { status: "done", progress: 100, finishedAt });
+    Object.assign(video, {
+      status: "ready",
+      currentVersion: version,
+      segments: video.pendingSegments,
+      pendingSegments: [],
+      durationSeconds: video.pendingSegments.reduce((sum, s) => sum + s.durationSeconds, 0),
+      finalUrl: `storage/${video.projectId}/videos/v${version}.mp4`,
+      thumbnailUrl: `storage/${video.projectId}/videos/v${version}.jpg`,
+      updatedAt: finishedAt,
+    });
+  }
+}
+
+/** Potongan video dari storyboard + klip siap saat ini (urut adegan). */
+function segmentsFor(storyboard: Storyboard, clips: Record<string, Clip>): VideoSegment[] {
+  return storyboard.scenes.map((scene) => {
+    const clip = clips[scene.id];
+    return {
+      sceneId: scene.id,
+      clipId: clip?.id ?? "",
+      number: scene.orderIndex + 1,
+      durationSeconds: clip?.durationSeconds ?? scene.durationSeconds,
+      visualDescription: scene.visualDescription,
+      narration: scene.narration,
+      onScreenText: scene.onScreenText,
+    };
+  });
 }
 
 /** Papan video proyek dari storyline terbarunya, atau `null` bila belum ada storyboard. */
@@ -141,6 +221,7 @@ export async function getVideoBoard(
 ): Promise<VideoBoard | null> {
   const now = Date.now();
   const plan = advanceClips(now);
+  advanceRenders(now);
   const storyboard = await getStoryboardForStoryline(storylineId);
   if (!storyboard) return null;
 
@@ -163,12 +244,34 @@ export async function getVideoBoard(
     };
   }
 
-  return { storyboard, clips, schedule, video: videoFor(projectId) };
+  const mock = mockVideoFor(projectId);
+  const current = segmentsFor(storyboard, clips);
+  const videoStale =
+    !!mock &&
+    mock.currentVersion > 0 &&
+    (mock.segments.length !== current.length ||
+      mock.segments.some(
+        (seg, i) =>
+          seg.clipId !== current[i].clipId ||
+          seg.onScreenText !== current[i].onScreenText ||
+          seg.narration !== current[i].narration,
+      ));
+
+  return {
+    storyboard,
+    clips,
+    schedule,
+    video: videoFor(projectId),
+    renderJob: mock ? { ...mock.job } : null,
+    videoSegments: mock ? structuredClone(mock.segments) : [],
+    videoStale,
+  };
 }
 
 /** Ringkasan video tiap proyek yang sudah punya storyboard. */
 export async function videoSummariesByProject(): Promise<Map<string, VideoSummary>> {
   advanceClips();
+  advanceRenders();
   const summaries = new Map<string, VideoSummary>();
   for (const [projectId, storylineId] of latestStorylineIds()) {
     const storyboard = await getStoryboardForStoryline(storylineId);
@@ -180,6 +283,7 @@ export async function videoSummariesByProject(): Promise<Map<string, VideoSummar
       failedClips: clips.filter((c) => c.status === "failed").length,
       activeClips: clips.filter(isActive).length,
       video: videoFor(projectId),
+      rendering: isJobActive(mockVideoFor(projectId)?.job),
     });
   }
   return summaries;
@@ -249,4 +353,88 @@ export async function rerenderFailedClips(
   });
 
   return { ok: true, queued: ready.map((s) => s.orderIndex + 1), skippedIncomplete };
+}
+
+/* ------------------------------ Gabung video ------------------------------ */
+
+export type MergeResult =
+  | { ok: true; video: Video; reused: boolean }
+  | {
+      ok: false;
+      reason: "not_found" | "no_storyboard" | "clips_not_ready";
+      ready?: number;
+      total?: number;
+    };
+
+/**
+ * Gabungkan semua klip siap jadi video utuh (versi baru), sesuai urutan
+ * storyboard. Butuh semua adegan punya klip siap. Bila penggabungan sedang
+ * berjalan, kembalikan yang itu (tekan dua kali aman). Versi lama tetap bisa
+ * diputar sampai versi baru selesai.
+ */
+export async function mergeVideo(projectId: string): Promise<MergeResult> {
+  const project = findProject(projectId);
+  if (!project) return { ok: false, reason: "not_found" };
+  const storylineId = latestStorylineIds().get(projectId);
+  const storyboard = storylineId ? await getStoryboardForStoryline(storylineId) : null;
+  if (!storyboard) return { ok: false, reason: "no_storyboard" };
+
+  const now = Date.now();
+  advanceClips(now);
+  advanceRenders(now);
+
+  const existing = mockVideoFor(projectId);
+  if (existing && isJobActive(existing.job)) {
+    return { ok: true, video: toVideo(existing), reused: true };
+  }
+
+  const clips = clipsFor(storyboard);
+  const ready = storyboard.scenes.filter((s) => clips[s.id]?.status === "ready").length;
+  if (ready < storyboard.scenes.length) {
+    return { ok: false, reason: "clips_not_ready", ready, total: storyboard.scenes.length };
+  }
+
+  const at = iso(now);
+  const id = crypto.randomUUID().slice(0, 8);
+  const job: AiJob = {
+    id: `job_${id}`,
+    projectId,
+    jobType: "render",
+    status: "queued",
+    progress: 0,
+    errorMessage: null,
+    tokensUsed: null,
+    startedAt: null,
+    finishedAt: null,
+    createdAt: at,
+  };
+  const failMessage = mockSettings.failJobs
+    ? MOCK_RENDER_ERRORS[store.failures++ % MOCK_RENDER_ERRORS.length]
+    : null;
+  const pendingSegments = segmentsFor(storyboard, clips);
+
+  if (existing) {
+    Object.assign(existing, { status: "rendering", pendingSegments, job, failMessage, updatedAt: at });
+    return { ok: true, video: toVideo(existing), reused: false };
+  }
+
+  const video: MockVideo = {
+    id: `vid_${id}`,
+    projectId,
+    title: project.title,
+    finalUrl: null,
+    previewUrl: null,
+    thumbnailUrl: null,
+    durationSeconds: 0,
+    currentVersion: 0,
+    status: "rendering",
+    createdAt: at,
+    updatedAt: at,
+    segments: [],
+    pendingSegments,
+    job,
+    failMessage,
+  };
+  store.videos.push(video);
+  return { ok: true, video: toVideo(video), reused: false };
 }
