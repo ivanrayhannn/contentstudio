@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
 import { ClipPreviewProvider, type PreviewItem } from "@/components/video/clip-preview";
 import { ClipRow } from "@/components/video/clip-row";
+import { RerenderButton } from "@/components/video/rerender-button";
 import type { VideoBoard as VideoBoardData } from "@/lib/data/videos";
 import {
   formatDateTime,
@@ -168,6 +169,7 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
   const { storyboard, clips, schedule } = board;
   const buckets: Bucket[] = storyboard.scenes.map((s) => clips[s.id]?.status ?? "none");
   const ready = buckets.filter((b) => b === "ready").length;
+  const failedCount = buckets.filter((b) => b === "failed").length;
   const total = storyboard.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
   const started = Object.keys(clips).length > 0;
 
@@ -229,6 +231,19 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
 
         <ClipProgress buckets={buckets} />
         <QueueSummary rows={rows} schedule={schedule} />
+        {failedCount > 0 && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2"
+          >
+            <p className="text-sm">
+              {failedCount} klip gagal. Adegan lain tetap jalan — render ulang yang gagal saja.
+            </p>
+            <RerenderButton projectId={project.id} size="sm" variant="outline">
+              {failedCount > 1 ? `Render ulang ${failedCount} klip gagal` : "Render ulang klip gagal"}
+            </RerenderButton>
+          </div>
+        )}
       </header>
 
       <FinalVideo project={project} board={board} ready={ready} total={buckets.length} />
@@ -243,6 +258,7 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
             {rows.map(({ scene, start, clip }) => (
               <li key={scene.id}>
                 <ClipRow
+                  projectId={project.id}
                   scene={scene}
                   clip={clip}
                   start={start}

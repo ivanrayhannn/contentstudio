@@ -8,8 +8,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import Link from "next/link";
+
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { PreviewTrigger } from "@/components/video/clip-preview";
+import { RerenderButton } from "@/components/video/rerender-button";
+import { isSceneIncomplete } from "@/lib/storyboard";
 import type { ClipSchedule } from "@/lib/data/videos";
 import { clipStatusLabel, formatDateTime, formatDuration, formatTimecode } from "@/lib/format";
 import type { Clip, ClipStatus, Platform, Scene } from "@/lib/types";
@@ -173,12 +178,14 @@ function ClipProgressPanel({
 
 /** Satu adegan di halaman Generate Video: bingkai klip, info adegan, status klip. */
 export function ClipRow({
+  projectId,
   scene,
   clip,
   start,
   platform,
   schedule,
 }: {
+  projectId: string;
   scene: Scene;
   clip: Clip | undefined;
   /** Perkiraan antrean (klip mengantre/sedang dibuat). */
@@ -254,8 +261,32 @@ export function ClipRow({
           <ClipProgressPanel clip={clip} schedule={schedule} sceneNumber={scene.orderIndex + 1} />
         )}
 
-        {clip?.status === "failed" && clip.errorMessage && (
-          <p className="text-xs text-destructive text-pretty">{clip.errorMessage}</p>
+        {clip?.status === "failed" && (
+          <div className="space-y-2">
+            {clip.errorMessage && (
+              <p className="text-xs text-destructive text-pretty">{clip.errorMessage}</p>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <RerenderButton
+                projectId={projectId}
+                sceneIds={[scene.id]}
+                size="xs"
+                variant="outline"
+                disabled={isSceneIncomplete(scene)}
+                aria-label={`Render ulang klip adegan ${scene.orderIndex + 1}`}
+              >
+                Render ulang
+              </RerenderButton>
+              <Button size="xs" variant="ghost" asChild>
+                <Link href={`/storyboard?proyek=${projectId}`}>Ubah adegan di Storyboard</Link>
+              </Button>
+              {isSceneIncomplete(scene) && (
+                <span className="text-xs text-muted-foreground">
+                  Lengkapi deskripsi visual dulu agar bisa dirender ulang.
+                </span>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </article>
