@@ -125,9 +125,14 @@ menampilkan "Belum tersimpan ke komputer" dan mencoba lagi pada perubahan
 berikutnya.
 
 Klip dan video di halaman **Video** juga tiruan dan hanya hidup di memori
-(kembali ke contoh saat server di-restart). Klip dibuat bergiliran ± 6 detik
-per adegan; klip yang gagal bisa dirender ulang dan klip siap bisa
-dipratinjau. Setelah semua klip siap, **Gabung jadi video** menjalankan job
+(kembali ke contoh saat server di-restart). **Generate Video** mengantrekan klip untuk
+adegan yang belum punya klip (adegan tanpa deskripsi visual dilewati); klip
+dibuat bergiliran ± 6 detik per adegan dan statusnya diperbarui otomatis tiap
+detik (dijeda saat tab tidak dibuka), dengan toast saat klip siap atau gagal —
+toast gagal punya tombol **Render ulang**. Klip siap bisa dipratinjau. Setelah
+"Generate Video", video utuh digabung otomatis begitu semua klip siap
+(termasuk setelah klip gagal dirender ulang). Penggabungan juga bisa dipicu manual: setelah semua klip siap,
+**Gabung jadi video** menjalankan job
 render tiruan (± 5 detik, 4 tahap) yang menyusun klip sesuai urutan storyboard
 menjadi video utuh versi baru; hasilnya diputar dengan pemutar simulasi per
 adegan. Bila urutan/klip/teks adegan berubah sesudahnya, muncul **Gabung

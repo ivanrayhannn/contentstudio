@@ -257,6 +257,16 @@ export function ClipRow({
           )}
         </p>
 
+        {!clip && isSceneIncomplete(scene) && (
+          <p className="text-xs text-muted-foreground text-pretty">
+            Klip belum bisa dibuat: lengkapi deskripsi visualnya di{" "}
+            <Link href={`/storyboard?proyek=${projectId}`} className="underline underline-offset-2">
+              Storyboard
+            </Link>
+            .
+          </p>
+        )}
+
         {clip && (
           <ClipProgressPanel clip={clip} schedule={schedule} sceneNumber={scene.orderIndex + 1} />
         )}

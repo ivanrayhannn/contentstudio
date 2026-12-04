@@ -116,6 +116,8 @@ interface VideoMockStore {
   clips: MockClip[];
   videos: MockVideo[];
   failures: number;
+  /** Proyek yang videonya digabung otomatis begitu semua klip siap. */
+  autoMerge: Set<string>;
 }
 
 const globalStore = globalThis as typeof globalThis & {
@@ -133,4 +135,8 @@ export const videoMockStore = (globalStore.__studioCeritaVideos ??= {
   ),
   videos: structuredClone(sampleVideos),
   failures: 0,
+  // Contoh: antrean "Pasar Pagi" berjalan seperti baru ditekan "Generate Video".
+  autoMerge: new Set(["prj_pasar"]),
 });
+// Store lama (hot reload) belum punya field ini.
+videoMockStore.autoMerge ??= new Set();

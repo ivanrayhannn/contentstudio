@@ -42,6 +42,8 @@ export default async function VideoPage({
       <main className="min-w-0 flex-1 md:overflow-y-auto">
         <ClipWatcher
           key={detail?.project.id ?? "none"}
+          projectId={detail?.project.id ?? ""}
+          autoMerge={board?.autoMerge ?? false}
           anyActive={[...summaries.values()].some((s) => s.activeClips > 0 || s.rendering)}
           render={
             board?.renderJob && board.video
@@ -61,6 +63,7 @@ export default async function VideoPage({
                     ? [
                         {
                           id: clip.id,
+                          sceneId: scene.id,
                           sceneNumber: scene.orderIndex + 1,
                           status: clip.status,
                           errorMessage: clip.errorMessage,

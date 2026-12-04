@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { mergeVideo, rerenderFailedClips } from "@/lib/data/videos";
+import { generateClips, mergeVideo, rerenderFailedClips } from "@/lib/data/videos";
 
 export type RerenderActionResult =
   | { ok: true; queued: number[]; skippedIncomplete: number[] }
@@ -57,4 +57,30 @@ export async function mergeVideoAction(projectId: string): Promise<MergeActionRe
   }
   revalidatePath("/video");
   return { ok: true, version: result.video.currentVersion + 1, reused: result.reused };
+}
+
+export type GenerateActionResult =
+  | { ok: true; queued: number[]; skippedIncomplete: number[] }
+  | { ok: false; error: string };
+
+/**
+ * Tombol "Generate Video" / "Lanjutkan Generate": antrekan klip untuk adegan
+ * yang belum punya klip; video utuh digabung otomatis setelah semua siap.
+ */
+export async function generateClipsAction(projectId: string): Promise<GenerateActionResult> {
+  if (typeof projectId !== "string" || !projectId) {
+    return { ok: false, error: "Proyek tidak valid." };
+  }
+  const result = await generateClips(projectId);
+  if (!result.ok) {
+    const error = {
+      not_found: "Proyek tidak ditemukan — mungkin sudah dihapus.",
+      no_storyboard: "Proyek ini belum punya storyboard.",
+      nothing_to_generate: "Semua adegan sudah punya klip — tidak ada yang perlu di-generate.",
+      all_incomplete: `Deskripsi visual adegan ${result.skippedIncomplete?.join(", ") ?? ""} masih kosong. Lengkapi dulu di Storyboard.`,
+    }[result.reason];
+    return { ok: false, error };
+  }
+  revalidatePath("/video");
+  return { ok: true, queued: result.queued, skippedIncomplete: result.skippedIncomplete };
 }

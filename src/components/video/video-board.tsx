@@ -10,14 +10,16 @@ import {
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { StubButton } from "@/components/ruang-cerita/stub-button";
 import { ClipPreviewProvider, type PreviewItem } from "@/components/video/clip-preview";
 import { ClipRow } from "@/components/video/clip-row";
+import { LiveStatus } from "@/components/video/clip-watcher";
+import { GenerateButton } from "@/components/video/generate-button";
 import { FinalVideoPlayer } from "@/components/video/final-video-player";
 import { MergeButton } from "@/components/video/merge-button";
 import { RerenderButton } from "@/components/video/rerender-button";
 import type { VideoBoard as VideoBoardData } from "@/lib/data/videos";
 import { isJobActive } from "@/lib/jobs";
+import { isSceneIncomplete } from "@/lib/storyboard";
 import {
   formatDateTime,
   formatDuration,
@@ -305,7 +307,8 @@ function FinalVideo({
             </MergeButton>
             {!canMerge && (
               <span className="text-xs text-muted-foreground">
-                Menunggu klip · {waitingText}
+                {board.autoMerge ? "Digabung otomatis setelah semua klip siap" : "Menunggu klip"} ·{" "}
+                {waitingText}
               </span>
             )}
           </div>
@@ -315,7 +318,10 @@ function FinalVideo({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-3 py-2">
             <p className="text-sm text-pretty">
               Klip atau isi adegan berubah sejak versi {video.currentVersion} digabung.
-              {!canMerge && ` Menunggu klip · ${waitingText}.`}
+              {!canMerge &&
+                (board.autoMerge
+                  ? ` Versi baru digabung otomatis setelah semua klip siap · ${waitingText}.`
+                  : ` Menunggu klip · ${waitingText}.`)}
             </p>
             <MergeButton projectId={project.id} size="sm" variant="outline" disabled={!canMerge}>
               Gabung ulang
@@ -335,6 +341,9 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
   const failedCount = buckets.filter((b) => b === "failed").length;
   const total = storyboard.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
   const started = Object.keys(clips).length > 0;
+  const missing = storyboard.scenes.filter((s) => !clips[s.id]);
+  const working =
+    buckets.some((b) => b === "queued" || b === "running") || isJobActive(board.renderJob);
 
   let cursor = 0;
   const rows = storyboard.scenes.map((scene) => {
@@ -380,10 +389,20 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
                 Storyboard
               </Link>
             </Button>
-            <StubButton size="sm" message="Generate video belum tersambung.">
-              <ClapperboardIcon />
-              {started ? "Lanjutkan Generate" : "Generate Video"}
-            </StubButton>
+            {missing.length > 0 && (
+              <GenerateButton
+                projectId={project.id}
+                size="sm"
+                disabled={missing.every(isSceneIncomplete)}
+                title={
+                  missing.every(isSceneIncomplete)
+                    ? "Lengkapi deskripsi visual adegan di Storyboard dulu"
+                    : undefined
+                }
+              >
+                {started ? `Lanjutkan Generate (${missing.length} adegan)` : "Generate Video"}
+              </GenerateButton>
+            )}
           </div>
         </div>
 
@@ -393,7 +412,12 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
         </div>
 
         <ClipProgress buckets={buckets} />
-        <QueueSummary rows={rows} schedule={schedule} />
+        {working && (
+          <div className="space-y-1">
+            <QueueSummary rows={rows} schedule={schedule} />
+            <LiveStatus active={working} />
+          </div>
+        )}
         {failedCount > 0 && (
           <div
             role="alert"

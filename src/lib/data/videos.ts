@@ -58,6 +58,8 @@ export interface VideoBoard {
    * perlu digabung ulang agar sesuai storyboard.
    */
   videoStale: boolean;
+  /** Video akan digabung otomatis begitu semua klip siap (dipicu "Generate Video"). */
+  autoMerge: boolean;
 }
 
 /** Ringkasan untuk kolom pilih proyek. */
@@ -214,6 +216,82 @@ function segmentsFor(storyboard: Storyboard, clips: Record<string, Clip>): Video
   });
 }
 
+/**
+ * Mulai job render tiruan untuk proyek (membuat video atau versi baru).
+ * `at` = waktu mulai; penggabungan otomatis memakai waktu klip terakhir
+ * selesai supaya progresnya sesuai jam walau halaman tidak sedang dibuka.
+ */
+function startRender(
+  projectId: string,
+  title: string,
+  storyboard: Storyboard,
+  clips: Record<string, Clip>,
+  atMs: number,
+): MockVideo {
+  const at = iso(atMs);
+  const id = crypto.randomUUID().slice(0, 8);
+  const job: AiJob = {
+    id: `job_${id}`,
+    projectId,
+    jobType: "render",
+    status: "queued",
+    progress: 0,
+    errorMessage: null,
+    tokensUsed: null,
+    startedAt: null,
+    finishedAt: null,
+    createdAt: at,
+  };
+  const failMessage = mockSettings.failJobs
+    ? MOCK_RENDER_ERRORS[store.failures++ % MOCK_RENDER_ERRORS.length]
+    : null;
+  const pendingSegments = segmentsFor(storyboard, clips);
+
+  const existing = mockVideoFor(projectId);
+  if (existing) {
+    Object.assign(existing, { status: "rendering", pendingSegments, job, failMessage, updatedAt: at });
+    return existing;
+  }
+  const video: MockVideo = {
+    id: `vid_${id}`,
+    projectId,
+    title,
+    finalUrl: null,
+    previewUrl: null,
+    thumbnailUrl: null,
+    durationSeconds: 0,
+    currentVersion: 0,
+    status: "rendering",
+    createdAt: at,
+    updatedAt: at,
+    segments: [],
+    pendingSegments,
+    job,
+    failMessage,
+  };
+  store.videos.push(video);
+  return video;
+}
+
+/**
+ * Penggabungan otomatis: bila proyek ditandai `autoMerge` dan semua adegannya
+ * sudah punya klip siap, mulai render (sekali) lalu lepas tandanya. Klip gagal
+ * membuat tanda tetap ada — begitu dirender ulang dan siap, video tetap
+ * digabung otomatis.
+ */
+function maybeAutoMerge(projectId: string, storyboard: Storyboard, now: number): void {
+  if (!store.autoMerge.has(projectId)) return;
+  const clips = clipsFor(storyboard);
+  const scenes = storyboard.scenes;
+  if (scenes.length === 0 || !scenes.every((s) => clips[s.id]?.status === "ready")) return;
+  store.autoMerge.delete(projectId);
+  if (isJobActive(mockVideoFor(projectId)?.job)) return;
+  const lastDone = Math.max(...scenes.map((s) => Date.parse(clips[s.id].finishedAt ?? "") || 0));
+  const title = findProject(projectId)?.title ?? "Video";
+  startRender(projectId, title, storyboard, clips, Math.min(now, lastDone || now));
+  advanceRenders(now);
+}
+
 /** Papan video proyek dari storyline terbarunya, atau `null` bila belum ada storyboard. */
 export async function getVideoBoard(
   projectId: string,
@@ -224,6 +302,7 @@ export async function getVideoBoard(
   advanceRenders(now);
   const storyboard = await getStoryboardForStoryline(storylineId);
   if (!storyboard) return null;
+  maybeAutoMerge(projectId, storyboard, now);
 
   const clips = clipsFor(storyboard);
   // Posisi antrean dihitung dari seluruh antrean (semua proyek), bukan hanya proyek ini.
@@ -265,17 +344,20 @@ export async function getVideoBoard(
     renderJob: mock ? { ...mock.job } : null,
     videoSegments: mock ? structuredClone(mock.segments) : [],
     videoStale,
+    autoMerge: store.autoMerge.has(projectId),
   };
 }
 
 /** Ringkasan video tiap proyek yang sudah punya storyboard. */
 export async function videoSummariesByProject(): Promise<Map<string, VideoSummary>> {
-  advanceClips();
-  advanceRenders();
+  const now = Date.now();
+  advanceClips(now);
+  advanceRenders(now);
   const summaries = new Map<string, VideoSummary>();
   for (const [projectId, storylineId] of latestStorylineIds()) {
     const storyboard = await getStoryboardForStoryline(storylineId);
     if (!storyboard) continue;
+    maybeAutoMerge(projectId, storyboard, now);
     const clips = Object.values(clipsFor(storyboard));
     summaries.set(projectId, {
       sceneCount: storyboard.scenes.length,
@@ -328,8 +410,14 @@ export async function rerenderFailedClips(
   const skippedIncomplete = failedScenes.filter(isSceneIncomplete).map((s) => s.orderIndex + 1);
   if (ready.length === 0) return { ok: false, reason: "all_incomplete" };
 
+  queueClips(projectId, ready);
+  return { ok: true, queued: ready.map((s) => s.orderIndex + 1), skippedIncomplete };
+}
+
+/** Antrekan klip baru untuk adegan-adegan ini, urut sesuai urutan adegan. */
+function queueClips(projectId: string, scenes: Storyboard["scenes"]): void {
   const base = Date.now();
-  ready.forEach((scene, i) => {
+  scenes.forEach((scene, i) => {
     const id = crypto.randomUUID().slice(0, 8);
     store.clips.push({
       id: `clp_${id}`,
@@ -351,7 +439,47 @@ export async function rerenderFailedClips(
         : null,
     });
   });
+}
 
+/* ----------------------------- Generate video ----------------------------- */
+
+export type GenerateResult =
+  | {
+      ok: true;
+      /** Nomor adegan yang baru diantrekan. */
+      queued: number[];
+      /** Adegan yang dilewati karena deskripsi visualnya kosong. */
+      skippedIncomplete: number[];
+    }
+  | {
+      ok: false;
+      reason: "not_found" | "no_storyboard" | "nothing_to_generate" | "all_incomplete";
+      skippedIncomplete?: number[];
+    };
+
+/**
+ * Tombol "Generate Video": antrekan klip untuk setiap adegan yang belum punya
+ * klip (adegan dengan deskripsi visual kosong dilewati), lalu tandai proyek
+ * agar video utuh digabung otomatis begitu semua klip siap. Klip yang sudah
+ * ada (siap/berjalan/gagal) tidak disentuh, jadi menekan dua kali aman.
+ */
+export async function generateClips(projectId: string): Promise<GenerateResult> {
+  if (!findProject(projectId)) return { ok: false, reason: "not_found" };
+  const storylineId = latestStorylineIds().get(projectId);
+  const storyboard = storylineId ? await getStoryboardForStoryline(storylineId) : null;
+  if (!storyboard) return { ok: false, reason: "no_storyboard" };
+
+  advanceClips();
+  const latest = clipsFor(storyboard);
+  const missing = storyboard.scenes.filter((s) => !latest[s.id]);
+  if (missing.length === 0) return { ok: false, reason: "nothing_to_generate" };
+
+  const ready = missing.filter((s) => !isSceneIncomplete(s));
+  const skippedIncomplete = missing.filter(isSceneIncomplete).map((s) => s.orderIndex + 1);
+  if (ready.length === 0) return { ok: false, reason: "all_incomplete", skippedIncomplete };
+
+  queueClips(projectId, ready);
+  store.autoMerge.add(projectId);
   return { ok: true, queued: ready.map((s) => s.orderIndex + 1), skippedIncomplete };
 }
 
@@ -394,47 +522,7 @@ export async function mergeVideo(projectId: string): Promise<MergeResult> {
     return { ok: false, reason: "clips_not_ready", ready, total: storyboard.scenes.length };
   }
 
-  const at = iso(now);
-  const id = crypto.randomUUID().slice(0, 8);
-  const job: AiJob = {
-    id: `job_${id}`,
-    projectId,
-    jobType: "render",
-    status: "queued",
-    progress: 0,
-    errorMessage: null,
-    tokensUsed: null,
-    startedAt: null,
-    finishedAt: null,
-    createdAt: at,
-  };
-  const failMessage = mockSettings.failJobs
-    ? MOCK_RENDER_ERRORS[store.failures++ % MOCK_RENDER_ERRORS.length]
-    : null;
-  const pendingSegments = segmentsFor(storyboard, clips);
-
-  if (existing) {
-    Object.assign(existing, { status: "rendering", pendingSegments, job, failMessage, updatedAt: at });
-    return { ok: true, video: toVideo(existing), reused: false };
-  }
-
-  const video: MockVideo = {
-    id: `vid_${id}`,
-    projectId,
-    title: project.title,
-    finalUrl: null,
-    previewUrl: null,
-    thumbnailUrl: null,
-    durationSeconds: 0,
-    currentVersion: 0,
-    status: "rendering",
-    createdAt: at,
-    updatedAt: at,
-    segments: [],
-    pendingSegments,
-    job,
-    failMessage,
-  };
-  store.videos.push(video);
+  store.autoMerge.delete(projectId);
+  const video = startRender(projectId, project.title, storyboard, clips, now);
   return { ok: true, video: toVideo(video), reused: false };
 }
