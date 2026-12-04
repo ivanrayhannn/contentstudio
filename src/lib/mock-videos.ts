@@ -1,3 +1,4 @@
+import { sampleStoryboards } from "@/lib/mock-storyboards";
 import type { AiJob, Clip, Video } from "@/lib/types";
 
 /**
@@ -6,8 +7,8 @@ import type { AiJob, Clip, Video } from "@/lib/types";
  *
  * - "Pasar Pagi Bu Tini" (`scn_p1`…`scn_p7`): tiga siap, satu gagal, satu
  *   mengantre (diproses begitu server menyala), dua belum dibuat.
- * - "Resep Kopi Nenek" (`scn_b1`…`scn_b8`): semua klip siap, video utuh
- *   belum digabung — siap dicoba "Gabungkan Video".
+ * - "Resep Kopi Nenek" (`scn_b1`…`scn_b8`): semua klip siap dan sudah
+ *   digabung jadi video utuh versi 1 — siap dibuka di Editor.
  */
 
 /** Lama tiruan membuat satu klip. Antrean diproses satu per satu (FIFO). */
@@ -110,7 +111,53 @@ export interface MockVideo extends Video {
   failMessage: string | null;
 }
 
-export const sampleVideos: MockVideo[] = [];
+/** "Resep Kopi Nenek" versi 1, digabung dari 8 klip contoh. */
+function baristaVideo(): MockVideo {
+  const board = sampleStoryboards.find((b) => b.id === "sbd_barista_v1");
+  const segments: VideoSegment[] = (board?.scenes ?? []).map((scene) => {
+    const source = sampleClips.find((c) => c.sceneId === scene.id);
+    return {
+      sceneId: scene.id,
+      clipId: source?.id ?? "",
+      number: scene.orderIndex + 1,
+      durationSeconds: source?.durationSeconds ?? scene.durationSeconds,
+      visualDescription: scene.visualDescription,
+      narration: scene.narration,
+      onScreenText: scene.onScreenText,
+    };
+  });
+  const done = "2026-12-03T09:12:05+07:00";
+  return {
+    id: "vid_barista",
+    projectId: "prj_barista",
+    title: "Resep Kopi Nenek",
+    finalUrl: "storage/prj_barista/videos/v1.mp4",
+    previewUrl: null,
+    thumbnailUrl: "storage/prj_barista/videos/v1.jpg",
+    durationSeconds: segments.reduce((sum, s) => sum + s.durationSeconds, 0),
+    currentVersion: 1,
+    status: "ready",
+    createdAt: "2026-12-03T09:12:00+07:00",
+    updatedAt: done,
+    segments,
+    pendingSegments: [],
+    job: {
+      id: "job_render_barista_1",
+      projectId: "prj_barista",
+      jobType: "render",
+      status: "done",
+      progress: 100,
+      errorMessage: null,
+      tokensUsed: null,
+      startedAt: "2026-12-03T09:12:00+07:00",
+      finishedAt: done,
+      createdAt: "2026-12-03T09:12:00+07:00",
+    },
+    failMessage: null,
+  };
+}
+
+export const sampleVideos: MockVideo[] = [baristaVideo()];
 
 interface VideoMockStore {
   clips: MockClip[];

@@ -27,12 +27,15 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/app/storyboard/page.tsx` | Halaman **Storyboard** (papan adegan per proyek), `?proyek=<id>`. |
 | `src/components/storyboard/` | Komponen papan adegan: daftar proyek, garis waktu, kartu adegan. |
 | `src/app/video/page.tsx` | Halaman **Video** (Generate Video): progres klip per adegan, render ulang, pratinjau klip, gabung jadi video utuh + pratinjaunya, `?proyek=<id>`. |
+| `src/app/editor/page.tsx` | Halaman **Editor** video: pratinjau hasil edit, timeline klip/teks/narasi/musik, detail & riwayat versi, `?proyek=<id>&versi=<n>`. |
+| `src/components/editor/` | Komponen halaman Editor. `src/components/sequence-player.tsx` = pemutar simulasi bersama (pratinjau klip, video utuh, editor). |
 | `src/components/video/` | Komponen halaman Video. `src/components/project-picker.tsx` & `empty-state.tsx` dipakai bersama halaman tahap. |
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/` | Lapisan data SQLite (proyek, storyline & babak, job) — dipakai Server Action & API. |
 | `src/app/api/` | REST API proyek & job (lihat di bawah). |
 | `src/lib/worker/` | Worker job AI + penyusun storyline (Claude / template). |
 | `src/lib/mock-data.ts` | Data contoh untuk `db:seed` + pengaturan panel Data tiruan. |
+| `src/lib/mock-editor.ts` | Versi video (`video_versions` + `edit_state`) & pustaka musik **tiruan**, dibaca lewat `src/lib/data/editor.ts`. |
 | `src/lib/mock-videos.ts` | Klip & video **tiruan** (sementara, sampai tabel `clips`/`videos` ada), dibaca lewat `src/lib/data/videos.ts`. |
 | `src/lib/mock-storyboards.ts` | Storyboard **tiruan** (sementara, sampai tabel `storyboards`/`scenes` ada), dibaca lewat `src/lib/data/storyboards.ts` dan disimpan ke `data/storyboards.json` (`src/lib/data/storyboard-file.ts`). |
 | `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
@@ -137,8 +140,15 @@ render tiruan (± 5 detik, 4 tahap) yang menyusun klip sesuai urutan storyboard
 menjadi video utuh versi baru; hasilnya diputar dengan pemutar simulasi per
 adegan. Bila urutan/klip/teks adegan berubah sesudahnya, muncul **Gabung
 ulang**; versi lama tetap bisa diputar selama versi baru digabung atau bila
-penggabungan gagal. "Resep Kopi Nenek" sudah punya semua klip siap untuk
-mencoba alur ini.
+penggabungan gagal. "Resep Kopi Nenek" sudah punya video utuh versi 1;
+"Pasar Pagi Bu Tini" cocok untuk mencoba Generate → gabung otomatis.
+
+Halaman **Editor** membuka video utuh yang sudah berhasil digabung. Setiap
+versi hasil gabung otomatis punya edit state awal (klip utuh sesuai urutan,
+teks di layar tiap adegan, narasi 100%, musik "Akustik Pagi" 30%) dan
+tercatat di riwayat versi (di memori). Timeline mengikuti pemutar: klik
+jalur untuk pindah posisi, klik klip/teks untuk melihat detailnya, Spasi
+untuk putar/jeda. Simpan versi dan unduh belum tersambung.
 
 Panel
 **Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit

@@ -138,6 +138,74 @@ export interface Video {
   updatedAt: string;
 }
 
+/* --------------------------------- Editor --------------------------------- */
+
+/** Satu klip di timeline editor: potongan dari klip hasil generate satu adegan. */
+export interface EditClip {
+  /** Id item di timeline (unik walau klip yang sama dipakai dua kali). */
+  id: string;
+  clipId: string;
+  sceneId: string;
+  /** Nomor adegan asal (1-based). */
+  sceneNumber: number;
+  visualDescription: string;
+  /** Narasi yang dibacakan selama klip ini. */
+  narration: string;
+  /** Durasi berkas klip sumber (detik). */
+  sourceDuration: number;
+  /** Detik awal & akhir yang dipakai dari klip sumber (hasil potong). */
+  trimStart: number;
+  trimEnd: number;
+}
+
+export const TEXT_POSITIONS = ["top", "center", "bottom"] as const;
+export type TextPosition = (typeof TEXT_POSITIONS)[number];
+
+/** Teks/judul di layar pada waktu tertentu (detik dari awal video). */
+export interface TextOverlay {
+  id: string;
+  text: string;
+  start: number;
+  duration: number;
+  position: TextPosition;
+}
+
+/** Pengaturan suara: narasi & musik latar. Volume 0–100. */
+export interface AudioSettings {
+  narrationVolume: number;
+  /** Id lagu dari pustaka musik (tabel `assets`), atau `null` tanpa musik. */
+  musicId: string | null;
+  musicVolume: number;
+}
+
+/** Isi `video_versions.edit_state`: urutan klip, teks, audio. */
+export interface EditState {
+  clips: EditClip[];
+  texts: TextOverlay[];
+  audio: AudioSettings;
+}
+
+/** Tabel `video_versions` — riwayat edit video. */
+export interface VideoVersion {
+  id: string;
+  videoId: string;
+  versionNumber: number;
+  fileUrl: string | null;
+  editState: EditState;
+  /** Catatan versi, mis. "Versi 1 — kasar". */
+  note: string;
+  createdAt: string;
+}
+
+/** Lagu di pustaka musik latar (aset `audio`). */
+export interface MusicTrack {
+  id: string;
+  title: string;
+  mood: string;
+  durationSeconds: number;
+  fileUrl: string;
+}
+
 /** Tabel `ai_jobs` — catatan setiap proses AI/render. */
 export interface AiJob {
   id: string;

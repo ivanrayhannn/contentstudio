@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { SimulatedPlayer, type PlayerSegment } from "@/components/video/clip-preview";
+import { SimulatedPlayer, type PlayerSegment } from "@/components/sequence-player";
 import { formatDuration } from "@/lib/format";
 import type { Platform } from "@/lib/types";
 import { cn } from "@/lib/utils";

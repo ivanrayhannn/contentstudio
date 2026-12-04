@@ -6,6 +6,7 @@ import {
   LayoutGridIcon,
   Loader2Icon,
   PlayIcon,
+  ScissorsIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -327,6 +328,15 @@ function FinalVideo({
               Gabung ulang
             </MergeButton>
           </div>
+        )}
+
+        {playable && (
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/editor?proyek=${project.id}`}>
+              <ScissorsIcon />
+              Buka di Editor
+            </Link>
+          </Button>
         )}
       </div>
     </section>

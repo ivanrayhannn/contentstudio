@@ -5,6 +5,7 @@ import {
   FilmIcon,
   LayoutGridIcon,
   PlugIcon,
+  ScissorsIcon,
 } from "lucide-react";
 
 import { SimulationPanel } from "@/components/simulation-panel";
@@ -15,6 +16,7 @@ const navItems = [
   { href: "/", label: "Ruang Cerita", icon: BookOpenTextIcon, ready: true },
   { href: "/storyboard", label: "Storyboard", icon: LayoutGridIcon, ready: true },
   { href: "/video", label: "Video", icon: ClapperboardIcon, ready: true },
+  { href: "/editor", label: "Editor", icon: ScissorsIcon, ready: true },
   { href: "#", label: "Library", icon: FilmIcon, ready: false },
   { href: "#", label: "Koneksi MCP", icon: PlugIcon, ready: false },
 ];

@@ -526,3 +526,24 @@ export async function mergeVideo(projectId: string): Promise<MergeResult> {
   const video = startRender(projectId, project.title, storyboard, clips, now);
   return { ok: true, video: toVideo(video), reused: false };
 }
+
+/* -------------------------------- Untuk Editor -------------------------------- */
+
+/**
+ * Video utuh terakhir yang berhasil digabung beserta potongannya (bahan awal
+ * editor). `null` bila proyek belum pernah punya video yang berhasil.
+ */
+export function getMergedVideo(
+  projectId: string,
+): { video: Video; segments: VideoSegment[]; rendering: boolean } | null {
+  const now = Date.now();
+  advanceClips(now);
+  advanceRenders(now);
+  const mock = mockVideoFor(projectId);
+  if (!mock || mock.currentVersion === 0) return null;
+  return {
+    video: toVideo(mock),
+    segments: structuredClone(mock.segments),
+    rendering: isJobActive(mock.job),
+  };
+}
