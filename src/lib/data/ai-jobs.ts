@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray } from "drizzle-orm";
 
 import { getDb } from "@/db";
 import { aiJobs, type AiJobRow } from "@/db/schema";
@@ -50,6 +50,25 @@ export function findActiveJob(projectId: string, jobType: JobType): AiJob | null
           eq(aiJobs.projectId, projectId),
           eq(aiJobs.jobType, jobType),
           inArray(aiJobs.status, [...ACTIVE]),
+        ),
+      )
+      .orderBy(desc(aiJobs.createdAt))
+      .limit(1)
+      .get() ?? null
+  );
+}
+
+/** Job sejenis untuk proyek yang sama yang dibuat setelah `job` (terbaru dulu). */
+export function findNewerJob(job: AiJob): AiJob | null {
+  return (
+    getDb()
+      .select()
+      .from(aiJobs)
+      .where(
+        and(
+          eq(aiJobs.projectId, job.projectId),
+          eq(aiJobs.jobType, job.jobType),
+          gt(aiJobs.createdAt, job.createdAt),
         ),
       )
       .orderBy(desc(aiJobs.createdAt))

@@ -61,6 +61,7 @@ dengan form di UI. Error berbentuk `{ "error": "…", "fields": { … } }`.
 | `PATCH /api/projects/:id` | Ubah sebagian dari `{ title, tone, targetDuration }`. | `200 { project }`, `400`, `404`, `422` |
 | `POST /api/projects/:id/storyline` | Antrekan job "Buat Storyline" (body boleh `{}`). Job aktif yang sudah ada dipakai ulang (`reused: true`). | `202 { job, reused, statusUrl }`, `404` |
 | `GET /api/jobs/:id` | Status proses job: `queued` → `running` (`progress` 0–100) → `done` / `failed` (`errorMessage`). | `200 { job }`, `404` |
+| `POST /api/jobs/:id/retry` | Coba lagi job storyline yang gagal (body boleh `{}`). Job baru diantrekan; job gagal tetap tersimpan. Bila sudah pernah dicoba lagi, job terbarunya dikembalikan. | `202 { job, reused: false }`, `200 { job, reused: true }`, `404`, `409`, `422` |
 
 ## Job AI
 

@@ -52,6 +52,7 @@ export function JobFailure({
 
       <GenerateStorylineButton
         projectId={projectId}
+        retryJobId={job.id}
         size={keptVersion ? "sm" : "default"}
         variant={keptVersion ? "outline" : "default"}
         icon={<RefreshCwIcon />}

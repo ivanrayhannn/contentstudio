@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { startStorylineJob } from "@/lib/data/storyline-jobs";
+import { retryStorylineJob, startStorylineJob } from "@/lib/data/storyline-jobs";
 import {
   addBeat,
   deleteBeat,
@@ -25,6 +25,20 @@ export async function generateStorylineAction(
   if (!started) return { ok: false, error: "Proyek tidak ditemukan." };
   revalidatePath("/");
   return { ok: true, jobId: started.job.id };
+}
+
+const RETRY_ERRORS = {
+  not_found: "Job tidak ditemukan — mungkin proyeknya sudah dihapus.",
+  not_failed: "Job ini tidak gagal, jadi tidak perlu dicoba lagi.",
+  unsupported: "Jenis job ini belum bisa dicoba lagi.",
+} as const;
+
+/** Tombol "Coba Lagi" di kartu job gagal: ulangi job storyline itu. */
+export async function retryStorylineJobAction(jobId: string): Promise<GenerateStorylineResult> {
+  const result = await retryStorylineJob(jobId);
+  if (!result.ok) return { ok: false, error: RETRY_ERRORS[result.reason] };
+  revalidatePath("/");
+  return { ok: true, jobId: result.job.id };
 }
 
 export type SaveBeatResult = { ok: true } | { ok: false; error: string };
