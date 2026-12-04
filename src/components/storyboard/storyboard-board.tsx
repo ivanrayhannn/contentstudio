@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookOpenTextIcon, RefreshCwIcon } from "lucide-react";
+import { BookOpenTextIcon, ClapperboardIcon, RefreshCwIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -65,6 +65,12 @@ export function StoryboardBoard({
             >
               {busy ? "Sedang membuat…" : "Buat Ulang"}
             </GenerateStoryboardButton>
+            <Button size="sm" asChild>
+              <Link href={`/video?proyek=${project.id}`}>
+                <ClapperboardIcon />
+                Ke Video
+              </Link>
+            </Button>
           </div>
         </div>
 

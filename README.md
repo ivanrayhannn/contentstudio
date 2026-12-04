@@ -26,11 +26,14 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/components/ruang-cerita/` | Komponen halaman Ruang Cerita. |
 | `src/app/storyboard/page.tsx` | Halaman **Storyboard** (papan adegan per proyek), `?proyek=<id>`. |
 | `src/components/storyboard/` | Komponen papan adegan: daftar proyek, garis waktu, kartu adegan. |
+| `src/app/video/page.tsx` | Halaman **Video** (Generate Video): progres klip per adegan + video utuh, `?proyek=<id>`. |
+| `src/components/video/` | Komponen halaman Video. `src/components/project-picker.tsx` & `empty-state.tsx` dipakai bersama halaman tahap. |
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/` | Lapisan data SQLite (proyek, storyline & babak, job) — dipakai Server Action & API. |
 | `src/app/api/` | REST API proyek & job (lihat di bawah). |
 | `src/lib/worker/` | Worker job AI + penyusun storyline (Claude / template). |
 | `src/lib/mock-data.ts` | Data contoh untuk `db:seed` + pengaturan panel Data tiruan. |
+| `src/lib/mock-videos.ts` | Klip & video **tiruan** (sementara, sampai tabel `clips`/`videos` ada), dibaca lewat `src/lib/data/videos.ts`. |
 | `src/lib/mock-storyboards.ts` | Storyboard **tiruan** (sementara, sampai tabel `storyboards`/`scenes` ada), dibaca lewat `src/lib/data/storyboards.ts` dan disimpan ke `data/storyboards.json` (`src/lib/data/storyboard-file.ts`). |
 | `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
 | `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |

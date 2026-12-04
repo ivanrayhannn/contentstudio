@@ -1,11 +1,13 @@
 import type {
   BeatLabel,
+  ClipStatus,
   JobStatus,
   JobType,
   ModelProvider,
   Platform,
   ProjectStatus,
   SceneStatus,
+  VideoStatus,
 } from "@/lib/types";
 
 export const platformLabel: Record<Platform, string> = {
@@ -38,6 +40,19 @@ export const sceneStatusLabel: Record<SceneStatus, string> = {
   queued: "Mengantre",
   rendered: "Klip siap",
   failed: "Klip gagal",
+};
+
+export const clipStatusLabel: Record<ClipStatus, string> = {
+  queued: "Mengantre",
+  running: "Dibuat",
+  ready: "Siap",
+  failed: "Gagal",
+};
+
+export const videoStatusLabel: Record<VideoStatus, string> = {
+  rendering: "Digabungkan",
+  ready: "Siap ditonton",
+  failed: "Gagal digabung",
 };
 
 export const jobTypeLabel: Record<JobType, string> = {

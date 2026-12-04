@@ -22,6 +22,12 @@ export type JobStatus = (typeof JOB_STATUSES)[number];
 export const SCENE_STATUSES = ["pending", "queued", "rendered", "failed"] as const;
 export type SceneStatus = (typeof SCENE_STATUSES)[number];
 
+export const CLIP_STATUSES = ["queued", "running", "ready", "failed"] as const;
+export type ClipStatus = (typeof CLIP_STATUSES)[number];
+
+export const VIDEO_STATUSES = ["rendering", "ready", "failed"] as const;
+export type VideoStatus = (typeof VIDEO_STATUSES)[number];
+
 export const MODEL_PROVIDERS = ["anthropic", "google", "openai"] as const;
 export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
@@ -86,6 +92,38 @@ export interface Storyboard {
   version: number;
   createdAt: string;
   scenes: Scene[];
+}
+
+/**
+ * Tabel `clips` — klip video hasil generate untuk satu adegan.
+ * `progress` & `errorMessage` berasal dari job `clip` terkait (`ai_jobs`).
+ */
+export interface Clip {
+  id: string;
+  sceneId: string;
+  jobId: string;
+  /** Path berkas di folder media lokal; `null` sampai klip siap. */
+  fileUrl: string | null;
+  durationSeconds: number;
+  status: ClipStatus;
+  /** 0–100, dari job klip. */
+  progress: number;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+/** Tabel `videos` — video utuh hasil penggabungan klip. */
+export interface Video {
+  id: string;
+  projectId: string;
+  title: string;
+  finalUrl: string | null;
+  thumbnailUrl: string | null;
+  durationSeconds: number;
+  currentVersion: number;
+  status: VideoStatus;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** Tabel `ai_jobs` — catatan setiap proses AI/render. */
