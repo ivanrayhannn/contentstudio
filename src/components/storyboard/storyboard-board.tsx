@@ -4,7 +4,7 @@ import { BookOpenTextIcon, RefreshCwIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
-import { SceneCard } from "@/components/storyboard/scene-card";
+import { SceneList } from "@/components/storyboard/scene-list";
 import { formatDateTime, formatDuration, formatTimecode, platformLabel } from "@/lib/format";
 import type { Project, SceneStatus, Storyboard, Storyline } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -119,13 +119,7 @@ export function StoryboardBoard({
         <SceneTimeline storyboard={storyboard} target={project.targetDuration} />
       </header>
 
-      <ol className="space-y-3" aria-label="Daftar adegan">
-        {timed.map(({ scene, start }) => (
-          <li key={scene.id}>
-            <SceneCard scene={scene} start={start} platform={project.platform} />
-          </li>
-        ))}
-      </ol>
+      <SceneList key={storyboard.id} scenes={timed} platform={project.platform} />
     </article>
   );
 }

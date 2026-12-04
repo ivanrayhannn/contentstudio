@@ -1,4 +1,7 @@
+"use client";
+
 import {
+  ChevronDownIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   ClockIcon,
@@ -18,12 +21,19 @@ const statusIcon: Record<SceneStatus, LucideIcon> = {
   failed: CircleAlertIcon,
 };
 
-/** Rasio bingkai mengikuti platform: YouTube mendatar, TikTok/Reels tegak. */
-const frameShape: Record<Platform, string> = {
-  youtube: "aspect-video w-24 sm:w-40",
-  tiktok: "aspect-[9/16] w-16 sm:w-24",
-  reels: "aspect-[9/16] w-16 sm:w-24",
+/**
+ * Rasio bingkai mengikuti platform: YouTube mendatar, TikTok/Reels tegak.
+ * Bingkai mengecil saat kartu tertutup agar papan mudah dipindai.
+ */
+const frameShape: Record<Platform, { open: string; closed: string }> = {
+  youtube: { open: "aspect-video w-24 sm:w-40", closed: "aspect-video w-20 sm:w-24" },
+  tiktok: { open: "aspect-[9/16] w-16 sm:w-24", closed: "aspect-[9/16] w-10 sm:w-12" },
+  reels: { open: "aspect-[9/16] w-16 sm:w-24", closed: "aspect-[9/16] w-10 sm:w-12" },
 };
+
+/** Saran durasi satu adegan (detik), sesuai PRD. */
+export const SCENE_SECONDS_MIN = 5;
+export const SCENE_SECONDS_MAX = 10;
 
 export function SceneStatusBadge({ status }: { status: SceneStatus }) {
   const Icon = statusIcon[status];
@@ -39,23 +49,25 @@ export function SceneStatusBadge({ status }: { status: SceneStatus }) {
 }
 
 /** Bingkai pratinjau adegan; gambar/klip baru ada di fase video. */
-function SceneFrame({ scene, platform }: { scene: Scene; platform: Platform }) {
+function SceneFrame({ scene, platform, open }: { scene: Scene; platform: Platform; open: boolean }) {
   const Icon = statusIcon[scene.status];
   return (
     <div
       aria-hidden
       className={cn(
-        "relative grid shrink-0 place-items-center self-start overflow-hidden rounded-lg border bg-muted text-muted-foreground",
-        frameShape[platform],
+        "relative grid shrink-0 place-items-center self-start overflow-hidden rounded-lg border bg-muted text-muted-foreground transition-[width] duration-200 motion-reduce:transition-none",
+        open ? frameShape[platform].open : frameShape[platform].closed,
         scene.status === "rendered" && "border-primary/40 bg-primary/10 text-primary",
         scene.status === "failed" && "border-destructive/40 bg-destructive/10 text-destructive",
       )}
     >
-      <Icon className="absolute top-1.5 right-1.5 size-3.5" />
-      <span className="font-heading text-2xl font-semibold tabular-nums">
+      {open && <Icon className="absolute top-1.5 right-1.5 size-3.5" />}
+      <span
+        className={cn("font-heading font-semibold tabular-nums", open ? "text-2xl" : "text-base")}
+      >
         {scene.orderIndex + 1}
       </span>
-      {scene.onScreenText && (
+      {open && scene.onScreenText && (
         <span className="absolute inset-x-1 bottom-1 truncate rounded bg-background/80 px-1 text-center text-[9px] leading-4 text-foreground">
           {scene.onScreenText}
         </span>
@@ -64,60 +76,104 @@ function SceneFrame({ scene, platform }: { scene: Scene; platform: Platform }) {
   );
 }
 
-/** Satu adegan di papan: bingkai, waktu, visual, narasi, teks layar. */
+/**
+ * Satu adegan di papan. Tertutup: nomor, waktu, status, dan visual dua baris.
+ * Terbuka: visual lengkap, narasi, teks di layar, dan catatan durasi.
+ */
 export function SceneCard({
   scene,
   start,
   platform,
+  open,
+  onToggle,
 }: {
   scene: Scene;
   /** Detik mulai, dari durasi adegan-adegan sebelumnya. */
   start: number;
   platform: Platform;
+  open: boolean;
+  onToggle: () => void;
 }) {
   const end = start + scene.durationSeconds;
-  const outOfRange = scene.durationSeconds < 5 || scene.durationSeconds > 10;
+  const outOfRange =
+    scene.durationSeconds < SCENE_SECONDS_MIN || scene.durationSeconds > SCENE_SECONDS_MAX;
+  const detailId = `${scene.id}-detail`;
 
   return (
     <article
       aria-labelledby={`${scene.id}-title`}
-      className="flex gap-3 rounded-xl border bg-card p-3 sm:gap-4 sm:p-4"
+      className={cn(
+        "flex gap-3 rounded-xl border bg-card p-3 transition-colors sm:gap-4",
+        open ? "sm:p-4" : "hover:bg-muted/40",
+      )}
     >
-      <SceneFrame scene={scene} platform={platform} />
+      <SceneFrame scene={scene} platform={platform} open={open} />
 
-      <div className="min-w-0 flex-1 space-y-3">
-        <header className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id={`${scene.id}-title`} className="text-sm font-medium">
-            Adegan {scene.orderIndex + 1}
-            <span className="ml-2 font-normal whitespace-nowrap text-muted-foreground tabular-nums">
-              {formatTimecode(start)}–{formatTimecode(end)} · {formatDuration(scene.durationSeconds)}
-            </span>
-          </h3>
+      <div className="min-w-0 flex-1 space-y-2">
+        <header className="flex items-start justify-between gap-2">
+          <h4 id={`${scene.id}-title`} className="min-w-0 text-sm font-medium">
+            <button
+              type="button"
+              onClick={onToggle}
+              aria-expanded={open}
+              aria-controls={detailId}
+              className="group/toggle -m-1 flex items-center gap-1.5 rounded-md p-1 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <ChevronDownIcon
+                aria-hidden
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none",
+                  !open && "-rotate-90",
+                )}
+              />
+              <span>
+                Adegan {scene.orderIndex + 1}
+                <span className="ml-2 font-normal whitespace-nowrap text-muted-foreground tabular-nums">
+                  {formatTimecode(start)}–{formatTimecode(end)} · {formatDuration(scene.durationSeconds)}
+                </span>
+              </span>
+            </button>
+          </h4>
           <SceneStatusBadge status={scene.status} />
         </header>
 
-        <dl className="space-y-2.5 text-sm">
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Visual</dt>
-            <dd className="text-pretty">{scene.visualDescription}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Narasi</dt>
-            <dd className="text-pretty italic">{scene.narration || "—"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-medium text-muted-foreground">Teks di layar</dt>
-            <dd className={cn(!scene.onScreenText && "text-muted-foreground")}>
-              {scene.onScreenText || "Tidak ada"}
-            </dd>
-          </div>
-        </dl>
-
-        {outOfRange && (
-          <p className="text-xs text-muted-foreground">
-            Di luar rentang 5–10 dtk yang disarankan per adegan.
+        {!open && (
+          <p className="line-clamp-2 text-sm text-muted-foreground text-pretty">
+            {scene.visualDescription}
           </p>
         )}
+
+        <div id={detailId} hidden={!open}>
+          {open && (
+            <div className="space-y-3 pt-1">
+              <dl className="space-y-2.5 text-sm">
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">Visual</dt>
+                  <dd className="text-pretty">{scene.visualDescription}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">Narasi</dt>
+                  <dd className={cn("text-pretty", scene.narration ? "italic" : "text-muted-foreground")}>
+                    {scene.narration || "Tanpa narasi"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-medium text-muted-foreground">Teks di layar</dt>
+                  <dd className={cn(!scene.onScreenText && "text-muted-foreground")}>
+                    {scene.onScreenText || "Tidak ada"}
+                  </dd>
+                </div>
+              </dl>
+
+              {outOfRange && (
+                <p className="text-xs text-muted-foreground">
+                  Di luar rentang {SCENE_SECONDS_MIN}–{SCENE_SECONDS_MAX} dtk yang disarankan per
+                  adegan.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </article>
   );
