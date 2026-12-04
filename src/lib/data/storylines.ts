@@ -66,6 +66,16 @@ export function latestBeatCounts(): Map<string, number> {
   return new Map(rows.map((r) => [r.projectId, r.beats]));
 }
 
+/** Id storyline versi terbaru tiap proyek (satu kueri). */
+export function latestStorylineIds(): Map<string, string> {
+  const rows = getDb().all<{ projectId: string; id: string }>(sql`
+    SELECT s.project_id AS projectId, s.id AS id
+    FROM storylines s
+    WHERE s.version = (SELECT MAX(version) FROM storylines WHERE project_id = s.project_id)
+  `);
+  return new Map(rows.map((r) => [r.projectId, r.id]));
+}
+
 function findBeat(beatId: string) {
   return getDb()
     .select({ beat: storyBeats, projectId: storylines.projectId })

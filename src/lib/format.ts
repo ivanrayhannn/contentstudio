@@ -4,6 +4,7 @@ import type {
   ModelProvider,
   Platform,
   ProjectStatus,
+  SceneStatus,
 } from "@/lib/types";
 
 export const platformLabel: Record<Platform, string> = {
@@ -29,6 +30,13 @@ export const jobStatusLabel: Record<JobStatus, string> = {
   running: "Diproses",
   done: "Selesai",
   failed: "Gagal",
+};
+
+export const sceneStatusLabel: Record<SceneStatus, string> = {
+  pending: "Belum dibuat",
+  queued: "Mengantre",
+  rendered: "Klip siap",
+  failed: "Klip gagal",
 };
 
 export const providerLabel: Record<ModelProvider, string> = {

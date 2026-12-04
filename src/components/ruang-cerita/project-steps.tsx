@@ -26,7 +26,7 @@ export function getProjectSteps(storyline: Storyline | null, job: AiJob | null):
   return [
     { label: "Ide", state: "done" },
     { label: "Storyline", state: storylineState },
-    { label: "Storyboard", state: storyline ? "current" : "upcoming", note: "Fase 2" },
+    { label: "Storyboard", state: storyline ? "current" : "upcoming" },
     { label: "Video", state: "upcoming", note: "Fase 3" },
   ];
 }

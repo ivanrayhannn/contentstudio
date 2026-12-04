@@ -1,12 +1,13 @@
+import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { ProjectActionsMenu } from "@/components/ruang-cerita/project-actions-menu";
 import { ProjectStyleSettings } from "@/components/ruang-cerita/project-style-settings";
 import { ProjectSteps } from "@/components/ruang-cerita/project-steps";
 import { StorylinePanel } from "@/components/ruang-cerita/storyline-panel";
-import { StubButton } from "@/components/ruang-cerita/stub-button";
 import { formatDateTime, platformLabel, projectStatusLabel } from "@/lib/format";
 import type { ProjectDetail as ProjectDetailData } from "@/lib/types";
 import { describeEngine } from "@/lib/worker/ai-engine";
@@ -71,10 +72,12 @@ export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
                 Lanjut pecah jadi adegan 5–10 detik di Storyboard.
               </p>
             </div>
-            <StubButton message="Storyboard tersedia di fase 2.">
-              Buat Storyboard
-              <ArrowRightIcon />
-            </StubButton>
+            <Button asChild>
+              <Link href={`/storyboard?proyek=${project.id}`}>
+                Ke Storyboard
+                <ArrowRightIcon />
+              </Link>
+            </Button>
           </div>
         </>
       )}

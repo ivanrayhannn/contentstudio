@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/", label: "Ruang Cerita", icon: BookOpenTextIcon, ready: true },
-  { href: "#", label: "Storyboard", icon: LayoutGridIcon, ready: false },
+  { href: "/storyboard", label: "Storyboard", icon: LayoutGridIcon, ready: true },
   { href: "#", label: "Video", icon: ClapperboardIcon, ready: false },
   { href: "#", label: "Library", icon: FilmIcon, ready: false },
   { href: "#", label: "Koneksi MCP", icon: PlugIcon, ready: false },

@@ -19,6 +19,9 @@ export type JobType = (typeof JOB_TYPES)[number];
 export const JOB_STATUSES = ["queued", "running", "done", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+export const SCENE_STATUSES = ["pending", "queued", "rendered", "failed"] as const;
+export type SceneStatus = (typeof SCENE_STATUSES)[number];
+
 export const MODEL_PROVIDERS = ["anthropic", "google", "openai"] as const;
 export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
@@ -58,6 +61,31 @@ export interface Storyline {
   version: number;
   createdAt: string;
   beats: StoryBeat[];
+}
+
+/** Tabel `scenes` — satu adegan storyboard (biasanya 5–10 detik). */
+export interface Scene {
+  id: string;
+  storyboardId: string;
+  orderIndex: number;
+  /** Apa yang terlihat di layar — bahan prompt gambar/video. */
+  visualDescription: string;
+  /** Kalimat yang diucapkan narator/tokoh. */
+  narration: string;
+  /** Teks yang tampil di layar (boleh kosong). */
+  onScreenText: string;
+  durationSeconds: number;
+  /** Status klip video adegan ini (diisi di fase video). */
+  status: SceneStatus;
+}
+
+/** Tabel `storyboards` — pecahan adegan dari satu versi storyline. */
+export interface Storyboard {
+  id: string;
+  storylineId: string;
+  version: number;
+  createdAt: string;
+  scenes: Scene[];
 }
 
 /** Tabel `ai_jobs` — catatan setiap proses AI/render. */

@@ -24,11 +24,14 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | --- | --- |
 | `src/app/page.tsx` | Halaman **Ruang Cerita** (daftar proyek + storyline). Proyek terpilih lewat `?proyek=<id>`. |
 | `src/components/ruang-cerita/` | Komponen halaman Ruang Cerita. |
+| `src/app/storyboard/page.tsx` | Halaman **Storyboard** (papan adegan per proyek), `?proyek=<id>`. |
+| `src/components/storyboard/` | Komponen papan adegan: daftar proyek, garis waktu, kartu adegan. |
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/` | Lapisan data SQLite (proyek, storyline & babak, job) — dipakai Server Action & API. |
 | `src/app/api/` | REST API proyek & job (lihat di bawah). |
 | `src/lib/worker/` | Worker job AI + penyusun storyline (Claude / template). |
 | `src/lib/mock-data.ts` | Data contoh untuk `db:seed` + pengaturan panel Data tiruan. |
+| `src/lib/mock-storyboards.ts` | Storyboard **tiruan** (sementara, sampai tabel `storyboards`/`scenes` ada), dibaca lewat `src/lib/data/storyboards.ts`. |
 | `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
 | `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |
 | `drizzle/` | Berkas migrasi SQL hasil `npm run db:generate` (ikut di-commit). |
@@ -102,7 +105,10 @@ Catatan:
 
 ## Panel "Data tiruan"
 
-Semua data (proyek, storyline & babak, job AI) tersimpan di SQLite. Panel
+Proyek, storyline & babak, dan job AI tersimpan di SQLite. Storyboard masih
+data tiruan: hanya storyline contoh "Resep Kopi Nenek" dan "Pasar Pagi Bu Tini"
+yang punya papan adegan; tombol **Buat Storyboard**/**Buat Ulang** belum
+tersambung. Panel
 **Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit
 dicapai; pengaturannya hidup di memori dan kembali mati saat server di-restart:
 
