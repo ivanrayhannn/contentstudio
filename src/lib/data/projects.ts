@@ -5,7 +5,8 @@ import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { projects } from "@/db/schema";
 import { latestJobFor, latestJobsByProject } from "@/lib/data/ai-jobs";
-import { mockSettings, mockStorylines } from "@/lib/mock-data";
+import { getLatestStoryline, latestBeatCounts } from "@/lib/data/storylines";
+import { mockSettings } from "@/lib/mock-data";
 import type { Project, ProjectDetail, ProjectSummary } from "@/lib/types";
 import { kickWorker } from "@/lib/worker";
 import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project";
@@ -13,21 +14,13 @@ import type { NewProjectInput, StoryStyleInput } from "@/lib/validation/project"
 /**
  * Lapisan data Ruang Cerita.
  *
- * Proyek dan job AI tersimpan di SQLite (`projects`, `ai_jobs`). Storyline
- * masih dari data tiruan (`@/lib/mock-data`) sampai tugas backend-nya;
- * terhubung ke proyek lewat `projectId`.
+ * Semua data tersimpan di SQLite: proyek (`projects`), storyline & babak
+ * (`storylines`, `story_beats` — lihat `@/lib/data/storylines`), dan job AI
+ * (`ai_jobs`). Yang tersisa di memori hanya pengaturan panel "Data tiruan".
  *
  * Fungsi baca memanggil `kickWorker()` supaya job yang tertunda (mis. setelah
  * server di-restart) langsung diproses lagi.
  */
-
-function latestStorylineFor(projectId: string) {
-  return (
-    mockStorylines
-      .filter((s) => s.projectId === projectId)
-      .sort((a, b) => b.version - a.version)[0] ?? null
-  );
-}
 
 function nowIso(): string {
   return new Date().toISOString();
@@ -45,9 +38,10 @@ export async function listProjects(): Promise<ProjectSummary[]> {
   // Semua waktu ditulis sebagai ISO UTC, jadi urutan teks = urutan waktu.
   const rows = getDb().select().from(projects).orderBy(desc(projects.updatedAt)).all();
   const jobs = latestJobsByProject();
+  const beatCounts = latestBeatCounts();
   return rows.map((project) => ({
     ...project,
-    beatCount: latestStorylineFor(project.id)?.beats.length ?? 0,
+    beatCount: beatCounts.get(project.id) ?? 0,
     latestJob: jobs.get(project.id) ?? null,
   }));
 }
@@ -60,15 +54,9 @@ export async function getProjectDetail(
   const project = findProject(projectId);
   if (!project) return null;
 
-  const storyline = latestStorylineFor(projectId);
   return {
     project,
-    storyline: storyline
-      ? {
-          ...storyline,
-          beats: [...storyline.beats].sort((a, b) => a.orderIndex - b.orderIndex),
-        }
-      : null,
+    storyline: getLatestStoryline(projectId),
     latestJob: latestJobFor(projectId),
   };
 }

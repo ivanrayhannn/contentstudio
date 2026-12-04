@@ -1,17 +1,14 @@
 import type { AiJob, Project, Storyline } from "@/lib/types";
 
 /**
- * Data tiruan untuk fase frontend.
+ * Data contoh & pengaturan simulasi.
  *
- * - `sampleProjects`: contoh proyek untuk `npm run db:seed` — proyek sendiri
- *   sudah tersimpan di SQLite.
- * - `sampleJobs`: contoh riwayat job AI untuk seed yang sama.
- * - Storyline masih hidup di memori sampai backend-nya tersedia; merujuk
- *   proyek contoh lewat `projectId`.
- *
- * Data memori disalin ke satu store di `globalThis`, karena Next.js bisa
- * memuat modul ini lebih dari sekali (bundle server action vs. bundle
- * halaman). Tanpa itu, perubahan lewat action tidak terlihat di halaman.
+ * - `sampleProjects`, `sampleStorylines`, `sampleJobs`: isi `npm run db:seed`.
+ *   Semua data aplikasi sendiri tersimpan di SQLite.
+ * - `mockSettings`: pengaturan panel "Data tiruan" (simulasi job gagal,
+ *   ruang kosong). Hidup di memori proses, disimpan di `globalThis` karena
+ *   Next.js bisa memuat modul ini lebih dari sekali (bundle action vs.
+ *   halaman) dan semua salinan harus memegang objek yang sama.
  */
 
 export const sampleProjects: Project[] = [
@@ -77,7 +74,8 @@ export const sampleProjects: Project[] = [
   },
 ];
 
-const seedStorylines: Storyline[] = [
+/** Contoh storyline (beserta babak) untuk `npm run db:seed`. */
+export const sampleStorylines: Storyline[] = [
   {
     id: "stl_barista_v2",
     projectId: "prj_barista",
@@ -234,7 +232,6 @@ export const DEFAULT_SIMULATION_SETTINGS: SimulationSettings = {
 };
 
 interface MockStore {
-  storylines: Storyline[];
   settings: SimulationSettings;
 }
 
@@ -243,7 +240,6 @@ const globalStore = globalThis as typeof globalThis & {
 };
 
 const store = (globalStore.__studioCeritaMock ??= {
-  storylines: structuredClone(seedStorylines),
   settings: { ...DEFAULT_SIMULATION_SETTINGS },
 });
 
@@ -257,5 +253,4 @@ for (const [key, value] of Object.entries(DEFAULT_SIMULATION_SETTINGS)) {
   }
 }
 
-export const mockStorylines = store.storylines;
 export const mockSettings = store.settings;

@@ -10,8 +10,12 @@ import {
   type NewBeatInput,
   updateBeatContent,
 } from "@/lib/data/storylines";
-import type { BeatLabel, StoryBeat } from "@/lib/types";
-import { validateBeatContent } from "@/lib/validation/storyline";
+import type { StoryBeat } from "@/lib/types";
+import {
+  validateBeatContent,
+  validateBeatDuration,
+  validateBeatLabel,
+} from "@/lib/validation/storyline";
 
 export type GenerateStorylineResult =
   | { ok: true; jobId: string }
@@ -58,8 +62,6 @@ export async function updateBeatContentAction(
   return { ok: true };
 }
 
-const BEAT_LABELS: BeatLabel[] = ["hook", "konflik", "penutup"];
-
 export type AddBeatResult = { ok: true; beat: StoryBeat } | { ok: false; error: string };
 
 /** Tambah poin (juga dipakai untuk "Urungkan" hapus, dengan isi & durasi lama). */
@@ -67,9 +69,11 @@ export async function addBeatAction(
   storylineId: string,
   input: NewBeatInput,
 ): Promise<AddBeatResult> {
-  if (!BEAT_LABELS.includes(input.label)) return { ok: false, error: "Jenis babak tidak dikenal." };
-  if (input.content && validateBeatContent(input.content))
-    return { ok: false, error: validateBeatContent(input.content)! };
+  const error =
+    validateBeatLabel(input.label) ??
+    (input.content ? validateBeatContent(input.content) : undefined) ??
+    (input.durationEstimate !== undefined ? validateBeatDuration(input.durationEstimate) : undefined);
+  if (error) return { ok: false, error };
 
   const beat = await addBeat(storylineId, input);
   if (!beat) return { ok: false, error: "Storyline tidak ditemukan." };

@@ -1,10 +1,10 @@
 /**
- * Isi database dengan proyek & riwayat job contoh (`npm run db:seed`).
+ * Isi database dengan proyek, storyline, dan riwayat job contoh (`npm run db:seed`).
  * Aman dijalankan berulang: baris yang id-nya sudah ada dilewati.
  */
-import { aiJobs, projects } from "@/db/schema";
+import { aiJobs, projects, storyBeats, storylines } from "@/db/schema";
 import { openDatabase } from "@/db/client";
-import { sampleJobs, sampleProjects } from "@/lib/mock-data";
+import { sampleJobs, sampleProjects, sampleStorylines } from "@/lib/mock-data";
 
 const { db, sqlite } = openDatabase();
 
@@ -19,6 +19,22 @@ const inserted = db
   .onConflictDoNothing({ target: projects.id })
   .returning({ id: projects.id })
   .all();
+
+// Storyline baru disisipkan bersama babaknya; yang sudah ada dilewati utuh.
+let insertedStorylines = 0;
+db.transaction((tx) => {
+  for (const { beats, ...storyline } of sampleStorylines) {
+    const row = tx
+      .insert(storylines)
+      .values({ ...storyline, createdAt: toUtc(storyline.createdAt) })
+      .onConflictDoNothing()
+      .returning({ id: storylines.id })
+      .get();
+    if (!row) continue;
+    tx.insert(storyBeats).values(beats).run();
+    insertedStorylines++;
+  }
+});
 
 const toUtcOrNull = (iso: string | null) => (iso ? toUtc(iso) : null);
 const insertedJobs = db
@@ -37,6 +53,9 @@ const insertedJobs = db
 
 console.log(
   `Proyek contoh: ${inserted.length} ditambahkan, ${sampleProjects.length - inserted.length} sudah ada.`,
+);
+console.log(
+  `Storyline contoh: ${insertedStorylines} ditambahkan, ${sampleStorylines.length - insertedStorylines} sudah ada.`,
 );
 console.log(
   `Job contoh: ${insertedJobs.length} ditambahkan, ${sampleJobs.length - insertedJobs.length} sudah ada.`,

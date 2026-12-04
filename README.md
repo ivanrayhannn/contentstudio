@@ -25,10 +25,10 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/app/page.tsx` | Halaman **Ruang Cerita** (daftar proyek + storyline). Proyek terpilih lewat `?proyek=<id>`. |
 | `src/components/ruang-cerita/` | Komponen halaman Ruang Cerita. |
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
-| `src/lib/data/projects.ts` | Lapisan data proyek (SQLite) — dipakai Server Action & API. |
+| `src/lib/data/` | Lapisan data SQLite (proyek, storyline & babak, job) — dipakai Server Action & API. |
 | `src/app/api/` | REST API proyek & job (lihat di bawah). |
 | `src/lib/worker/` | Worker job AI + penyusun storyline (Claude / template). |
-| `src/lib/mock-data.ts` | Proyek contoh untuk seed + storyline & job tiruan (di memori). |
+| `src/lib/mock-data.ts` | Data contoh untuk `db:seed` + pengaturan panel Data tiruan. |
 | `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
 | `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |
 | `drizzle/` | Berkas migrasi SQL hasil `npm run db:generate` (ikut di-commit). |
@@ -46,7 +46,7 @@ aplikasi baru mulai kosong. Mau langsung mencoba dengan contoh? Jalankan
 | `npm run db:generate` | Buat migrasi baru di `drizzle/` setelah mengubah `src/db/schema/`. |
 | `npm run db:migrate` | Terapkan migrasi ke database tanpa menjalankan aplikasi. |
 | `npm run db:studio` | Lihat & ubah isi database lewat Drizzle Studio. |
-| `npm run db:seed` | Tambah 5 proyek & 4 job contoh (aman diulang; yang sudah ada dilewati). |
+| `npm run db:seed` | Tambah 5 proyek, 2 storyline, & 4 job contoh (aman diulang; yang sudah ada dilewati). |
 
 ## API proyek
 
@@ -62,6 +62,11 @@ dengan form di UI. Error berbentuk `{ "error": "…", "fields": { … } }`.
 | `POST /api/projects/:id/storyline` | Antrekan job "Buat Storyline" (body boleh `{}`). Job aktif yang sudah ada dipakai ulang (`reused: true`). | `202 { job, reused, statusUrl }`, `404` |
 | `GET /api/jobs/:id` | Status proses job: `queued` → `running` (`progress` 0–100) → `done` / `failed` (`errorMessage`). | `200 { job }`, `404` |
 | `POST /api/jobs/:id/retry` | Coba lagi job storyline yang gagal (body boleh `{}`). Job baru diantrekan; job gagal tetap tersimpan. Bila sudah pernah dicoba lagi, job terbarunya dikembalikan. | `202 { job, reused: false }`, `200 { job, reused: true }`, `404`, `409`, `422` |
+| `GET /api/storylines/:id` | Storyline beserta babaknya (urut). | `200 { storyline }`, `404` |
+| `POST /api/storylines/:id/beats` | Tambah babak `{ label, index?, content?, durationEstimate? }`; `index` kosong = paling akhir. | `201 { beat }`, `404`, `422` |
+| `PUT /api/storylines/:id/beats/order` | Susun ulang: `{ beatIds }` berisi tepat semua id babak dalam urutan baru. | `200 { beats }`, `404`, `422` |
+| `PATCH /api/beats/:id` | Ubah sebagian dari `{ content, label, durationEstimate }`. | `200 { beat }`, `400`, `404`, `422` |
+| `DELETE /api/beats/:id` | Hapus babak; babak terakhir storyline tidak bisa dihapus. | `200 { beat }`, `404`, `409` |
 
 ## Job AI
 
@@ -95,13 +100,11 @@ Catatan:
 - Pemakaian token tiap job tercatat di `ai_jobs.tokens_used`.
 - "Simulasikan job gagal" selalu memakai template, jadi tidak memakai kuota.
 
-## Mode data tiruan (fase frontend)
+## Panel "Data tiruan"
 
-Proyek dan job AI sudah tersimpan di SQLite. Storyline masih hidup di memori
-server (`src/lib/mock-data.ts`) dan kembali ke data awal saat server
-di-restart — contoh storyline-nya terhubung ke proyek hasil `npm run db:seed`.
-
-Panel **Data tiruan** di sidebar membantu mencoba keadaan yang sulit dicapai:
+Semua data (proyek, storyline & babak, job AI) tersimpan di SQLite. Panel
+**Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit
+dicapai; pengaturannya hidup di memori dan kembali mati saat server di-restart:
 
 - **Simulasikan job gagal** — job yang diantrekan selanjutnya gagal di 40% dengan pesan error realistis.
 - **Tampilkan ruang kosong** — daftar proyek tampil kosong (data tidak dihapus).
