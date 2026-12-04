@@ -7,16 +7,13 @@ import { ProjectStyleSettings } from "@/components/ruang-cerita/project-style-se
 import { ProjectSteps } from "@/components/ruang-cerita/project-steps";
 import { StorylinePanel } from "@/components/ruang-cerita/storyline-panel";
 import { StubButton } from "@/components/ruang-cerita/stub-button";
-import {
-  formatDateTime,
-  platformLabel,
-  projectStatusLabel,
-  providerLabel,
-} from "@/lib/format";
+import { formatDateTime, platformLabel, projectStatusLabel } from "@/lib/format";
 import type { ProjectDetail as ProjectDetailData } from "@/lib/types";
+import { describeEngine } from "@/lib/worker/ai-engine";
 
 export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
   const { project, storyline, latestJob } = detail;
+  const engine = describeEngine(project.modelProvider);
 
   return (
     <article className="mx-auto w-full max-w-3xl space-y-8 p-4 md:p-8">
@@ -36,8 +33,11 @@ export function ProjectDetail({ detail }: { detail: ProjectDetailData }) {
         <div className="flex flex-wrap gap-1.5">
           <Badge variant="secondary">{platformLabel[project.platform]}</Badge>
           <Badge variant="outline">{projectStatusLabel[project.status]}</Badge>
-          <Badge variant="outline">Model: {providerLabel[project.modelProvider]}</Badge>
+          <Badge variant="outline">Model: {engine.label}</Badge>
         </div>
+        {engine.note && (
+          <p className="-mt-2 text-xs text-muted-foreground">{engine.note}</p>
+        )}
 
         <ProjectSteps storyline={storyline} job={latestJob} />
 

@@ -9,6 +9,8 @@ import {
 import { findProject, markStorylineGenerated } from "@/lib/data/projects";
 import { saveGeneratedStoryline } from "@/lib/data/storylines";
 import type { AiJob } from "@/lib/types";
+import { getStorylineEngine } from "@/lib/worker/ai-engine";
+import { generateStorylineWithClaude } from "@/lib/worker/claude-storyline";
 import {
   generateStorylineFromTemplate,
   GenerationError,
@@ -39,7 +41,6 @@ interface WorkerState {
   running: boolean;
   /** Opsi per job (mis. simulasi gagal) — hanya hidup di memori proses. */
   options: Map<string, JobRunOptions>;
-  generator: StorylineGenerator;
 }
 
 const globalWorker = globalThis as typeof globalThis & { __studioCeritaWorker?: WorkerState };
@@ -49,7 +50,6 @@ function state(): WorkerState {
     recovered: false,
     running: false,
     options: new Map(),
-    generator: generateStorylineFromTemplate,
   });
 }
 
@@ -68,6 +68,7 @@ export function kickWorker(): void {
     s.recovered = true;
     const count = failInterruptedJobs(INTERRUPTED_MESSAGE);
     if (count > 0) console.warn(`[worker] ${count} job terhenti ditandai gagal.`);
+    console.info(`[worker] penyusun storyline: ${getStorylineEngine()}`);
   }
   if (s.running) return;
   s.running = true;
@@ -94,7 +95,7 @@ async function runJob(s: WorkerState, job: AiJob): Promise<void> {
     const project = findProject(job.projectId);
     if (!project) throw new GenerationError("Proyek sudah tidak ada.");
 
-    const result = await s.generator(project, {
+    const result = await pickGenerator(options)(project, {
       ...options,
       onProgress: (progress) => {
         // Proyek bisa dihapus saat job berjalan (baris job ikut terhapus).
@@ -124,4 +125,15 @@ async function runJob(s: WorkerState, job: AiJob): Promise<void> {
       finishedAt: new Date().toISOString(),
     });
   }
+}
+
+/**
+ * Claude bila kredensial tersedia, selain itu template lokal. Simulasi gagal
+ * (panel "Data tiruan") selalu memakai template agar tidak memakai kuota API.
+ */
+function pickGenerator(options: JobRunOptions): StorylineGenerator {
+  if (options.failAtProgress !== undefined) return generateStorylineFromTemplate;
+  return getStorylineEngine() === "claude"
+    ? generateStorylineWithClaude
+    : generateStorylineFromTemplate;
 }

@@ -27,7 +27,7 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/lib/types.ts` | Tipe domain, mengikuti skema database di PRD. |
 | `src/lib/data/projects.ts` | Lapisan data proyek (SQLite) — dipakai Server Action & API. |
 | `src/app/api/` | REST API proyek & job (lihat di bawah). |
-| `src/lib/worker/` | Worker job AI + penyusun storyline. |
+| `src/lib/worker/` | Worker job AI + penyusun storyline (Claude / template). |
 | `src/lib/mock-data.ts` | Proyek contoh untuk seed + storyline & job tiruan (di memori). |
 | `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
 | `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |
@@ -70,9 +70,29 @@ nanti MCP membaca status yang sama dari database. Bila aplikasi ditutup saat
 job berjalan, job itu ditandai gagal begitu aplikasi menyala lagi dan bisa
 dicoba ulang.
 
-Storyline saat ini disusun dari **template lokal** (belum memanggil LLM),
-dengan progres bertahap ±6 detik, supaya alur statusnya sudah sama dengan
-versi LLM nanti.
+## Menyambungkan AI (Claude)
+
+Storyline disusun oleh **Claude** (`claude-opus-5-5`) dalam tiga babak —
+pembuka/hook, konflik (2–3 poin), penutup — lewat structured outputs, lalu
+diperiksa urutannya dan durasinya disesuaikan dengan durasi target.
+
+1. Salin `.env.example` menjadi `.env`.
+2. Isi `ANTHROPIC_API_KEY` (dari platform.claude.com → API keys), lalu
+   restart `npm run dev`.
+
+Tanpa kredensial, aplikasi tetap bisa dipakai: storyline disusun dari
+**template lokal** dan detail proyek menampilkan "Model: Template lokal".
+Pakai `STUDIO_CERITA_AI=claude` bila kredensialmu dari `ant auth login`,
+atau `STUDIO_CERITA_AI=template` untuk mematikan AI sementara.
+
+Catatan:
+- Proyek bermodel Gemini/OpenAI **sementara ikut memakai Claude** (tercatat
+  di detail proyek). Penyedia lain menyusul.
+- Bila Claude menolak sebuah ide karena alasan keamanan, API otomatis
+  mencoba model cadangan (`fallbacks: "default"`); bila tetap ditolak, job
+  gagal dengan pesan yang jelas.
+- Pemakaian token tiap job tercatat di `ai_jobs.tokens_used`.
+- "Simulasikan job gagal" selalu memakai template, jadi tidak memakai kuota.
 
 ## Mode data tiruan (fase frontend)
 
