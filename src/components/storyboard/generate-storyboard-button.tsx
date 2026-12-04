@@ -40,6 +40,9 @@ export function GenerateStoryboardButton({
             toast.error("Gagal memulai", { description: result.error });
             return;
           }
+          if (result.storageError) {
+            toast.warning("Belum tersimpan ke komputer", { description: result.storageError });
+          }
           router.refresh();
         })
       }

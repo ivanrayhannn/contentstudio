@@ -31,7 +31,7 @@ SQLite (better-sqlite3) + Drizzle ORM. Antrean `ai_jobs` dan MCP menyusul.
 | `src/app/api/` | REST API proyek & job (lihat di bawah). |
 | `src/lib/worker/` | Worker job AI + penyusun storyline (Claude / template). |
 | `src/lib/mock-data.ts` | Data contoh untuk `db:seed` + pengaturan panel Data tiruan. |
-| `src/lib/mock-storyboards.ts` | Storyboard **tiruan** (sementara, sampai tabel `storyboards`/`scenes` ada), dibaca lewat `src/lib/data/storyboards.ts`. |
+| `src/lib/mock-storyboards.ts` | Storyboard **tiruan** (sementara, sampai tabel `storyboards`/`scenes` ada), dibaca lewat `src/lib/data/storyboards.ts` dan disimpan ke `data/storyboards.json` (`src/lib/data/storyboard-file.ts`). |
 | `src/db/schema/` | Skema Drizzle: `projects` + `ai_jobs` (`projects.ts`), `storylines` + `story_beats` (`storylines.ts`). |
 | `src/db/index.ts` | Koneksi SQLite (`getDb()`), menerapkan migrasi otomatis saat dibuka. |
 | `drizzle/` | Berkas migrasi SQL hasil `npm run db:generate` (ikut di-commit). |
@@ -111,8 +111,17 @@ sudah punya papan adegan, dan tombol **Buat Storyboard**/**Buat Ulang**
 menjalankan job tiruan (± 7 detik, progres per tahap) yang memecah babak
 storyline jadi adegan 5–10 detik. Mode **Atur adegan** mengubah urutan dan
 durasi adegan (1–60 dtk), menyisipkan adegan, dan menghapusnya dengan
-konfirmasi (bisa diurungkan); semua tersimpan otomatis. Storyboard & job tiruan hidup di
-memori dan hilang saat server di-restart. Panel
+konfirmasi (bisa diurungkan); semua tersimpan otomatis.
+
+Selama storyboard masih tiruan, papan (storyboard, adegan, job) disimpan ke
+**penyimpanan lokal** `data/storyboards.json` di samping database (ikut
+`DATABASE_PATH`, diabaikan git), jadi tetap ada setelah server di-restart.
+Hapus berkas itu untuk kembali ke data contoh. Berkas yang rusak disisihkan
+otomatis (`storyboards.json.rusak-<waktu>`); bila disk gagal ditulis, papan
+menampilkan "Belum tersimpan ke komputer" dan mencoba lagi pada perubahan
+berikutnya.
+
+Panel
 **Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit
 dicapai; pengaturannya hidup di memori dan kembali mati saat server di-restart:
 

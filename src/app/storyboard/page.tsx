@@ -13,6 +13,7 @@ import { getProjectDetail, listProjects } from "@/lib/data/projects";
 import { getSimulationSettings } from "@/lib/data/simulation";
 import {
   getLatestStoryboardJob,
+  getStoryboardStorageStatus,
   getStoryboardForStoryline,
   latestStoryboardJobsByProject,
   storyboardSummariesByProject,
@@ -42,6 +43,7 @@ export default async function StoryboardPage({
     : null;
   const job = detail ? await getLatestStoryboardJob(detail.project.id) : null;
   const settings = await getSimulationSettings();
+  const storage = await getStoryboardStorageStatus();
 
   return (
     <div className="flex min-h-dvh flex-col md:h-dvh md:flex-row">
@@ -84,6 +86,7 @@ export default async function StoryboardPage({
             storyline={detail.storyline}
             storyboard={storyboard}
             job={job}
+            storage={storage}
           />
         )}
       </main>

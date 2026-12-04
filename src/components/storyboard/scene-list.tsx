@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   CheckIcon,
   CircleAlertIcon,
+  HardDriveIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
@@ -49,12 +50,15 @@ const DURATION_SAVE_MS = 400;
  */
 export function SceneList({
   storyboardId,
+  storageError: initialStorageError = null,
   scenes: serverScenes,
   platform,
   target,
   locked = false,
 }: {
   storyboardId: string;
+  /** Pesan bila penyimpanan lokal terakhir gagal (dari server). */
+  storageError?: string | null;
   /** Adegan urut menurut `orderIndex`. */
   scenes: Scene[];
   platform: Platform;
@@ -74,6 +78,8 @@ export function SceneList({
   // Adegan yang perlu difokus setelah dirender (baru ditambah / dikembalikan).
   const focusSceneId = useRef<string | null>(null);
   const [saving, setSaving] = useState(0);
+  const [storageError, setStorageError] = useState(initialStorageError);
+  const [pendingDurations, setPendingDurations] = useState(0);
 
   // Salinan lokal untuk perubahan optimistis; disinkronkan saat data server berubah.
   const [scenes, setScenes] = useState(serverScenes);
@@ -125,6 +131,18 @@ export function SceneList({
     });
   }
 
+  /** Catat hasil simpan lokal dari aksi; beri tahu sekali saat mulai gagal. */
+  function noteStorage(error: string | undefined) {
+    setStorageError((prev) => {
+      if (error && !prev) {
+        toast.warning("Belum tersimpan ke komputer", {
+          description: `${error} Perubahan tetap ada selama server berjalan dan disimpan lagi pada perubahan berikutnya.`,
+        });
+      }
+      return error ?? null;
+    });
+  }
+
   function move(scene: Scene, direction: -1 | 1) {
     const before = scenes;
     const next = [...scenes];
@@ -135,12 +153,14 @@ export function SceneList({
     setScenes(next.map((s, orderIndex) => ({ ...s, orderIndex })));
     setAnnouncement(`Adegan ${i + 1} dipindah ke posisi ${j + 1}.`);
     startMove(async () => {
-      const { ok } = await moveSceneAction(scene.id, direction);
-      if (!ok) {
+      const result = await moveSceneAction(scene.id, direction);
+      if (!result.ok) {
         setScenes(before);
         toast.error("Gagal mengubah urutan adegan");
         router.refresh();
+        return;
       }
+      noteStorage(result.storageError);
     });
   }
 
@@ -158,6 +178,7 @@ export function SceneList({
         toast.error("Gagal menambah adegan", { description: result.error });
         return;
       }
+      noteStorage(result.storageError);
       const added = result.scene;
       setScenes((prev) => {
         const next = [...prev];
@@ -181,6 +202,7 @@ export function SceneList({
     if (pending) {
       window.clearTimeout(pending.timer);
       durationTimers.current.delete(scene.id);
+      setPendingDurations(durationTimers.current.size);
     }
     setScenes(
       scenes.filter((s) => s.id !== scene.id).map((s, orderIndex) => ({ ...s, orderIndex })),
@@ -192,6 +214,7 @@ export function SceneList({
         toast.error("Gagal menghapus adegan", { description: result.error });
         return;
       }
+      noteStorage(result.storageError);
       const removed = { ...result.scene, durationSeconds: scene.durationSeconds };
       setAnnouncement(`Adegan ${scene.orderIndex + 1} dihapus.`);
       toast(`Adegan ${scene.orderIndex + 1} dihapus`, {
@@ -210,6 +233,8 @@ export function SceneList({
       if (!result.ok) {
         toast.error("Durasi tidak tersimpan", { description: result.error });
         router.refresh();
+      } else {
+        noteStorage(result.storageError);
       }
     } finally {
       setSaving((n) => n - 1);
@@ -225,9 +250,11 @@ export function SceneList({
     if (pending) window.clearTimeout(pending.timer);
     const save = () => {
       timers.delete(scene.id);
+      setPendingDurations(timers.size);
       return saveDuration(scene.id, seconds);
     };
     timers.set(scene.id, { timer: window.setTimeout(save, DURATION_SAVE_MS), save });
+    setPendingDurations(timers.size);
   }
 
   async function finishEditing() {
@@ -240,7 +267,15 @@ export function SceneList({
     router.refresh();
   }
 
-  const busy = movePending || structurePending || saving > 0;
+  const busy = movePending || structurePending || saving > 0 || pendingDurations > 0;
+
+  // Jangan biarkan tab ditutup saat perubahan belum terkirim ke server.
+  useEffect(() => {
+    if (!busy) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [busy]);
 
   return (
     <section aria-label="Adegan" className="space-y-4">
@@ -249,9 +284,12 @@ export function SceneList({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">
           Adegan <span className="text-muted-foreground tabular-nums">({scenes.length})</span>
-          {editing && (
+          {(editing || storageError) && (
             <span
-              className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"
+              className={cn(
+                "ml-2 inline-flex items-center gap-1 text-xs font-normal",
+                storageError && !busy ? "text-destructive" : "text-muted-foreground",
+              )}
               aria-live="polite"
             >
               {busy ? (
@@ -259,8 +297,16 @@ export function SceneList({
                   <Loader2Icon className="size-3 animate-spin" />
                   Menyimpan…
                 </>
+              ) : storageError ? (
+                <>
+                  <CircleAlertIcon className="size-3" />
+                  Belum tersimpan ke komputer
+                </>
               ) : (
-                "Tersimpan otomatis"
+                <>
+                  <HardDriveIcon className="size-3" />
+                  Tersimpan di komputer ini
+                </>
               )}
             </span>
           )}

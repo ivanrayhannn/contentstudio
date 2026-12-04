@@ -174,17 +174,30 @@ interface StoryboardMockStore {
   /** Semua storyboard: salinan `sampleStoryboards` + hasil job, bisa disunting. */
   storyboards: Storyboard[];
   failures: number;
+  /** Berkas penyimpanan lokal sudah dibaca (sekali per proses). */
+  loaded: boolean;
+  /** Waktu terakhir papan ditulis ke disk. */
+  savedAt: string | null;
+  /** Pesan gagal simpan terakhir; `null` setelah berhasil menulis lagi. */
+  saveError: string | null;
 }
 
 const globalStore = globalThis as typeof globalThis & {
   __studioCeritaStoryboards?: StoryboardMockStore;
 };
 
-/** Hidup di memori proses: hilang saat server di-restart (data tiruan). */
+/**
+ * Salinan kerja di memori proses. Lapisan data (`src/lib/data/storyboards.ts`)
+ * memuatnya dari penyimpanan lokal saat pertama dipakai dan menulis ulang
+ * setiap ada perubahan.
+ */
 export const storyboardMockStore = (globalStore.__studioCeritaStoryboards ??= {
   jobs: [],
   storyboards: structuredClone(sampleStoryboards),
   failures: 0,
+  loaded: false,
+  savedAt: null,
+  saveError: null,
 });
 
 const SHOTS = ["Wide shot", "Medium shot", "Close-up", "Detail shot"];

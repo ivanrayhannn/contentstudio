@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import {
   addScene,
   deleteScene,
+  getStoryboardStorageStatus,
   moveScene,
   type NewSceneInput,
   startStoryboardJob,
@@ -17,8 +18,16 @@ import {
   validateSceneText,
 } from "@/lib/validation/storyboard";
 
+/**
+ * Setiap aksi yang mengubah papan menyertakan `storageError` bila perubahan
+ * berlaku tapi belum tertulis ke penyimpanan lokal (mis. disk penuh).
+ */
+async function storageError(): Promise<string | undefined> {
+  return (await getStoryboardStorageStatus()).error ?? undefined;
+}
+
 export type GenerateStoryboardResult =
-  | { ok: true; jobId: string }
+  | { ok: true; jobId: string; storageError?: string }
   | { ok: false; error: string };
 
 const START_ERRORS = {
@@ -33,7 +42,7 @@ export async function generateStoryboardAction(
   const result = await startStoryboardJob(projectId);
   if (!result.ok) return { ok: false, error: START_ERRORS[result.reason] };
   revalidatePath("/storyboard");
-  return { ok: true, jobId: result.job.id };
+  return { ok: true, jobId: result.job.id, storageError: await storageError() };
 }
 
 /**
@@ -43,12 +52,15 @@ export async function generateStoryboardAction(
 export async function moveSceneAction(
   sceneId: string,
   direction: -1 | 1,
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; storageError?: string }> {
   if (direction !== -1 && direction !== 1) return { ok: false };
-  return { ok: await moveScene(sceneId, direction) };
+  const ok = await moveScene(sceneId, direction);
+  return ok ? { ok, storageError: await storageError() } : { ok };
 }
 
-export type UpdateSceneResult = { ok: true } | { ok: false; error: string };
+export type UpdateSceneResult =
+  | { ok: true; storageError?: string }
+  | { ok: false; error: string };
 
 export async function updateSceneDurationAction(
   sceneId: string,
@@ -58,10 +70,12 @@ export async function updateSceneDurationAction(
   if (error) return { ok: false, error };
   const scene = await updateSceneDuration(sceneId, seconds);
   if (!scene) return { ok: false, error: "Adegan tidak ditemukan." };
-  return { ok: true };
+  return { ok: true, storageError: await storageError() };
 }
 
-export type AddSceneResult = { ok: true; scene: Scene } | { ok: false; error: string };
+export type AddSceneResult =
+  | { ok: true; scene: Scene; storageError?: string }
+  | { ok: false; error: string };
 
 /** Tambah adegan (juga dipakai "Urungkan" hapus, dengan isi lama). */
 export async function addSceneAction(
@@ -81,14 +95,16 @@ export async function addSceneAction(
 
   const scene = await addScene(storyboardId, input);
   if (!scene) return { ok: false, error: "Storyboard tidak ditemukan." };
-  return { ok: true, scene };
+  return { ok: true, scene, storageError: await storageError() };
 }
 
-export type DeleteSceneResult = { ok: true; scene: Scene } | { ok: false; error: string };
+export type DeleteSceneResult =
+  | { ok: true; scene: Scene; storageError?: string }
+  | { ok: false; error: string };
 
 export async function deleteSceneAction(sceneId: string): Promise<DeleteSceneResult> {
   const result = await deleteScene(sceneId);
-  if (result.ok) return { ok: true, scene: result.scene };
+  if (result.ok) return { ok: true, scene: result.scene, storageError: await storageError() };
   return {
     ok: false,
     error:

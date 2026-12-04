@@ -11,6 +11,7 @@ import {
 } from "@/components/storyboard/storyboard-job";
 import { isJobActive } from "@/lib/jobs";
 import { formatDateTime, platformLabel } from "@/lib/format";
+import type { StoryboardStorageStatus } from "@/lib/data/storyboards";
 import type { AiJob, Project, Storyboard, Storyline } from "@/lib/types";
 
 /** Papan adegan satu proyek: ringkasan, garis waktu, lalu kartu tiap adegan. */
@@ -19,12 +20,15 @@ export function StoryboardBoard({
   storyline,
   storyboard,
   job,
+  storage,
 }: {
   project: Project;
   storyline: Storyline;
   storyboard: Storyboard;
   /** Job "Buat Storyboard" terakhir proyek (Buat Ulang). */
   job: AiJob | null;
+  /** Keadaan penyimpanan lokal papan. */
+  storage: StoryboardStorageStatus;
 }) {
   const busy = isJobActive(job);
   // Gagal hanya relevan bila lebih baru dari storyboard yang tampil.
@@ -39,6 +43,7 @@ export function StoryboardBoard({
           <div className="space-y-1">
             <p className="text-xs text-muted-foreground">
               Storyboard dibuat {formatDateTime(storyboard.createdAt)}
+              {storage.savedAt && ` · tersimpan di komputer ${formatDateTime(storage.savedAt)}`}
             </p>
             <h2 className="font-heading text-2xl font-semibold tracking-tight text-balance">
               {project.title}
@@ -81,6 +86,7 @@ export function StoryboardBoard({
       <SceneList
         key={storyboard.id}
         storyboardId={storyboard.id}
+        storageError={storage.error}
         scenes={storyboard.scenes}
         platform={project.platform}
         target={project.targetDuration}

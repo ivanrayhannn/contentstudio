@@ -1,6 +1,11 @@
 import "server-only";
 
 import { findProject } from "@/lib/data/projects";
+import {
+  isStorageError,
+  loadStoryboardFile,
+  saveStoryboardFile,
+} from "@/lib/data/storyboard-file";
 import { getLatestStoryline, getStoryline, latestStorylineIds } from "@/lib/data/storylines";
 import { mockSettings } from "@/lib/mock-data";
 import {
@@ -10,7 +15,7 @@ import {
   MOCK_STORYBOARD_QUEUE_MS,
   MOCK_STORYBOARD_RUN_MS,
   type MockStoryboardJob,
-  storyboardMockStore as store,
+  storyboardMockStore,
 } from "@/lib/mock-storyboards";
 import { isJobActive } from "@/lib/jobs";
 import { countSceneIssues } from "@/lib/storyboard";
@@ -18,8 +23,12 @@ import type { AiJob, Scene, SceneStatus, Storyboard } from "@/lib/types";
 import { DEFAULT_SCENE_SECONDS } from "@/lib/validation/storyboard";
 
 /**
+ * Bila penulisan ke disk gagal, perubahan tetap berlaku di memori dan
+ * `getStoryboardStorageStatus().error` berisi pesannya.
+ *
  * Storyboard, adegan, dan job "Buat Storyboard" — masih DATA TIRUAN
- * (`src/lib/mock-storyboards.ts`, di memori proses). Tanda tangan fungsi di
+ * (`src/lib/mock-storyboards.ts`), disalin ke penyimpanan lokal
+ * (`data/storyboards.json`) setiap berubah. Tanda tangan fungsi di
  * sini adalah kontrak untuk backend: nanti diisi dari tabel
  * `storyboards`/`scenes`/`ai_jobs` dan worker, tanpa mengubah halaman.
  */
@@ -36,8 +45,52 @@ export interface StoryboardSummary {
   failedCount: number;
 }
 
+/** Salinan kerja papan; dimuat dari penyimpanan lokal saat pertama dipakai. */
+function state() {
+  const store = storyboardMockStore;
+  if (!store.loaded) {
+    store.loaded = true;
+    const saved = loadStoryboardFile();
+    if (saved) Object.assign(store, saved);
+  }
+  return store;
+}
+
+/**
+ * Tulis seluruh papan ke penyimpanan lokal. Tidak melempar: bila gagal,
+ * perubahan tetap berlaku di memori, pesannya dicatat di `saveError`, dan
+ * semuanya ikut tersimpan pada penulisan berikutnya yang berhasil.
+ */
+function persist(): void {
+  const store = state();
+  const savedAt = new Date().toISOString();
+  const { storyboards, jobs, failures } = store;
+  try {
+    saveStoryboardFile({ storyboards, jobs, failures, savedAt });
+    store.savedAt = savedAt;
+    store.saveError = null;
+  } catch (error) {
+    store.saveError = isStorageError(error)
+      ? error.message
+      : "Perubahan papan belum tersimpan ke komputer.";
+  }
+}
+
+export interface StoryboardStorageStatus {
+  /** Waktu papan terakhir tersimpan ke komputer (`null` = belum pernah, masih data contoh). */
+  savedAt: string | null;
+  /** Pesan bila penyimpanan terakhir gagal. */
+  error: string | null;
+}
+
+/** Keadaan penyimpanan lokal papan (untuk indikator & hasil aksi). */
+export async function getStoryboardStorageStatus(): Promise<StoryboardStorageStatus> {
+  const { savedAt, saveError } = state();
+  return { savedAt, error: saveError };
+}
+
 function latestFor(storylineId: string): Storyboard | undefined {
-  return store.storyboards
+  return state().storyboards
     .filter((s) => s.storylineId === storylineId)
     .sort((a, b) => b.version - a.version)[0];
 }
@@ -83,11 +136,14 @@ function toAiJob(job: MockStoryboardJob): AiJob {
 
 /** Majukan status job tiruan menurut jam; simpan storyboard saat selesai. */
 function advanceJobs(now = Date.now()): void {
-  for (const job of store.jobs) {
+  // Simpan hanya saat status berubah; progres dihitung ulang dari jam.
+  let changed = false;
+  for (const job of state().jobs) {
     if (!isJobActive(job)) continue;
     const elapsed = now - Date.parse(job.createdAt) - MOCK_STORYBOARD_QUEUE_MS;
     if (elapsed < 0) continue;
 
+    changed ||= job.status !== "running";
     job.status = "running";
     job.startedAt ??= new Date(Date.parse(job.createdAt) + MOCK_STORYBOARD_QUEUE_MS).toISOString();
     const progress = Math.min(100, Math.floor((elapsed / MOCK_STORYBOARD_RUN_MS) * 100));
@@ -99,6 +155,7 @@ function advanceJobs(now = Date.now()): void {
         errorMessage: job.failMessage,
         finishedAt: new Date(now).toISOString(),
       });
+      changed = true;
       continue;
     }
     if (progress < 100) {
@@ -113,11 +170,12 @@ function advanceJobs(now = Date.now()): void {
         errorMessage: "Storyline sudah dihapus atau kosong, jadi tidak bisa dipecah.",
         finishedAt: new Date(now).toISOString(),
       });
+      changed = true;
       continue;
     }
     const finishedAt = new Date(now).toISOString();
     const version = (latestFor(storyline.id)?.version ?? 0) + 1;
-    store.storyboards.push(
+    state().storyboards.push(
       draftStoryboard(storyline, `sbd_${crypto.randomUUID().slice(0, 8)}`, version, finishedAt),
     );
     Object.assign(job, {
@@ -126,13 +184,16 @@ function advanceJobs(now = Date.now()): void {
       tokensUsed: 600 + storyline.beats.length * 180,
       finishedAt,
     });
+    changed = true;
   }
+
+  if (changed) persist();
 }
 
 /** Job "Buat Storyboard" terakhir proyek, atau `null`. */
 export async function getLatestStoryboardJob(projectId: string): Promise<AiJob | null> {
   advanceJobs();
-  const job = store.jobs.filter((j) => j.projectId === projectId).at(-1);
+  const job = state().jobs.filter((j) => j.projectId === projectId).at(-1);
   return job ? toAiJob(job) : null;
 }
 
@@ -140,7 +201,7 @@ export async function getLatestStoryboardJob(projectId: string): Promise<AiJob |
 export async function latestStoryboardJobsByProject(): Promise<Map<string, AiJob>> {
   advanceJobs();
   const map = new Map<string, AiJob>();
-  for (const job of store.jobs) map.set(job.projectId, toAiJob(job));
+  for (const job of state().jobs) map.set(job.projectId, toAiJob(job));
   return map;
 }
 
@@ -158,7 +219,7 @@ export async function startStoryboardJob(projectId: string): Promise<StartStoryb
   if (!storyline || storyline.beats.length === 0) return { ok: false, reason: "no_storyline" };
 
   advanceJobs();
-  const active = store.jobs.find((j) => j.projectId === projectId && isJobActive(j));
+  const active = state().jobs.find((j) => j.projectId === projectId && isJobActive(j));
   if (active) return { ok: true, job: toAiJob(active), reused: true };
 
   const job: MockStoryboardJob = {
@@ -174,17 +235,18 @@ export async function startStoryboardJob(projectId: string): Promise<StartStoryb
     createdAt: new Date().toISOString(),
     storylineId: storyline.id,
     failMessage: mockSettings.failJobs
-      ? MOCK_STORYBOARD_ERRORS[store.failures++ % MOCK_STORYBOARD_ERRORS.length]
+      ? MOCK_STORYBOARD_ERRORS[state().failures++ % MOCK_STORYBOARD_ERRORS.length]
       : null,
   };
-  store.jobs.push(job);
+  state().jobs.push(job);
+  persist();
   return { ok: true, job: toAiJob(job), reused: false };
 }
 
 /* ------------------------------ Sunting adegan ------------------------------ */
 
 function findScene(sceneId: string): { storyboard: Storyboard; scene: Scene } | null {
-  for (const storyboard of store.storyboards) {
+  for (const storyboard of state().storyboards) {
     const scene = storyboard.scenes.find((s) => s.id === sceneId);
     if (scene) return { storyboard, scene };
   }
@@ -209,6 +271,7 @@ export async function moveScene(sceneId: string, direction: -1 | 1): Promise<boo
   if (!neighbor) return false;
   [scene.orderIndex, neighbor.orderIndex] = [neighbor.orderIndex, scene.orderIndex];
   renumber(storyboard);
+  persist();
   return true;
 }
 
@@ -217,6 +280,7 @@ export async function updateSceneDuration(sceneId: string, seconds: number): Pro
   const found = findScene(sceneId);
   if (!found) return null;
   found.scene.durationSeconds = seconds;
+  persist();
   return { ...found.scene };
 }
 
@@ -233,7 +297,7 @@ export interface NewSceneInput {
 
 /** Sisipkan adegan di posisi `index` (adegan sesudahnya bergeser). `null` bila storyboard tidak ada. */
 export async function addScene(storyboardId: string, input: NewSceneInput): Promise<Scene | null> {
-  const storyboard = store.storyboards.find((s) => s.id === storyboardId);
+  const storyboard = state().storyboards.find((s) => s.id === storyboardId);
   if (!storyboard) return null;
   renumber(storyboard);
   const index = Math.min(Math.max(0, input.index), storyboard.scenes.length);
@@ -249,6 +313,7 @@ export async function addScene(storyboardId: string, input: NewSceneInput): Prom
   };
   storyboard.scenes.push(scene);
   renumber(storyboard);
+  persist();
   return { ...scene };
 }
 
@@ -264,5 +329,6 @@ export async function deleteScene(sceneId: string): Promise<DeleteSceneResult> {
   if (storyboard.scenes.length <= 1) return { ok: false, reason: "last_scene" };
   storyboard.scenes = storyboard.scenes.filter((s) => s.id !== sceneId);
   renumber(storyboard);
+  persist();
   return { ok: true, scene: { ...scene } };
 }
