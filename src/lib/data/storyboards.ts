@@ -10,11 +10,10 @@ import {
   MOCK_STORYBOARD_QUEUE_MS,
   MOCK_STORYBOARD_RUN_MS,
   type MockStoryboardJob,
-  sampleStoryboards,
   storyboardMockStore as store,
 } from "@/lib/mock-storyboards";
 import { isJobActive } from "@/lib/jobs";
-import type { AiJob, Storyboard } from "@/lib/types";
+import type { AiJob, Scene, Storyboard } from "@/lib/types";
 
 /**
  * Storyboard, adegan, dan job "Buat Storyboard" — masih DATA TIRUAN
@@ -31,12 +30,8 @@ export interface StoryboardSummary {
   totalSeconds: number;
 }
 
-function allStoryboards(): Storyboard[] {
-  return [...sampleStoryboards, ...store.generated];
-}
-
 function latestFor(storylineId: string): Storyboard | undefined {
-  return allStoryboards()
+  return store.storyboards
     .filter((s) => s.storylineId === storylineId)
     .sort((a, b) => b.version - a.version)[0];
 }
@@ -113,7 +108,7 @@ function advanceJobs(now = Date.now()): void {
     }
     const finishedAt = new Date(now).toISOString();
     const version = (latestFor(storyline.id)?.version ?? 0) + 1;
-    store.generated.push(
+    store.storyboards.push(
       draftStoryboard(storyline, `sbd_${crypto.randomUUID().slice(0, 8)}`, version, finishedAt),
     );
     Object.assign(job, {
@@ -175,4 +170,43 @@ export async function startStoryboardJob(projectId: string): Promise<StartStoryb
   };
   store.jobs.push(job);
   return { ok: true, job: toAiJob(job), reused: false };
+}
+
+/* ------------------------------ Sunting adegan ------------------------------ */
+
+function findScene(sceneId: string): { storyboard: Storyboard; scene: Scene } | null {
+  for (const storyboard of store.storyboards) {
+    const scene = storyboard.scenes.find((s) => s.id === sceneId);
+    if (scene) return { storyboard, scene };
+  }
+  return null;
+}
+
+function renumber(storyboard: Storyboard): void {
+  storyboard.scenes.sort((a, b) => a.orderIndex - b.orderIndex);
+  storyboard.scenes.forEach((s, i) => (s.orderIndex = i));
+}
+
+/**
+ * Tukar adegan dengan tetangganya (`-1` = naik, `1` = turun). `false` bila
+ * adegan tidak ada atau sudah di ujung. `order_index` tetap rapat 0..n-1.
+ */
+export async function moveScene(sceneId: string, direction: -1 | 1): Promise<boolean> {
+  const found = findScene(sceneId);
+  if (!found) return false;
+  const { storyboard, scene } = found;
+  renumber(storyboard);
+  const neighbor = storyboard.scenes[scene.orderIndex + direction];
+  if (!neighbor) return false;
+  [scene.orderIndex, neighbor.orderIndex] = [neighbor.orderIndex, scene.orderIndex];
+  renumber(storyboard);
+  return true;
+}
+
+/** Ubah durasi satu adegan (detik, sudah divalidasi pemanggil). */
+export async function updateSceneDuration(sceneId: string, seconds: number): Promise<Scene | null> {
+  const found = findScene(sceneId);
+  if (!found) return null;
+  found.scene.durationSeconds = seconds;
+  return { ...found.scene };
 }

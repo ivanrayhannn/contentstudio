@@ -1,18 +1,31 @@
 "use client";
 
+import { useState } from "react";
 import {
+  ArrowDownIcon,
+  ArrowUpIcon,
   ChevronDownIcon,
   CircleAlertIcon,
   CircleCheckIcon,
   ClockIcon,
   ImageIcon,
+  MinusIcon,
+  PlusIcon,
   type LucideIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatDuration, formatTimecode, sceneStatusLabel } from "@/lib/format";
 import type { Platform, Scene, SceneStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import {
+  SCENE_DURATION_MAX,
+  SCENE_DURATION_MIN,
+  SCENE_SECONDS_SUGGESTED_MAX,
+  SCENE_SECONDS_SUGGESTED_MIN,
+} from "@/lib/validation/storyboard";
 
 const statusIcon: Record<SceneStatus, LucideIcon> = {
   pending: ImageIcon,
@@ -30,10 +43,6 @@ const frameShape: Record<Platform, { open: string; closed: string }> = {
   tiktok: { open: "aspect-[9/16] w-16 sm:w-24", closed: "aspect-[9/16] w-10 sm:w-12" },
   reels: { open: "aspect-[9/16] w-16 sm:w-24", closed: "aspect-[9/16] w-10 sm:w-12" },
 };
-
-/** Saran durasi satu adegan (detik), sesuai PRD. */
-export const SCENE_SECONDS_MIN = 5;
-export const SCENE_SECONDS_MAX = 10;
 
 export function SceneStatusBadge({ status }: { status: SceneStatus }) {
   const Icon = statusIcon[status];
@@ -76,6 +85,83 @@ function SceneFrame({ scene, platform, open }: { scene: Scene; platform: Platfor
   );
 }
 
+/** Pengatur durasi adegan: −/+ per detik atau ketik angkanya. */
+function DurationStepper({
+  sceneNumber,
+  value,
+  disabled,
+  onChange,
+}: {
+  sceneNumber: number;
+  value: number;
+  disabled?: boolean;
+  onChange: (seconds: number) => void;
+}) {
+  // Teks yang sedang diketik; `null` = tampilkan nilai tersimpan.
+  const [draft, setDraft] = useState<string | null>(null);
+
+  function commit() {
+    if (draft === null) return;
+    const n = Number(draft);
+    setDraft(null);
+    if (!Number.isInteger(n)) return;
+    const clamped = Math.min(SCENE_DURATION_MAX, Math.max(SCENE_DURATION_MIN, n));
+    if (clamped !== value) onChange(clamped);
+  }
+
+  return (
+    <div
+      role="group"
+      aria-label={`Durasi adegan ${sceneNumber}`}
+      className="flex items-center gap-1"
+    >
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label={`Kurangi durasi adegan ${sceneNumber}`}
+        disabled={disabled || value <= SCENE_DURATION_MIN}
+        onClick={() => onChange(value - 1)}
+      >
+        <MinusIcon />
+      </Button>
+      <Input
+        type="number"
+        inputMode="numeric"
+        min={SCENE_DURATION_MIN}
+        max={SCENE_DURATION_MAX}
+        aria-label={`Durasi adegan ${sceneNumber} (detik)`}
+        disabled={disabled}
+        value={draft ?? String(value)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+          if (e.key === "Escape") setDraft(null);
+        }}
+        className="h-6 w-12 px-1 text-center text-xs tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      />
+      <Button
+        variant="outline"
+        size="icon-xs"
+        aria-label={`Tambah durasi adegan ${sceneNumber}`}
+        disabled={disabled || value >= SCENE_DURATION_MAX}
+        onClick={() => onChange(value + 1)}
+      >
+        <PlusIcon />
+      </Button>
+      <span className="text-xs text-muted-foreground">dtk</span>
+    </div>
+  );
+}
+
+/** Kontrol mode atur: urutan + durasi. */
+export interface SceneEditControls {
+  total: number;
+  disabled: boolean;
+  onMove: (direction: -1 | 1) => void;
+  onDurationChange: (seconds: number) => void;
+}
+
 /**
  * Satu adegan di papan. Tertutup: nomor, waktu, status, dan visual dua baris.
  * Terbuka: visual lengkap, narasi, teks di layar, dan catatan durasi.
@@ -86,6 +172,7 @@ export function SceneCard({
   platform,
   open,
   onToggle,
+  edit,
 }: {
   scene: Scene;
   /** Detik mulai, dari durasi adegan-adegan sebelumnya. */
@@ -93,10 +180,14 @@ export function SceneCard({
   platform: Platform;
   open: boolean;
   onToggle: () => void;
+  /** Diisi saat mode "Atur adegan": tampilkan tombol urutan & pengatur durasi. */
+  edit?: SceneEditControls;
 }) {
   const end = start + scene.durationSeconds;
+  const number = scene.orderIndex + 1;
   const outOfRange =
-    scene.durationSeconds < SCENE_SECONDS_MIN || scene.durationSeconds > SCENE_SECONDS_MAX;
+    scene.durationSeconds < SCENE_SECONDS_SUGGESTED_MIN ||
+    scene.durationSeconds > SCENE_SECONDS_SUGGESTED_MAX;
   const detailId = `${scene.id}-detail`;
 
   return (
@@ -127,15 +218,32 @@ export function SceneCard({
                 )}
               />
               <span>
-                Adegan {scene.orderIndex + 1}
+                Adegan {number}
                 <span className="ml-2 font-normal whitespace-nowrap text-muted-foreground tabular-nums">
-                  {formatTimecode(start)}–{formatTimecode(end)} · {formatDuration(scene.durationSeconds)}
+                  {formatTimecode(start)}–{formatTimecode(end)}
+                  {!edit && ` · ${formatDuration(scene.durationSeconds)}`}
                 </span>
               </span>
             </button>
           </h4>
           <SceneStatusBadge status={scene.status} />
         </header>
+
+        {edit && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <DurationStepper
+              sceneNumber={number}
+              value={scene.durationSeconds}
+              disabled={edit.disabled}
+              onChange={edit.onDurationChange}
+            />
+            {outOfRange && (
+              <span className="text-xs text-muted-foreground">
+                Saran {SCENE_SECONDS_SUGGESTED_MIN}–{SCENE_SECONDS_SUGGESTED_MAX} dtk
+              </span>
+            )}
+          </div>
+        )}
 
         {!open && (
           <p className="line-clamp-2 text-sm text-muted-foreground text-pretty">
@@ -165,16 +273,39 @@ export function SceneCard({
                 </div>
               </dl>
 
-              {outOfRange && (
+              {outOfRange && !edit && (
                 <p className="text-xs text-muted-foreground">
-                  Di luar rentang {SCENE_SECONDS_MIN}–{SCENE_SECONDS_MAX} dtk yang disarankan per
-                  adegan.
+                  Di luar rentang {SCENE_SECONDS_SUGGESTED_MIN}–{SCENE_SECONDS_SUGGESTED_MAX} dtk
+                  yang disarankan per adegan.
                 </p>
               )}
             </div>
           )}
         </div>
       </div>
+
+      {edit && (
+        <div className="-my-1 flex shrink-0 flex-col gap-1 self-start">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Naikkan adegan ${number}`}
+            disabled={edit.disabled || scene.orderIndex === 0}
+            onClick={() => edit.onMove(-1)}
+          >
+            <ArrowUpIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Turunkan adegan ${number}`}
+            disabled={edit.disabled || scene.orderIndex === edit.total - 1}
+            onClick={() => edit.onMove(1)}
+          >
+            <ArrowDownIcon />
+          </Button>
+        </div>
+      )}
     </article>
   );
 }

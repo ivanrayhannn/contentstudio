@@ -1,26 +1,75 @@
 "use client";
 
-import { useState } from "react";
-import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  CheckIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  Loader2Icon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
+import { toast } from "sonner";
 
+import { moveSceneAction, updateSceneDurationAction } from "@/app/actions/storyboard";
 import { Button } from "@/components/ui/button";
 import { SceneCard } from "@/components/storyboard/scene-card";
+import { SceneTimeline } from "@/components/storyboard/scene-timeline";
 import type { Platform, Scene } from "@/lib/types";
 
+/** Jeda sebelum durasi disimpan, agar klik −/+ beruntun jadi satu simpan. */
+const DURATION_SAVE_MS = 400;
+
 /**
- * Daftar kartu adegan dengan detail buka-tutup. Semua tertutup di awal agar
- * seluruh alur terlihat sekilas; buka satu per satu atau sekaligus.
+ * Garis waktu + daftar kartu adegan. Kartu bisa dibuka-tutup; mode
+ * "Atur adegan" menampilkan tombol urutan dan pengatur durasi. Perubahan
+ * langsung tampil (optimistis) dan tersimpan otomatis.
  */
 export function SceneList({
-  scenes,
+  scenes: serverScenes,
   platform,
+  target,
+  locked = false,
 }: {
-  /** Adegan urut, masing-masing dengan detik mulainya. */
-  scenes: { scene: Scene; start: number }[];
+  /** Adegan urut menurut `orderIndex`. */
+  scenes: Scene[];
   platform: Platform;
+  /** Durasi target proyek (detik). */
+  target: number;
+  /** Storyboard sedang dibuat ulang — penyuntingan dikunci. */
+  locked?: boolean;
 }) {
+  const router = useRouter();
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
-  const allOpen = scenes.length > 0 && scenes.every(({ scene }) => openIds.has(scene.id));
+  const [editing, setEditing] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const [movePending, startMove] = useTransition();
+  const [saving, setSaving] = useState(0);
+
+  // Salinan lokal untuk perubahan optimistis; disinkronkan saat data server berubah.
+  const [scenes, setScenes] = useState(serverScenes);
+  const [lastServer, setLastServer] = useState(serverScenes);
+  if (serverScenes !== lastServer) {
+    setLastServer(serverScenes);
+    setScenes(serverScenes);
+  }
+
+  // Durasi yang menunggu disimpan, per adegan.
+  const durationTimers = useRef(new Map<string, { timer: number; save: () => Promise<void> }>());
+  useEffect(() => {
+    const timers = durationTimers.current;
+    return () => timers.forEach(({ timer }) => window.clearTimeout(timer));
+  }, []);
+
+  const allOpen = scenes.length > 0 && scenes.every((s) => openIds.has(s.id));
+  const editable = editing && !locked;
+
+  let cursor = 0;
+  const timed = scenes.map((scene) => {
+    const start = cursor;
+    cursor += scene.durationSeconds;
+    return { scene, start };
+  });
 
   function toggle(id: string) {
     setOpenIds((prev) => {
@@ -31,26 +80,130 @@ export function SceneList({
     });
   }
 
+  function move(scene: Scene, direction: -1 | 1) {
+    const before = scenes;
+    const next = [...scenes];
+    const i = next.findIndex((s) => s.id === scene.id);
+    const j = i + direction;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]];
+    setScenes(next.map((s, orderIndex) => ({ ...s, orderIndex })));
+    setAnnouncement(`Adegan ${i + 1} dipindah ke posisi ${j + 1}.`);
+    startMove(async () => {
+      const { ok } = await moveSceneAction(scene.id, direction);
+      if (!ok) {
+        setScenes(before);
+        toast.error("Gagal mengubah urutan adegan");
+        router.refresh();
+      }
+    });
+  }
+
+  async function saveDuration(sceneId: string, seconds: number) {
+    setSaving((n) => n + 1);
+    try {
+      const result = await updateSceneDurationAction(sceneId, seconds);
+      if (!result.ok) {
+        toast.error("Durasi tidak tersimpan", { description: result.error });
+        router.refresh();
+      }
+    } finally {
+      setSaving((n) => n - 1);
+    }
+  }
+
+  function changeDuration(scene: Scene, seconds: number) {
+    setScenes((prev) =>
+      prev.map((s) => (s.id === scene.id ? { ...s, durationSeconds: seconds } : s)),
+    );
+    const timers = durationTimers.current;
+    const pending = timers.get(scene.id);
+    if (pending) window.clearTimeout(pending.timer);
+    const save = () => {
+      timers.delete(scene.id);
+      return saveDuration(scene.id, seconds);
+    };
+    timers.set(scene.id, { timer: window.setTimeout(save, DURATION_SAVE_MS), save });
+  }
+
+  async function finishEditing() {
+    // Simpan durasi yang masih menunggu sebelum menyegarkan halaman.
+    const pending = [...durationTimers.current.values()];
+    pending.forEach(({ timer }) => window.clearTimeout(timer));
+    await Promise.all(pending.map(({ save }) => save()));
+    setEditing(false);
+    setAnnouncement("");
+    router.refresh();
+  }
+
+  const busy = movePending || saving > 0;
+
   return (
-    <section aria-label="Adegan" className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
+    <section aria-label="Adegan" className="space-y-4">
+      <SceneTimeline scenes={scenes} target={target} />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-medium">
           Adegan <span className="text-muted-foreground tabular-nums">({scenes.length})</span>
+          {editing && (
+            <span
+              className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"
+              aria-live="polite"
+            >
+              {busy ? (
+                <>
+                  <Loader2Icon className="size-3 animate-spin" />
+                  Menyimpan…
+                </>
+              ) : (
+                "Tersimpan otomatis"
+              )}
+            </span>
+          )}
         </h3>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() =>
-            setOpenIds(allOpen ? new Set() : new Set(scenes.map(({ scene }) => scene.id)))
-          }
-        >
-          {allOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
-          {allOpen ? "Tutup semua" : "Buka semua"}
-        </Button>
+        <div className="flex gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setOpenIds(allOpen ? new Set() : new Set(scenes.map((s) => s.id)))}
+          >
+            {allOpen ? <ChevronsDownUpIcon /> : <ChevronsUpDownIcon />}
+            {allOpen ? "Tutup semua" : "Buka semua"}
+          </Button>
+          {editing ? (
+            <Button size="sm" onClick={finishEditing}>
+              <CheckIcon />
+              Selesai
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={locked}
+              title={locked ? "Tunggu storyboard baru selesai dibuat" : undefined}
+              onClick={() => setEditing(true)}
+            >
+              <SlidersHorizontalIcon />
+              Atur adegan
+            </Button>
+          )}
+        </div>
       </div>
 
+      {editing && (
+        <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+          {locked
+            ? "Storyboard sedang dibuat ulang — urutan & durasi dikunci sampai selesai."
+            : "Mode atur — pindahkan adegan dengan panah dan ubah durasinya. Perubahan tersimpan otomatis."}
+        </p>
+      )}
+
+      <p className="sr-only" aria-live="polite">
+        {announcement}
+      </p>
+
       <ol className="space-y-2" aria-label="Daftar adegan">
-        {scenes.map(({ scene, start }) => (
+        {timed.map(({ scene, start }) => (
           <li key={scene.id}>
             <SceneCard
               scene={scene}
@@ -58,6 +211,16 @@ export function SceneList({
               platform={platform}
               open={openIds.has(scene.id)}
               onToggle={() => toggle(scene.id)}
+              edit={
+                editing
+                  ? {
+                      total: scenes.length,
+                      disabled: !editable || movePending,
+                      onMove: (direction) => move(scene, direction),
+                      onDurationChange: (seconds) => changeDuration(scene, seconds),
+                    }
+                  : undefined
+              }
             />
           </li>
         ))}

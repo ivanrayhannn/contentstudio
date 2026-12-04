@@ -171,8 +171,8 @@ export interface MockStoryboardJob extends AiJob {
 
 interface StoryboardMockStore {
   jobs: MockStoryboardJob[];
-  /** Storyboard hasil job tiruan (di atas `sampleStoryboards`). */
-  generated: Storyboard[];
+  /** Semua storyboard: salinan `sampleStoryboards` + hasil job, bisa disunting. */
+  storyboards: Storyboard[];
   failures: number;
 }
 
@@ -183,7 +183,7 @@ const globalStore = globalThis as typeof globalThis & {
 /** Hidup di memori proses: hilang saat server di-restart (data tiruan). */
 export const storyboardMockStore = (globalStore.__studioCeritaStoryboards ??= {
   jobs: [],
-  generated: [],
+  storyboards: structuredClone(sampleStoryboards),
   failures: 0,
 });
 
