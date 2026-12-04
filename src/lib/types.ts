@@ -109,6 +109,10 @@ export interface Clip {
   /** 0–100, dari job klip. */
   progress: number;
   errorMessage: string | null;
+  /** Waktu job klip mulai/selesai diproses (dari `ai_jobs`). */
+  startedAt: string | null;
+  finishedAt: string | null;
+  /** Waktu klip diantrekan — urutan antrean. */
   createdAt: string;
 }
 

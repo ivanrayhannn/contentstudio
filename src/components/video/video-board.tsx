@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ClapperboardIcon, LayoutGridIcon, PlayIcon } from "lucide-react";
+import { ClapperboardIcon, LayoutGridIcon, Loader2Icon, PlayIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,31 @@ function ClipProgress({ buckets }: { buckets: Bucket[] }) {
   );
 }
 
+/** Satu kalimat tentang antrean proyek ini: adegan yang sedang dibuat & perkiraan selesai. */
+function QueueSummary({
+  rows,
+  schedule,
+}: {
+  rows: { scene: { id: string; orderIndex: number }; clip: Clip | undefined }[];
+  schedule: VideoBoardData["schedule"];
+}) {
+  const running = rows.filter((r) => r.clip?.status === "running");
+  const queued = rows.filter((r) => r.clip?.status === "queued");
+  if (running.length === 0 && queued.length === 0) return null;
+  const finish = Math.max(...[...running, ...queued].map((r) => schedule[r.scene.id]?.remainingSeconds ?? 0));
+
+  return (
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground" role="status">
+      <Loader2Icon aria-hidden className="size-3 animate-spin" />
+      {running.length > 0
+        ? `Sedang membuat klip adegan ${running.map((r) => r.scene.orderIndex + 1).join(", ")}`
+        : "Menunggu giliran worker"}
+      {queued.length > 0 && ` · ${queued.length} mengantre`}
+      {finish > 0 && ` · semua selesai ± ${formatDuration(finish)} lagi`}
+    </p>
+  );
+}
+
 /** Kartu video utuh: pratinjau bila sudah digabung, atau penjelasan kapan terbentuk. */
 function FinalVideo({
   project,
@@ -139,7 +164,7 @@ function FinalVideo({
 
 /** Halaman Generate Video satu proyek: progres klip, video utuh, daftar klip per adegan. */
 export function VideoBoard({ project, board }: { project: Project; board: VideoBoardData }) {
-  const { storyboard, clips } = board;
+  const { storyboard, clips, schedule } = board;
   const buckets: Bucket[] = storyboard.scenes.map((s) => clips[s.id]?.status ?? "none");
   const ready = buckets.filter((b) => b === "ready").length;
   const total = storyboard.scenes.reduce((sum, s) => sum + s.durationSeconds, 0);
@@ -185,6 +210,7 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
         </div>
 
         <ClipProgress buckets={buckets} />
+        <QueueSummary rows={rows} schedule={schedule} />
       </header>
 
       <FinalVideo project={project} board={board} ready={ready} total={buckets.length} />
@@ -197,7 +223,13 @@ export function VideoBoard({ project, board }: { project: Project; board: VideoB
         <ol className="space-y-2">
           {rows.map(({ scene, start, clip }) => (
             <li key={scene.id}>
-              <ClipRow scene={scene} clip={clip} start={start} platform={project.platform} />
+              <ClipRow
+                scene={scene}
+                clip={clip}
+                start={start}
+                platform={project.platform}
+                schedule={schedule[scene.id]}
+              />
             </li>
           ))}
         </ol>

@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { clipStatusLabel, formatDuration, formatTimecode } from "@/lib/format";
+import type { ClipSchedule } from "@/lib/data/videos";
+import { clipStatusLabel, formatDateTime, formatDuration, formatTimecode } from "@/lib/format";
 import type { Clip, ClipStatus, Platform, Scene } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -40,15 +41,134 @@ export function ClipStatusBadge({ clip }: { clip: Clip | undefined }) {
   );
 }
 
+const STAGES = [
+  { key: "queued", label: "Antre" },
+  { key: "running", label: "Membuat klip" },
+  { key: "ready", label: "Siap" },
+] as const;
+
+/**
+ * Panel progres satu klip: tahap (Antre → Membuat klip → Siap), angka
+ * progres, dan perkiraan waktu dari antrean.
+ */
+function ClipProgressPanel({
+  clip,
+  schedule,
+  sceneNumber,
+}: {
+  clip: Clip;
+  schedule: ClipSchedule | undefined;
+  sceneNumber: number;
+}) {
+  const reached = clip.status === "failed" ? 1 : STAGES.findIndex((s) => s.key === clip.status);
+
+  let detail: string;
+  switch (clip.status) {
+    case "queued":
+      detail = [
+        schedule?.queuePosition ? `Antrean ke-${schedule.queuePosition}` : "Mengantre",
+        schedule?.startsInSeconds != null &&
+          (schedule.startsInSeconds === 0
+            ? "segera mulai"
+            : `mulai ± ${formatDuration(schedule.startsInSeconds)} lagi`),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      break;
+    case "running":
+      detail = `${clip.progress}%${
+        schedule?.remainingSeconds != null
+          ? ` · sisa ± ${formatDuration(Math.max(1, schedule.remainingSeconds))}`
+          : ""
+      }`;
+      break;
+    case "ready":
+      detail = `Klip ${formatDuration(clip.durationSeconds)}${
+        clip.finishedAt ? ` · selesai ${formatDateTime(clip.finishedAt)}` : ""
+      }`;
+      break;
+    case "failed":
+      detail = `Berhenti di ${clip.progress}%${
+        clip.finishedAt ? ` · ${formatDateTime(clip.finishedAt)}` : ""
+      }`;
+      break;
+  }
+
+  // Klip siap: cukup satu baris keterangan, tahapnya tidak perlu diulang di setiap baris.
+  if (clip.status === "ready") {
+    return <p className="text-xs text-muted-foreground tabular-nums">{detail}</p>;
+  }
+
+  return (
+    <div className="space-y-1.5" aria-live={clip.status === "running" ? "off" : "polite"}>
+      <ol
+        aria-label={`Tahap klip adegan ${sceneNumber}`}
+        className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs"
+      >
+        {STAGES.map((stage, i) => {
+          const failedHere = clip.status === "failed" && i === reached;
+          const done = i < reached || clip.status === "ready";
+          const current = i === reached && clip.status !== "ready";
+          return (
+            <li
+              key={stage.key}
+              aria-current={current ? "step" : undefined}
+              className={cn(
+                "flex items-center gap-1.5",
+                !done && !current && "text-muted-foreground/70",
+                current && "font-medium",
+                failedHere && "text-destructive",
+              )}
+            >
+              {i > 0 && <span aria-hidden className="h-px w-3 bg-border" />}
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 rounded-full border",
+                  done && "border-primary bg-primary",
+                  current && !failedHere && "border-primary bg-primary/30",
+                  failedHere && "border-destructive bg-destructive",
+                  !done && !current && "border-muted-foreground/40",
+                )}
+              />
+              {failedHere ? "Gagal dibuat" : stage.label}
+            </li>
+          );
+        })}
+        <li className="ml-auto text-muted-foreground tabular-nums">{detail}</li>
+      </ol>
+
+      {clip.status === "running" && (
+        <div
+          role="progressbar"
+          aria-label={`Progres klip adegan ${sceneNumber}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={clip.progress}
+          className="h-1 overflow-hidden rounded-full bg-muted"
+        >
+          <div
+            className="h-full rounded-full bg-primary transition-[width] duration-700 ease-linear motion-reduce:transition-none"
+            style={{ width: `${clip.progress}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Satu adegan di halaman Generate Video: bingkai klip, info adegan, status klip. */
 export function ClipRow({
   scene,
   clip,
   start,
   platform,
+  schedule,
 }: {
   scene: Scene;
   clip: Clip | undefined;
+  /** Perkiraan antrean (klip mengantre/sedang dibuat). */
+  schedule?: ClipSchedule;
   /** Detik mulai adegan dalam video utuh. */
   start: number;
   platform: Platform;
@@ -94,17 +214,8 @@ export function ClipRow({
           )}
         </p>
 
-        {clip?.status === "running" && (
-          <div
-            role="progressbar"
-            aria-label={`Progres klip adegan ${scene.orderIndex + 1}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={clip.progress}
-            className="h-1 overflow-hidden rounded-full bg-muted"
-          >
-            <div className="h-full rounded-full bg-primary" style={{ width: `${clip.progress}%` }} />
-          </div>
+        {clip && (
+          <ClipProgressPanel clip={clip} schedule={schedule} sceneNumber={scene.orderIndex + 1} />
         )}
 
         {clip?.status === "failed" && clip.errorMessage && (

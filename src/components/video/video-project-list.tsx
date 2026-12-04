@@ -10,6 +10,14 @@ function videoState(project: ProjectSummary, summary: VideoSummary | undefined):
       text: project.beatCount > 0 ? "Belum ada storyboard" : "Storyline belum dibuat",
     };
   }
+  if (summary.activeClips > 0) {
+    return {
+      ready: false,
+      text: `Membuat klip… ${summary.readyClips}/${summary.sceneCount} siap`,
+      note: summary.failedClips > 0 ? `${summary.failedClips} klip gagal` : undefined,
+      noteTone: "destructive",
+    };
+  }
   if (summary.video) {
     return { ready: summary.video.status === "ready", text: `Video ${videoStatusLabel[summary.video.status].toLowerCase()}` };
   }

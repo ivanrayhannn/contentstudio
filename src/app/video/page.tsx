@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { AppSidebar } from "@/components/app-sidebar";
+import { ClipWatcher } from "@/components/video/clip-watcher";
 import { VideoBoard } from "@/components/video/video-board";
 import { VideoNeedsStoryboard, VideoNoProjects } from "@/components/video/video-empty";
 import { VideoProjectList } from "@/components/video/video-project-list";
@@ -39,6 +40,27 @@ export default async function VideoPage({
         selectedId={detail?.project.id ?? null}
       />
       <main className="min-w-0 flex-1 md:overflow-y-auto">
+        <ClipWatcher
+          key={detail?.project.id ?? "none"}
+          anyActive={[...summaries.values()].some((s) => s.activeClips > 0)}
+          clips={
+            board
+              ? board.storyboard.scenes.flatMap((scene) => {
+                  const clip = board.clips[scene.id];
+                  return clip
+                    ? [
+                        {
+                          id: clip.id,
+                          sceneNumber: scene.orderIndex + 1,
+                          status: clip.status,
+                          errorMessage: clip.errorMessage,
+                        },
+                      ]
+                    : [];
+                })
+              : []
+          }
+        />
         {notFound && (
           <p
             role="status"
