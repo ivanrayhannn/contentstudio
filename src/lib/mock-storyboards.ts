@@ -194,7 +194,8 @@ function splitSentences(text: string): string[] {
     .split(/(?<=[.!?…])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  return parts.length > 0 ? parts : [text.trim() || "(babak kosong)"];
+  // Babak kosong menghasilkan adegan tanpa visual (ditandai "belum lengkap").
+  return parts.length > 0 ? parts : [""];
 }
 
 /** Bagi `total` detik jadi `n` bagian bulat yang hampir sama. */
@@ -218,7 +219,7 @@ export function draftStoryboard(storyline: Storyline, id: string, version: numbe
       const first = beatIndex === 0 && i === 0;
       const last = beatIndex === storyline.beats.length - 1 && i === n - 1;
       seeds.push([
-        `${SHOTS[seeds.length % SHOTS.length]}: ${sentence}`,
+        sentence ? `${SHOTS[seeds.length % SHOTS.length]}: ${sentence}` : "",
         sentence,
         first || last ? storyline.title : "",
         seconds,

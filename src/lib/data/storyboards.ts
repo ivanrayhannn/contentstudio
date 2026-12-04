@@ -13,6 +13,7 @@ import {
   storyboardMockStore as store,
 } from "@/lib/mock-storyboards";
 import { isJobActive } from "@/lib/jobs";
+import { countSceneIssues } from "@/lib/storyboard";
 import type { AiJob, Scene, SceneStatus, Storyboard } from "@/lib/types";
 import { DEFAULT_SCENE_SECONDS } from "@/lib/validation/storyboard";
 
@@ -29,6 +30,10 @@ export interface StoryboardSummary {
   version: number;
   sceneCount: number;
   totalSeconds: number;
+  /** Adegan tanpa deskripsi visual. */
+  incompleteCount: number;
+  /** Adegan dengan klip gagal. */
+  failedCount: number;
 }
 
 function latestFor(storylineId: string): Storyboard | undefined {
@@ -54,11 +59,14 @@ export async function storyboardSummariesByProject(): Promise<Map<string, Storyb
   for (const [projectId, storylineId] of latestStorylineIds()) {
     const storyboard = latestFor(storylineId);
     if (!storyboard) continue;
+    const issues = countSceneIssues(storyboard.scenes);
     summaries.set(projectId, {
       storyboardId: storyboard.id,
       version: storyboard.version,
       sceneCount: storyboard.scenes.length,
       totalSeconds: storyboard.scenes.reduce((sum, s) => sum + s.durationSeconds, 0),
+      incompleteCount: issues.incomplete,
+      failedCount: issues.failed,
     });
   }
   return summaries;

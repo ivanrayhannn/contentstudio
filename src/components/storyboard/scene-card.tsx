@@ -6,6 +6,7 @@ import {
   ArrowUpIcon,
   ChevronDownIcon,
   CircleAlertIcon,
+  CircleDashedIcon,
   CircleCheckIcon,
   ClockIcon,
   ImageIcon,
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDuration, formatTimecode, sceneStatusLabel } from "@/lib/format";
 import type { Platform, Scene, SceneStatus } from "@/lib/types";
+import { isSceneFailed, isSceneIncomplete } from "@/lib/storyboard";
 import { cn } from "@/lib/utils";
 import {
   SCENE_DURATION_MAX,
@@ -69,6 +71,7 @@ function SceneFrame({ scene, platform, open }: { scene: Scene; platform: Platfor
         open ? frameShape[platform].open : frameShape[platform].closed,
         scene.status === "rendered" && "border-primary/40 bg-primary/10 text-primary",
         scene.status === "failed" && "border-destructive/40 bg-destructive/10 text-destructive",
+        isSceneIncomplete(scene) && "border-dashed border-muted-foreground/60",
       )}
     >
       {open && <Icon className="absolute top-1.5 right-1.5 size-3.5" />}
@@ -196,13 +199,20 @@ export function SceneCard({
     scene.durationSeconds < SCENE_SECONDS_SUGGESTED_MIN ||
     scene.durationSeconds > SCENE_SECONDS_SUGGESTED_MAX;
   const detailId = `${scene.id}-detail`;
+  const issueId = `${scene.id}-issue`;
+  const incomplete = isSceneIncomplete(scene);
+  const failed = isSceneFailed(scene);
 
   return (
     <article
       aria-labelledby={`${scene.id}-title`}
+      aria-describedby={incomplete || failed ? issueId : undefined}
+      data-issue={failed ? "failed" : incomplete ? "incomplete" : undefined}
       className={cn(
         "flex gap-3 rounded-xl border bg-card p-3 transition-colors sm:gap-4",
         open ? "sm:p-4" : "hover:bg-muted/40",
+        incomplete && "border-dashed border-muted-foreground/50",
+        failed && "border-destructive/40",
       )}
     >
       <SceneFrame scene={scene} platform={platform} open={open} />
@@ -233,8 +243,37 @@ export function SceneCard({
               </span>
             </button>
           </h4>
-          <SceneStatusBadge status={scene.status} />
+          <div className="flex flex-wrap justify-end gap-1">
+            {incomplete && (
+              <Badge variant="outline" className="gap-1 border-dashed border-muted-foreground/60">
+                <CircleDashedIcon className="size-3" />
+                Belum lengkap
+              </Badge>
+            )}
+            <SceneStatusBadge status={scene.status} />
+          </div>
         </header>
+
+        {(incomplete || failed) && (
+          <ul
+            id={issueId}
+            className={cn("space-y-0.5 text-xs", failed ? "text-destructive" : "text-muted-foreground")}
+          >
+            {incomplete && (
+              <li className="flex gap-1.5 text-muted-foreground">
+                <CircleDashedIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
+                Deskripsi visual masih kosong — klip adegan ini belum bisa dibuat.
+              </li>
+            )}
+            {failed && (
+              <li className="flex gap-1.5">
+                <CircleAlertIcon aria-hidden className="mt-0.5 size-3 shrink-0" />
+                Klip adegan ini gagal dibuat. Periksa deskripsi visualnya, lalu buat ulang klip di
+                tahap Video.
+              </li>
+            )}
+          </ul>
+        )}
 
         {edit && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

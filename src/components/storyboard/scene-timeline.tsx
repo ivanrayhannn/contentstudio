@@ -1,5 +1,6 @@
 import { formatDuration, formatTimecode } from "@/lib/format";
 import type { Scene, SceneStatus } from "@/lib/types";
+import { isSceneIncomplete } from "@/lib/storyboard";
 import { cn } from "@/lib/utils";
 
 const segmentTone: Record<SceneStatus, string> = {
@@ -24,12 +25,16 @@ export function SceneTimeline({ scenes, target }: { scenes: Scene[]; target: num
             className={cn(
               "grid h-full min-w-0 place-items-center text-[10px] font-medium tabular-nums transition-[width] duration-200 motion-reduce:transition-none",
               segmentTone[scene.status],
+              isSceneIncomplete(scene) &&
+                "bg-transparent outline-1 -outline-offset-1 outline-muted-foreground/60 outline-dashed",
               scene.status === "rendered" || scene.status === "failed"
                 ? "text-primary-foreground"
                 : "text-foreground/70",
             )}
             style={{ width: `${(scene.durationSeconds / scale) * 100}%` }}
-            title={`Adegan ${scene.orderIndex + 1} · ${formatDuration(scene.durationSeconds)}`}
+            title={`Adegan ${scene.orderIndex + 1} · ${formatDuration(scene.durationSeconds)}${
+              isSceneIncomplete(scene) ? " · belum lengkap" : ""
+            }`}
           >
             {scene.orderIndex + 1}
           </li>

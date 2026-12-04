@@ -19,9 +19,15 @@ function storyboardState(
     };
   }
   if (summary) {
+    const issues = [
+      summary.incompleteCount > 0 && `${summary.incompleteCount} belum lengkap`,
+      summary.failedCount > 0 && `${summary.failedCount} gagal`,
+    ].filter(Boolean);
     return {
       ready: true,
       text: `${summary.sceneCount} adegan · ${formatDuration(summary.totalSeconds)}`,
+      issues: issues.join(" · "),
+      failed: summary.failedCount > 0,
     };
   }
   if (project.beatCount > 0) return { ready: false, text: "Belum ada storyboard" };
@@ -81,6 +87,16 @@ export function StoryboardProjectList({
                   <span aria-hidden>·</span>
                   {platformLabel[p.platform]}
                 </span>
+                {"issues" in state && state.issues && (
+                  <span
+                    className={cn(
+                      "block pl-3 text-xs",
+                      state.failed ? "text-destructive" : "text-muted-foreground",
+                    )}
+                  >
+                    Perlu perhatian: {state.issues}
+                  </span>
+                )}
               </Link>
             </li>
           );

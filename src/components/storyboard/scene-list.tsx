@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   CheckIcon,
+  CircleAlertIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
@@ -30,7 +31,9 @@ import {
 } from "@/components/ui/dialog";
 import { SceneCard } from "@/components/storyboard/scene-card";
 import { SceneTimeline } from "@/components/storyboard/scene-timeline";
+import { countSceneIssues, sceneNeedsAttention } from "@/lib/storyboard";
 import type { Platform, Scene } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -63,6 +66,7 @@ export function SceneList({
   const router = useRouter();
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [editing, setEditing] = useState(false);
+  const [onlyAttention, setOnlyAttention] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [movePending, startMove] = useTransition();
   const [structurePending, startStructure] = useTransition();
@@ -96,6 +100,11 @@ export function SceneList({
     target.focus();
     target.scrollIntoView({ block: "nearest" });
   }, [scenes]);
+
+  const issues = countSceneIssues(scenes);
+  const attentionCount = scenes.filter(sceneNeedsAttention).length;
+  // Saring hanya saat tidak mengatur urutan, dan hanya bila masih ada yang perlu perhatian.
+  const filtering = onlyAttention && !editing && attentionCount > 0;
 
   const allOpen = scenes.length > 0 && scenes.every((s) => openIds.has(s.id));
   const editable = editing && !locked;
@@ -285,6 +294,50 @@ export function SceneList({
         </div>
       </div>
 
+      {attentionCount > 0 && (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2",
+            issues.failed > 0 ? "border-destructive/30 bg-destructive/5" : "border-dashed",
+          )}
+        >
+          <p className="flex items-center gap-1.5 text-xs">
+            <CircleAlertIcon
+              aria-hidden
+              className={cn("size-3.5", issues.failed > 0 ? "text-destructive" : "text-muted-foreground")}
+            />
+            <span>
+              {[
+                issues.incomplete > 0 && `${issues.incomplete} adegan belum lengkap`,
+                issues.failed > 0 && `${issues.failed} klip gagal`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </p>
+          {!editing && (
+            <div role="group" aria-label="Saring adegan" className="flex gap-1">
+              <Button
+                variant={filtering ? "ghost" : "outline"}
+                size="xs"
+                aria-pressed={!filtering}
+                onClick={() => setOnlyAttention(false)}
+              >
+                Semua ({scenes.length})
+              </Button>
+              <Button
+                variant={filtering ? "outline" : "ghost"}
+                size="xs"
+                aria-pressed={filtering}
+                onClick={() => setOnlyAttention(true)}
+              >
+                Perlu perhatian ({attentionCount})
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
       {editing && (
         <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
           {locked
@@ -299,7 +352,7 @@ export function SceneList({
 
       <ol className="space-y-2" aria-label="Daftar adegan">
         {timed.map(({ scene, start }) => (
-          <li key={scene.id}>
+          <li key={scene.id} hidden={filtering && !sceneNeedsAttention(scene)}>
             <SceneCard
               scene={scene}
               start={start}
