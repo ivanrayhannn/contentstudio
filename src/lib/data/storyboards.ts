@@ -1,13 +1,26 @@
 import "server-only";
 
-import { latestStorylineIds } from "@/lib/data/storylines";
-import { sampleStoryboards } from "@/lib/mock-storyboards";
-import type { Storyboard } from "@/lib/types";
+import { findProject } from "@/lib/data/projects";
+import { getLatestStoryline, getStoryline, latestStorylineIds } from "@/lib/data/storylines";
+import { mockSettings } from "@/lib/mock-data";
+import {
+  draftStoryboard,
+  MOCK_STORYBOARD_ERRORS,
+  MOCK_STORYBOARD_FAIL_AT,
+  MOCK_STORYBOARD_QUEUE_MS,
+  MOCK_STORYBOARD_RUN_MS,
+  type MockStoryboardJob,
+  sampleStoryboards,
+  storyboardMockStore as store,
+} from "@/lib/mock-storyboards";
+import { isJobActive } from "@/lib/jobs";
+import type { AiJob, Storyboard } from "@/lib/types";
 
 /**
- * Storyboard & adegan — masih DATA TIRUAN (`src/lib/mock-storyboards.ts`).
- * Tanda tangan fungsi di sini adalah kontrak untuk backend: nanti diisi dari
- * tabel `storyboards`/`scenes` tanpa mengubah halaman.
+ * Storyboard, adegan, dan job "Buat Storyboard" — masih DATA TIRUAN
+ * (`src/lib/mock-storyboards.ts`, di memori proses). Tanda tangan fungsi di
+ * sini adalah kontrak untuk backend: nanti diisi dari tabel
+ * `storyboards`/`scenes`/`ai_jobs` dan worker, tanpa mengubah halaman.
  */
 
 /** Ringkasan storyboard terbaru satu proyek, untuk daftar proyek. */
@@ -18,14 +31,19 @@ export interface StoryboardSummary {
   totalSeconds: number;
 }
 
+function allStoryboards(): Storyboard[] {
+  return [...sampleStoryboards, ...store.generated];
+}
+
 function latestFor(storylineId: string): Storyboard | undefined {
-  return sampleStoryboards
+  return allStoryboards()
     .filter((s) => s.storylineId === storylineId)
     .sort((a, b) => b.version - a.version)[0];
 }
 
 /** Storyboard versi terbaru dari satu storyline (adegan urut), atau `null`. */
 export async function getStoryboardForStoryline(storylineId: string): Promise<Storyboard | null> {
+  advanceJobs();
   const storyboard = latestFor(storylineId);
   if (!storyboard) return null;
   const copy = structuredClone(storyboard);
@@ -35,6 +53,7 @@ export async function getStoryboardForStoryline(storylineId: string): Promise<St
 
 /** Ringkasan storyboard dari storyline terbaru tiap proyek (yang punya saja). */
 export async function storyboardSummariesByProject(): Promise<Map<string, StoryboardSummary>> {
+  advanceJobs();
   const summaries = new Map<string, StoryboardSummary>();
   for (const [projectId, storylineId] of latestStorylineIds()) {
     const storyboard = latestFor(storylineId);
@@ -47,4 +66,113 @@ export async function storyboardSummariesByProject(): Promise<Map<string, Storyb
     });
   }
   return summaries;
+}
+
+/* ---------------------------------- Job ---------------------------------- */
+
+/** Salin bagian `AiJob` saja (tanpa field internal tiruan). */
+function toAiJob(job: MockStoryboardJob): AiJob {
+  const { id, projectId, jobType, status, progress, errorMessage, tokensUsed } = job;
+  const { startedAt, finishedAt, createdAt } = job;
+  return { id, projectId, jobType, status, progress, errorMessage, tokensUsed, startedAt, finishedAt, createdAt };
+}
+
+/** Majukan status job tiruan menurut jam; simpan storyboard saat selesai. */
+function advanceJobs(now = Date.now()): void {
+  for (const job of store.jobs) {
+    if (!isJobActive(job)) continue;
+    const elapsed = now - Date.parse(job.createdAt) - MOCK_STORYBOARD_QUEUE_MS;
+    if (elapsed < 0) continue;
+
+    job.status = "running";
+    job.startedAt ??= new Date(Date.parse(job.createdAt) + MOCK_STORYBOARD_QUEUE_MS).toISOString();
+    const progress = Math.min(100, Math.floor((elapsed / MOCK_STORYBOARD_RUN_MS) * 100));
+
+    if (job.failMessage && progress >= MOCK_STORYBOARD_FAIL_AT) {
+      Object.assign(job, {
+        status: "failed",
+        progress: MOCK_STORYBOARD_FAIL_AT,
+        errorMessage: job.failMessage,
+        finishedAt: new Date(now).toISOString(),
+      });
+      continue;
+    }
+    if (progress < 100) {
+      job.progress = Math.max(job.progress, progress);
+      continue;
+    }
+
+    const storyline = getStoryline(job.storylineId);
+    if (!storyline || storyline.beats.length === 0) {
+      Object.assign(job, {
+        status: "failed",
+        errorMessage: "Storyline sudah dihapus atau kosong, jadi tidak bisa dipecah.",
+        finishedAt: new Date(now).toISOString(),
+      });
+      continue;
+    }
+    const finishedAt = new Date(now).toISOString();
+    const version = (latestFor(storyline.id)?.version ?? 0) + 1;
+    store.generated.push(
+      draftStoryboard(storyline, `sbd_${crypto.randomUUID().slice(0, 8)}`, version, finishedAt),
+    );
+    Object.assign(job, {
+      status: "done",
+      progress: 100,
+      tokensUsed: 600 + storyline.beats.length * 180,
+      finishedAt,
+    });
+  }
+}
+
+/** Job "Buat Storyboard" terakhir proyek, atau `null`. */
+export async function getLatestStoryboardJob(projectId: string): Promise<AiJob | null> {
+  advanceJobs();
+  const job = store.jobs.filter((j) => j.projectId === projectId).at(-1);
+  return job ? toAiJob(job) : null;
+}
+
+/** Job storyboard terakhir tiap proyek (untuk badge di daftar proyek). */
+export async function latestStoryboardJobsByProject(): Promise<Map<string, AiJob>> {
+  advanceJobs();
+  const map = new Map<string, AiJob>();
+  for (const job of store.jobs) map.set(job.projectId, toAiJob(job));
+  return map;
+}
+
+export type StartStoryboardResult =
+  | { ok: true; job: AiJob; reused: boolean }
+  | { ok: false; reason: "not_found" | "no_storyline" };
+
+/**
+ * Antrekan job "Buat Storyboard" dari storyline terbaru proyek. Bila sudah ada
+ * job aktif untuk proyek itu, kembalikan job tersebut (tekan dua kali aman).
+ */
+export async function startStoryboardJob(projectId: string): Promise<StartStoryboardResult> {
+  if (!findProject(projectId)) return { ok: false, reason: "not_found" };
+  const storyline = getLatestStoryline(projectId);
+  if (!storyline || storyline.beats.length === 0) return { ok: false, reason: "no_storyline" };
+
+  advanceJobs();
+  const active = store.jobs.find((j) => j.projectId === projectId && isJobActive(j));
+  if (active) return { ok: true, job: toAiJob(active), reused: true };
+
+  const job: MockStoryboardJob = {
+    id: `job_${crypto.randomUUID().slice(0, 8)}`,
+    projectId,
+    jobType: "storyboard",
+    status: "queued",
+    progress: 0,
+    errorMessage: null,
+    tokensUsed: null,
+    startedAt: null,
+    finishedAt: null,
+    createdAt: new Date().toISOString(),
+    storylineId: storyline.id,
+    failMessage: mockSettings.failJobs
+      ? MOCK_STORYBOARD_ERRORS[store.failures++ % MOCK_STORYBOARD_ERRORS.length]
+      : null,
+  };
+  store.jobs.push(job);
+  return { ok: true, job: toAiJob(job), reused: false };
 }

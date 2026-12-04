@@ -1,4 +1,4 @@
-import type { Scene, SceneStatus, Storyboard } from "@/lib/types";
+import type { AiJob, Scene, SceneStatus, Storyboard, Storyline } from "@/lib/types";
 
 /**
  * Storyboard tiruan untuk halaman Papan Adegan, selama tabel `storyboards`
@@ -141,3 +141,89 @@ export const sampleStoryboards: Storyboard[] = [
     ]),
   },
 ];
+
+/* -------------------------------------------------------------------------- */
+/* Job "Buat Storyboard" tiruan                                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Lama job tiruan: menunggu sebentar, lalu progres naik sampai selesai.
+ * Progres dihitung dari jam saat dibaca, jadi tidak perlu worker.
+ */
+export const MOCK_STORYBOARD_QUEUE_MS = 800;
+export const MOCK_STORYBOARD_RUN_MS = 6_000;
+/** Bila simulasi gagal aktif, job berhenti di progres ini. */
+export const MOCK_STORYBOARD_FAIL_AT = 40;
+
+export const MOCK_STORYBOARD_ERRORS = [
+  "Layanan AI tidak merespons saat memecah adegan (timeout). Coba lagi sebentar lagi.",
+  "Batas kuota API tercapai. Coba lagi nanti atau ganti penyedia model.",
+  "Hasil AI tidak sesuai format storyboard (JSON tidak valid). Coba lagi.",
+];
+
+export interface MockStoryboardJob extends AiJob {
+  jobType: "storyboard";
+  /** Storyline yang dipecah (versi saat tombol ditekan). */
+  storylineId: string;
+  /** Diisi saat job dibuat bila simulasi "job gagal" aktif. */
+  failMessage: string | null;
+}
+
+interface StoryboardMockStore {
+  jobs: MockStoryboardJob[];
+  /** Storyboard hasil job tiruan (di atas `sampleStoryboards`). */
+  generated: Storyboard[];
+  failures: number;
+}
+
+const globalStore = globalThis as typeof globalThis & {
+  __studioCeritaStoryboards?: StoryboardMockStore;
+};
+
+/** Hidup di memori proses: hilang saat server di-restart (data tiruan). */
+export const storyboardMockStore = (globalStore.__studioCeritaStoryboards ??= {
+  jobs: [],
+  generated: [],
+  failures: 0,
+});
+
+const SHOTS = ["Wide shot", "Medium shot", "Close-up", "Detail shot"];
+
+function splitSentences(text: string): string[] {
+  const parts = text
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts : [text.trim() || "(babak kosong)"];
+}
+
+/** Bagi `total` detik jadi `n` bagian bulat yang hampir sama. */
+function splitSeconds(total: number, n: number): number[] {
+  const base = Math.floor(total / n);
+  const extra = total - base * n;
+  return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0));
+}
+
+/**
+ * Pecah storyline jadi adegan 5–10 detik: tiap babak dibagi menurut durasinya,
+ * kalimat babak dipakai bergiliran sebagai narasi. Pengganti AI selama tiruan.
+ */
+export function draftStoryboard(storyline: Storyline, id: string, version: number, createdAt: string): Storyboard {
+  const seeds: SceneSeed[] = [];
+  storyline.beats.forEach((beat, beatIndex) => {
+    const n = Math.max(1, Math.ceil(beat.durationEstimate / 10));
+    const sentences = splitSentences(beat.content);
+    splitSeconds(beat.durationEstimate, n).forEach((seconds, i) => {
+      const sentence = sentences[i % sentences.length];
+      const first = beatIndex === 0 && i === 0;
+      const last = beatIndex === storyline.beats.length - 1 && i === n - 1;
+      seeds.push([
+        `${SHOTS[seeds.length % SHOTS.length]}: ${sentence}`,
+        sentence,
+        first || last ? storyline.title : "",
+        seconds,
+      ]);
+    });
+  });
+  return { id, storylineId: storyline.id, version, createdAt, scenes: scenes(id, `${id.slice(-4)}_`, seeds) };
+}

@@ -2,18 +2,26 @@ import Link from "next/link";
 import { ArrowRightIcon, BookOpenTextIcon, LayoutGridIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { StubButton } from "@/components/ruang-cerita/stub-button";
+import { GenerateStoryboardButton } from "@/components/storyboard/generate-storyboard-button";
+import {
+  StoryboardJobFailure,
+  StoryboardJobProgress,
+} from "@/components/storyboard/storyboard-job";
 import { formatDuration } from "@/lib/format";
-import type { Project, Storyline } from "@/lib/types";
+import { isJobActive } from "@/lib/jobs";
+import type { AiJob, Project, Storyline } from "@/lib/types";
 
 function EmptyShell({
   title,
   body,
   children,
+  status,
 }: {
   title: string;
   body: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  /** Panel status job (progres / gagal) di bawah teks. */
+  status?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-5 p-6 md:p-10">
@@ -24,7 +32,8 @@ function EmptyShell({
         <h2 className="font-heading text-xl font-semibold tracking-tight text-balance">{title}</h2>
         <p className="text-sm text-muted-foreground text-pretty">{body}</p>
       </div>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      {status}
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </div>
   );
 }
@@ -63,24 +72,38 @@ export function StoryboardNeedsStoryline({ project }: { project: Project }) {
   );
 }
 
-/** Storyline siap, storyboard belum dibuat. */
+/** Storyline siap, storyboard belum dibuat (atau sedang/gagal dibuat). */
 export function StoryboardNotGenerated({
   project,
   storyline,
+  job,
 }: {
   project: Project;
   storyline: Storyline;
+  /** Job "Buat Storyboard" terakhir proyek. */
+  job: AiJob | null;
 }) {
   const total = storyline.beats.reduce((sum, b) => sum + b.durationEstimate, 0);
+  const busy = isJobActive(job);
+  const failed = job?.status === "failed";
+
   return (
     <EmptyShell
       title={`Pecah ${project.title} jadi adegan`}
       body={`Storyline v${storyline.version} (${storyline.beats.length} babak, sekitar ${formatDuration(total)}) akan dipecah jadi adegan 5–10 detik, masing-masing dengan deskripsi visual, narasi, dan teks di layar.`}
+      status={
+        job && busy ? (
+          <StoryboardJobProgress job={job} />
+        ) : job && failed ? (
+          <StoryboardJobFailure projectId={project.id} job={job} />
+        ) : undefined
+      }
     >
-      <StubButton message="Membuat storyboard belum tersambung.">
-        Buat Storyboard
-        <ArrowRightIcon />
-      </StubButton>
+      {!busy && !failed && (
+        <GenerateStoryboardButton projectId={project.id} icon={<ArrowRightIcon />}>
+          Buat Storyboard
+        </GenerateStoryboardButton>
+      )}
       <Button variant="ghost" asChild>
         <Link href={`/?proyek=${project.id}`}>Lihat storyline</Link>
       </Button>

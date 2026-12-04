@@ -5,9 +5,15 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { isJobActive } from "@/lib/jobs";
-import type { AiJob } from "@/lib/types";
+import type { AiJob, JobType } from "@/lib/types";
 
 const POLL_MS = 1_000;
+
+/** Toast saat job selesai/gagal, per jenis job. */
+const messages: Partial<Record<JobType, { done: [string, string]; failed: string }>> = {
+  storyline: { done: ["Storyline siap", "Silakan baca & sunting."], failed: "Storyline gagal dibuat" },
+  storyboard: { done: ["Storyboard siap", "Adegan sudah bisa dibaca."], failed: "Storyboard gagal dibuat" },
+};
 
 /**
  * Memantau job terakhir proyek yang dibuka: menyegarkan halaman selama job
@@ -29,8 +35,9 @@ export function JobWatcher({
   useEffect(() => {
     const prev = seen.current;
     if (job && prev?.id === job.id && isJobActive(prev) && !isJobActive(job)) {
-      if (job.status === "done") toast.success("Storyline siap", { description: "Silakan baca & sunting." });
-      if (job.status === "failed") toast.error("Storyline gagal dibuat", { description: job.errorMessage ?? undefined });
+      const text = messages[job.jobType];
+      if (text && job.status === "done") toast.success(text.done[0], { description: text.done[1] });
+      if (text && job.status === "failed") toast.error(text.failed, { description: job.errorMessage ?? undefined });
     }
     seen.current = job ? { id: job.id, status: job.status } : null;
   }, [job]);

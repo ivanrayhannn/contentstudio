@@ -3,10 +3,15 @@ import { BookOpenTextIcon, RefreshCwIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { StubButton } from "@/components/ruang-cerita/stub-button";
+import { GenerateStoryboardButton } from "@/components/storyboard/generate-storyboard-button";
 import { SceneList } from "@/components/storyboard/scene-list";
+import {
+  StoryboardJobFailure,
+  StoryboardJobProgress,
+} from "@/components/storyboard/storyboard-job";
+import { isJobActive } from "@/lib/jobs";
 import { formatDateTime, formatDuration, formatTimecode, platformLabel } from "@/lib/format";
-import type { Project, SceneStatus, Storyboard, Storyline } from "@/lib/types";
+import type { AiJob, Project, SceneStatus, Storyboard, Storyline } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const segmentTone: Record<SceneStatus, string> = {
@@ -64,11 +69,18 @@ export function StoryboardBoard({
   project,
   storyline,
   storyboard,
+  job,
 }: {
   project: Project;
   storyline: Storyline;
   storyboard: Storyboard;
+  /** Job "Buat Storyboard" terakhir proyek (Buat Ulang). */
+  job: AiJob | null;
 }) {
+  const busy = isJobActive(job);
+  // Gagal hanya relevan bila lebih baru dari storyboard yang tampil.
+  const failed =
+    job?.status === "failed" && Date.parse(job.createdAt) > Date.parse(storyboard.createdAt);
   let cursor = 0;
   const timed = storyboard.scenes.map((scene) => {
     const start = cursor;
@@ -96,14 +108,15 @@ export function StoryboardBoard({
                 Storyline
               </Link>
             </Button>
-            <StubButton
+            <GenerateStoryboardButton
+              projectId={project.id}
+              busy={busy}
               variant="outline"
               size="sm"
-              message="Membuat ulang storyboard belum tersambung."
+              icon={<RefreshCwIcon />}
             >
-              <RefreshCwIcon />
-              Buat Ulang
-            </StubButton>
+              {busy ? "Sedang membuat…" : "Buat Ulang"}
+            </GenerateStoryboardButton>
           </div>
         </div>
 
@@ -115,6 +128,11 @@ export function StoryboardBoard({
             {storyboard.scenes.length} adegan · {rendered} klip siap
           </Badge>
         </div>
+
+        {job && busy && <StoryboardJobProgress job={job} keptVersion={storyboard.version} />}
+        {job && failed && (
+          <StoryboardJobFailure projectId={project.id} job={job} keptVersion={storyboard.version} />
+        )}
 
         <SceneTimeline storyboard={storyboard} target={project.targetDuration} />
       </header>

@@ -106,11 +106,13 @@ Catatan:
 ## Panel "Data tiruan"
 
 Proyek, storyline & babak, dan job AI tersimpan di SQLite. Storyboard masih
-data tiruan: hanya storyline contoh "Resep Kopi Nenek" dan "Pasar Pagi Bu Tini"
-yang punya papan adegan; tombol **Buat Storyboard**/**Buat Ulang** belum
-tersambung. Panel
+data tiruan: storyline contoh "Resep Kopi Nenek" dan "Pasar Pagi Bu Tini"
+sudah punya papan adegan, dan tombol **Buat Storyboard**/**Buat Ulang**
+menjalankan job tiruan (± 7 detik, progres per tahap) yang memecah babak
+storyline jadi adegan 5–10 detik. Storyboard & job hasil tiruan hidup di
+memori dan hilang saat server di-restart. Panel
 **Data tiruan** di sidebar hanya alat bantu untuk mencoba keadaan yang sulit
 dicapai; pengaturannya hidup di memori dan kembali mati saat server di-restart:
 
-- **Simulasikan job gagal** — job yang diantrekan selanjutnya gagal di 40% dengan pesan error realistis.
+- **Simulasikan job gagal** — job storyline/storyboard yang diantrekan selanjutnya gagal di 40% dengan pesan error realistis.
 - **Tampilkan ruang kosong** — daftar proyek tampil kosong (data tidak dihapus).

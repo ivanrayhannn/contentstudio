@@ -2,11 +2,22 @@ import Link from "next/link";
 
 import type { StoryboardSummary } from "@/lib/data/storyboards";
 import { formatDuration, platformLabel } from "@/lib/format";
-import type { ProjectSummary } from "@/lib/types";
+import { isJobActive } from "@/lib/jobs";
+import type { AiJob, ProjectSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Keadaan storyboard satu proyek, satu baris teks. */
-function storyboardState(project: ProjectSummary, summary: StoryboardSummary | undefined) {
+function storyboardState(
+  project: ProjectSummary,
+  summary: StoryboardSummary | undefined,
+  job: AiJob | undefined,
+) {
+  if (job && isJobActive(job)) {
+    return {
+      ready: false,
+      text: job.status === "queued" ? "Storyboard menunggu…" : `Membuat storyboard ${job.progress}%`,
+    };
+  }
   if (summary) {
     return {
       ready: true,
@@ -21,10 +32,13 @@ function storyboardState(project: ProjectSummary, summary: StoryboardSummary | u
 export function StoryboardProjectList({
   projects,
   summaries,
+  jobs,
   selectedId,
 }: {
   projects: ProjectSummary[];
   summaries: Map<string, StoryboardSummary>;
+  /** Job storyboard terakhir tiap proyek. */
+  jobs: Map<string, AiJob>;
   selectedId: string | null;
 }) {
   return (
@@ -42,7 +56,7 @@ export function StoryboardProjectList({
       <ul className="max-h-[35dvh] min-h-0 flex-1 overflow-y-auto p-2 md:max-h-none">
         {projects.map((p) => {
           const selected = p.id === selectedId;
-          const state = storyboardState(p, summaries.get(p.id));
+          const state = storyboardState(p, summaries.get(p.id), jobs.get(p.id));
           return (
             <li key={p.id}>
               <Link

@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { jobStatusLabel } from "@/lib/format";
+import { jobStatusLabel, jobTypeLabel } from "@/lib/format";
 import type { AiJob } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function JobStatusBadge({ job }: { job: AiJob }) {
       className="gap-1"
     >
       <Icon className={cn("size-3", job.status === "running" && "animate-spin")} />
-      {job.jobType === "storyline" ? "Storyline" : job.jobType} ·{" "}
+      {jobTypeLabel[job.jobType]} ·{" "}
       {jobStatusLabel[job.status]}
     </Badge>
   );

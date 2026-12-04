@@ -1,6 +1,7 @@
 import type {
   BeatLabel,
   JobStatus,
+  JobType,
   ModelProvider,
   Platform,
   ProjectStatus,
@@ -37,6 +38,13 @@ export const sceneStatusLabel: Record<SceneStatus, string> = {
   queued: "Mengantre",
   rendered: "Klip siap",
   failed: "Klip gagal",
+};
+
+export const jobTypeLabel: Record<JobType, string> = {
+  storyline: "Storyline",
+  storyboard: "Storyboard",
+  clip: "Klip",
+  render: "Render",
 };
 
 export const providerLabel: Record<ModelProvider, string> = {
