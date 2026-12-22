@@ -102,6 +102,11 @@ sfx.clap_far = (() => { const o = mk(0.5); add(o, sine(380, 200, 0.16, expEnv(0.
 sfx.rain = (() => { const o = mk(3.0); add(o, noise(3.0, 0.55, (t) => 0.5 + 0.08 * Math.sin(2 * Math.PI * 0.7 * t)), 0, 0.5); return o; })();
 sfx.beep = (() => { const o = mk(0.2); add(o, sine(1046, 1046, 0.12, expEnv(0.002, 25), 'sq'), 0, 0.25); return o; })();
 sfx.rumble_in = (() => { const o = mk(1.6); add(o, noise(1.5, 0.02, (t) => (t / 1.5) ** 1.5), 0, 0.9); return o; })();
+// EP4: water pack — blub (sink), splash (drop), plop (gentle set-down), bubbles
+sfx.blub = (() => { const o = mk(0.6); add(o, sine(520, 140, 0.28, expEnv(0.004, 9)), 0, 0.6); add(o, sine(900, 1400, 0.08, expEnv(0.002, 40)), 0.3, 0.25); add(o, sine(700, 1200, 0.07, expEnv(0.002, 45)), 0.42, 0.2); return o; })();
+sfx.splash = (() => { const o = mk(0.6); add(o, noise(0.5, 0.35, (t) => Math.exp(-t * 9) * (1 - Math.exp(-t * 300))), 0, 0.7); add(o, sine(300, 120, 0.15, expEnv(0.002, 20)), 0, 0.4); return o; })();
+sfx.plop = (() => { const o = mk(0.35); add(o, sine(380, 180, 0.14, expEnv(0.003, 22)), 0, 0.55); add(o, noise(0.12, 0.3, expEnv(0.002, 50)), 0, 0.3); return o; })();
+sfx.bubbles = (() => { const o = mk(1.2); [0, 0.14, 0.31, 0.45, 0.66, 0.8, 1.0].forEach((t, i) => add(o, sine(700 + i * 90, 1300 + i * 120, 0.07, expEnv(0.002, 45)), t, 0.22)); return o; })();
 fs.mkdirSync('sfx', { recursive: true });
 for (const [k, v] of Object.entries(sfx)) wav(`sfx/${k}.wav`, [v]);
 console.log('written music_bed.wav jingle.wav and', Object.keys(sfx).length, 'sfx');
