@@ -1,0 +1,385 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep10_01_bima_hidup",
+   "t": 0.7,
+   "speaker": "bima",
+   "text": "Adonannya HIDUP!"
+  },
+  {
+   "id": "ep10_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep10_03_bima_kaki",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Rotinya punya KAKI, mau kabur!"
+  },
+  {
+   "id": "ep10_04_pakblok_hint",
+   "t": 9.2,
+   "speaker": "pakblok",
+   "text": "Rahasianya RAGI. Coba satu pakai, satu tidak."
+  },
+  {
+   "id": "ep10_05_luna_coba",
+   "t": 12.55,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep10_06_luna_setup",
+   "t": 14.0,
+   "speaker": "luna",
+   "text": "Botol A: gula dan air hangat. Botol B: sama, tambah RAGI. Pasang BALON!"
+  },
+  {
+   "id": "ep10_07_luna_makan",
+   "t": 18.45,
+   "speaker": "luna",
+   "text": "Ada yang MAKAN gulanya."
+  },
+  {
+   "id": "ep10_08_bima_balon",
+   "t": 20.05,
+   "speaker": "bima",
+   "text": "Balon B MENGGELEMBUNG sendiri!"
+  },
+  {
+   "id": "ep10_09_luna_jawab",
+   "t": 21.85,
+   "speaker": "luna",
+   "text": "Ragi itu makhluk kecil. Dia makan gula dan mengeluarkan GAS. GAS itulah yang membuat adonan dan balon mengembang."
+  },
+  {
+   "id": "ep10_10_pakblok_final",
+   "t": 27.45,
+   "speaker": "pakblok",
+   "text": "Masih kurang SATU TIM untuk menyalakannya."
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "blub",
+   "t": 0.3,
+   "gain": 0.6
+  },
+  {
+   "id": "blub",
+   "t": 0.8,
+   "gain": 0.6
+  },
+  {
+   "id": "crack",
+   "t": 1.0,
+   "gain": 0.5
+  },
+  {
+   "id": "blub",
+   "t": 1.3,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_q",
+   "t": 1.1,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 1.45,
+   "gain": 0.4
+  },
+  {
+   "id": "step",
+   "t": 1.5,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 1.8,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 2.1,
+   "gain": 0.3
+  },
+  {
+   "id": "blub",
+   "t": 1.9,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_panic",
+   "t": 2.3,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 2.5,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "whoosh",
+   "t": 6.9,
+   "gain": 0.5
+  },
+  {
+   "id": "boing",
+   "t": 7.1,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek",
+   "t": 7.3,
+   "gain": 0.5
+  },
+  {
+   "id": "step",
+   "t": 7.25,
+   "gain": 0.45
+  },
+  {
+   "id": "step",
+   "t": 7.45,
+   "gain": 0.45
+  },
+  {
+   "id": "step",
+   "t": 7.65,
+   "gain": 0.45
+  },
+  {
+   "id": "step",
+   "t": 7.85,
+   "gain": 0.45
+  },
+  {
+   "id": "step",
+   "t": 8.05,
+   "gain": 0.45
+  },
+  {
+   "id": "step",
+   "t": 8.25,
+   "gain": 0.45
+  },
+  {
+   "id": "step",
+   "t": 8.45,
+   "gain": 0.45
+  },
+  {
+   "id": "kwek_long",
+   "t": 8.0,
+   "gain": 0.4
+  },
+  {
+   "id": "buyar",
+   "t": 8.85
+  },
+  {
+   "id": "page",
+   "t": 9.3,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 9.65,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 10.5,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 11.0,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 11.4,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 12.6
+  },
+  {
+   "id": "pop",
+   "t": 14.1,
+   "gain": 0.6
+  },
+  {
+   "id": "plop",
+   "t": 14.3,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 15.6,
+   "gain": 0.6
+  },
+  {
+   "id": "plop",
+   "t": 15.8,
+   "gain": 0.5
+  },
+  {
+   "id": "spray",
+   "t": 16.6,
+   "gain": 0.5
+  },
+  {
+   "id": "sparkle",
+   "t": 16.7,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 17.6,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 17.75,
+   "gain": 0.6
+  },
+  {
+   "id": "ding",
+   "t": 17.95,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_q",
+   "t": 18.3,
+   "gain": 0.5
+  },
+  {
+   "id": "bubbles",
+   "t": 18.5,
+   "gain": 0.6
+  },
+  {
+   "id": "blub",
+   "t": 18.9,
+   "gain": 0.5
+  },
+  {
+   "id": "blub",
+   "t": 19.3,
+   "gain": 0.5
+  },
+  {
+   "id": "blub",
+   "t": 19.7,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 20.1,
+   "gain": 0.5
+  },
+  {
+   "id": "riser",
+   "t": 20.2,
+   "gain": 0.35
+  },
+  {
+   "id": "ding",
+   "t": 21.0,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_happy",
+   "t": 21.3,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 21.9,
+   "gain": 0.4
+  },
+  {
+   "id": "holo",
+   "t": 23.4
+  },
+  {
+   "id": "bigsticker",
+   "t": 26.3
+  },
+  {
+   "id": "chime",
+   "t": 26.6,
+   "gain": 0.5
+  },
+  {
+   "id": "rumble_in",
+   "t": 27.4,
+   "gain": 0.8
+  },
+  {
+   "id": "thunder_far",
+   "t": 27.5,
+   "gain": 0.3
+  },
+  {
+   "id": "whoosh",
+   "t": 27.8,
+   "gain": 0.6
+  },
+  {
+   "id": "sparkle",
+   "t": 28.3,
+   "gain": 0.5
+  },
+  {
+   "id": "clank",
+   "t": 28.6,
+   "gain": 0.7
+  },
+  {
+   "id": "beep",
+   "t": 28.8,
+   "gain": 0.6
+  },
+  {
+   "id": "beep",
+   "t": 29.1,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_q",
+   "t": 29.4,
+   "gain": 0.7
+  },
+  {
+   "id": "chime",
+   "t": 29.6,
+   "gain": 0.6
+  }
+ ]
+}
