@@ -1,0 +1,399 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep07_01_bima_halo",
+   "t": 0.5,
+   "speaker": "bima",
+   "text": "HALOO!"
+  },
+  {
+   "id": "ep07_echo1",
+   "t": 1.75,
+   "speaker": "gua",
+   "text": "halo…"
+  },
+  {
+   "id": "ep07_echo2",
+   "t": 2.25,
+   "speaker": "gua",
+   "text": "halo…"
+  },
+  {
+   "id": "ep07_echo3",
+   "t": 2.7,
+   "speaker": "gua",
+   "text": "halo…"
+  },
+  {
+   "id": "ep07_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep07_03_bima_tiru",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Ada BIMA LAIN di dalam gua yang suka meniru!"
+  },
+  {
+   "id": "ep07_04_pakblok_hint",
+   "t": 9.2,
+   "speaker": "pakblok",
+   "text": "Dengar baik-baik. Suaranya PERGI ke mana?"
+  },
+  {
+   "id": "ep07_05_luna_coba",
+   "t": 11.85,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep07_06_luna_setup",
+   "t": 13.3,
+   "speaker": "luna",
+   "text": "Kotak A: Kwek bersuara di sawah terbuka. Kotak B: menghadap dinding batu."
+  },
+  {
+   "id": "ep07_07_bima_balik",
+   "t": 19.4,
+   "speaker": "bima",
+   "text": "Kweknya BALIK lagi! Makin banyak!"
+  },
+  {
+   "id": "ep07_08_luna_jawab",
+   "t": 21.9,
+   "speaker": "luna",
+   "text": "Suara jalan lewat udara, kena dinding keras, lalu MEMANTUL balik ke telinga kita. Itu namanya gema."
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "whoosh",
+   "t": 0.55,
+   "gain": 0.35
+  },
+  {
+   "id": "kwek_panic",
+   "t": 1.35,
+   "gain": 0.6
+  },
+  {
+   "id": "whoosh",
+   "t": 1.7,
+   "gain": 0.3
+  },
+  {
+   "id": "kwek_q",
+   "t": 2.3,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "whoosh",
+   "t": 6.9,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.1,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.4,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.7,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 8.0,
+   "gain": 0.5
+  },
+  {
+   "id": "buyar",
+   "t": 8.85
+  },
+  {
+   "id": "page",
+   "t": 9.35,
+   "gain": 0.5
+  },
+  {
+   "id": "clap",
+   "t": 10.85,
+   "gain": 0.8
+  },
+  {
+   "id": "whoosh",
+   "t": 11.0,
+   "gain": 0.4
+  },
+  {
+   "id": "clap_far",
+   "t": 11.4,
+   "gain": 0.6
+  },
+  {
+   "id": "clap_far",
+   "t": 11.85,
+   "gain": 0.35
+  },
+  {
+   "id": "ding",
+   "t": 11.5,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 11.9
+  },
+  {
+   "id": "whoosh",
+   "t": 13.1,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 13.2,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 13.35,
+   "gain": 0.8
+  },
+  {
+   "id": "kwek",
+   "t": 14.4,
+   "gain": 0.9
+  },
+  {
+   "id": "whoosh",
+   "t": 14.45,
+   "gain": 0.3
+  },
+  {
+   "id": "whoosh",
+   "t": 15.2,
+   "gain": 0.4
+  },
+  {
+   "id": "tok",
+   "t": 15.45,
+   "gain": 0.8
+  },
+  {
+   "id": "kwek",
+   "t": 16.2,
+   "gain": 0.9
+  },
+  {
+   "id": "whoosh",
+   "t": 16.25,
+   "gain": 0.3
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 16.72
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 17.17
+  },
+  {
+   "id": "sparkle",
+   "t": 16.7,
+   "gain": 0.4
+  },
+  {
+   "id": "kwek",
+   "t": 17.7,
+   "gain": 0.85
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 18.2,
+   "gain": 0.9
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 18.65,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek",
+   "t": 18.05,
+   "gain": 0.85
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 18.55,
+   "gain": 0.9
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 19.0,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek",
+   "t": 18.35,
+   "gain": 0.85
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 18.85,
+   "gain": 0.9
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 19.3,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek",
+   "t": 18.6,
+   "gain": 0.85
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 19.1,
+   "gain": 0.9
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 19.55,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek",
+   "t": 18.8,
+   "gain": 0.85
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 19.3,
+   "gain": 0.9
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 19.75,
+   "gain": 0.7
+  },
+  {
+   "id": "boing",
+   "t": 19.65,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_panic",
+   "t": 19.7,
+   "gain": 0.5
+  },
+  {
+   "id": "holo",
+   "t": 22.6
+  },
+  {
+   "id": "bigsticker",
+   "t": 26.3
+  },
+  {
+   "id": "chime",
+   "t": 27.0,
+   "gain": 0.5
+  },
+  {
+   "id": "step",
+   "t": 27.35,
+   "gain": 0.4
+  },
+  {
+   "id": "step",
+   "t": 27.55,
+   "gain": 0.4
+  },
+  {
+   "id": "kwek",
+   "t": 27.75,
+   "gain": 0.9
+  },
+  {
+   "id": "whoosh",
+   "t": 27.8,
+   "gain": 0.3
+  },
+  {
+   "id": "kwek_echo1",
+   "t": 28.25,
+   "gain": 1.0
+  },
+  {
+   "id": "tok",
+   "t": 28.33,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_echo2",
+   "t": 28.5,
+   "gain": 0.9
+  },
+  {
+   "id": "tok",
+   "t": 28.58,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_echo3",
+   "t": 28.75,
+   "gain": 0.8
+  },
+  {
+   "id": "tok",
+   "t": 28.83,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_echo3",
+   "t": 29.0,
+   "gain": 0.55
+  },
+  {
+   "id": "tok",
+   "t": 29.08,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_q",
+   "t": 29.15,
+   "gain": 0.7
+  },
+  {
+   "id": "chime",
+   "t": 29.55,
+   "gain": 0.6
+  }
+ ]
+}

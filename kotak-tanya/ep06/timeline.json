@@ -1,0 +1,367 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep06_01_bima_sedih",
+   "t": 1.3,
+   "speaker": "bima",
+   "text": "Kenapa yang ini SEDIH?!"
+  },
+  {
+   "id": "ep06_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep06_03_bima_kangen",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Dia KANGEN temannya yang di luar!"
+  },
+  {
+   "id": "ep06_04_pakblok_hint",
+   "t": 9.4,
+   "speaker": "pakblok",
+   "text": "Dua-duanya disiram. Bedanya cuma SATU."
+  },
+  {
+   "id": "ep06_05_luna_coba",
+   "t": 11.75,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep06_06_luna_setup",
+   "t": 13.15,
+   "speaker": "luna",
+   "text": "Kotak A dekat jendela. Kotak B di lemari tertutup. Disiram sama banyak."
+  },
+  {
+   "id": "ep06_07_bima_pucat",
+   "t": 19.3,
+   "speaker": "bima",
+   "text": "Yang di lemari PUCAT, miring cari cahaya!"
+  },
+  {
+   "id": "ep06_08_luna_jawab",
+   "t": 21.9,
+   "speaker": "luna",
+   "text": "Air saja tidak cukup. Tanaman masak makanannya sendiri dari CAHAYA matahari. Tanpa cahaya, dia kelaparan!"
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "kwek_sad",
+   "t": 0.5,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 1.35,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_q",
+   "t": 2.0,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "whoosh",
+   "t": 6.9,
+   "gain": 0.5
+  },
+  {
+   "id": "boing",
+   "t": 7.2,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.4,
+   "gain": 0.5
+  },
+  {
+   "id": "boing",
+   "t": 7.7,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.9,
+   "gain": 0.5
+  },
+  {
+   "id": "buyar",
+   "t": 8.85
+  },
+  {
+   "id": "page",
+   "t": 9.6,
+   "gain": 0.5
+  },
+  {
+   "id": "drip",
+   "t": 9.9,
+   "gain": 0.7
+  },
+  {
+   "id": "drip",
+   "t": 10.2,
+   "gain": 0.7
+  },
+  {
+   "id": "drip",
+   "t": 10.5,
+   "gain": 0.7
+  },
+  {
+   "id": "whoosh",
+   "t": 10.8,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 11.1,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 11.8
+  },
+  {
+   "id": "step",
+   "t": 13.05,
+   "gain": 0.3
+  },
+  {
+   "id": "tok",
+   "t": 13.1,
+   "gain": 0.7
+  },
+  {
+   "id": "step",
+   "t": 13.26,
+   "gain": 0.3
+  },
+  {
+   "id": "tok",
+   "t": 13.3,
+   "gain": 0.7
+  },
+  {
+   "id": "step",
+   "t": 13.47,
+   "gain": 0.3
+  },
+  {
+   "id": "tok",
+   "t": 13.5,
+   "gain": 0.7
+  },
+  {
+   "id": "step",
+   "t": 13.68,
+   "gain": 0.3
+  },
+  {
+   "id": "tok",
+   "t": 13.7,
+   "gain": 0.7
+  },
+  {
+   "id": "step",
+   "t": 13.89,
+   "gain": 0.3
+  },
+  {
+   "id": "tok",
+   "t": 13.9,
+   "gain": 0.7
+  },
+  {
+   "id": "ding",
+   "t": 14.0,
+   "gain": 0.5
+  },
+  {
+   "id": "step",
+   "t": 14.1,
+   "gain": 0.3
+  },
+  {
+   "id": "drip",
+   "t": 14.7,
+   "gain": 0.8
+  },
+  {
+   "id": "drip",
+   "t": 14.9,
+   "gain": 0.8
+  },
+  {
+   "id": "drip",
+   "t": 15.1,
+   "gain": 0.8
+  },
+  {
+   "id": "drip",
+   "t": 15.7,
+   "gain": 0.8
+  },
+  {
+   "id": "drip",
+   "t": 15.9,
+   "gain": 0.8
+  },
+  {
+   "id": "drip",
+   "t": 16.1,
+   "gain": 0.8
+  },
+  {
+   "id": "tok",
+   "t": 16.5,
+   "gain": 0.9
+  },
+  {
+   "id": "whoosh",
+   "t": 17.25,
+   "gain": 0.5
+  },
+  {
+   "id": "riser",
+   "t": 17.25,
+   "gain": 0.4
+  },
+  {
+   "id": "sunpop",
+   "t": 17.3,
+   "gain": 0.7
+  },
+  {
+   "id": "pop",
+   "t": 17.3,
+   "gain": 0.6
+  },
+  {
+   "id": "sunpop",
+   "t": 17.9,
+   "gain": 0.7
+  },
+  {
+   "id": "pop",
+   "t": 17.9,
+   "gain": 0.6
+  },
+  {
+   "id": "sunpop",
+   "t": 18.5,
+   "gain": 0.7
+  },
+  {
+   "id": "pop",
+   "t": 18.5,
+   "gain": 0.6
+  },
+  {
+   "id": "sunpop",
+   "t": 18.5,
+   "gain": 0.7
+  },
+  {
+   "id": "tok",
+   "t": 19.1,
+   "gain": 0.9
+  },
+  {
+   "id": "crack",
+   "t": 19.15,
+   "gain": 0.25
+  },
+  {
+   "id": "kwek_q",
+   "t": 19.4,
+   "gain": 0.7
+  },
+  {
+   "id": "boing",
+   "t": 19.8,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_q",
+   "t": 20.0,
+   "gain": 0.6
+  },
+  {
+   "id": "holo",
+   "t": 22.6
+  },
+  {
+   "id": "bigsticker",
+   "t": 26.6
+  },
+  {
+   "id": "chime",
+   "t": 27.2,
+   "gain": 0.5
+  },
+  {
+   "id": "step",
+   "t": 27.6,
+   "gain": 0.4
+  },
+  {
+   "id": "step",
+   "t": 27.85,
+   "gain": 0.4
+  },
+  {
+   "id": "step",
+   "t": 28.1,
+   "gain": 0.4
+  },
+  {
+   "id": "tok",
+   "t": 28.4,
+   "gain": 0.7
+  },
+  {
+   "id": "sunpop",
+   "t": 28.7,
+   "gain": 0.8
+  },
+  {
+   "id": "pop",
+   "t": 29.0,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek_happy",
+   "t": 29.1
+  },
+  {
+   "id": "chime",
+   "t": 29.5,
+   "gain": 0.6
+  }
+ ]
+}
