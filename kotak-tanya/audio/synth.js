@@ -107,6 +107,11 @@ sfx.blub = (() => { const o = mk(0.6); add(o, sine(520, 140, 0.28, expEnv(0.004,
 sfx.splash = (() => { const o = mk(0.6); add(o, noise(0.5, 0.35, (t) => Math.exp(-t * 9) * (1 - Math.exp(-t * 300))), 0, 0.7); add(o, sine(300, 120, 0.15, expEnv(0.002, 20)), 0, 0.4); return o; })();
 sfx.plop = (() => { const o = mk(0.35); add(o, sine(380, 180, 0.14, expEnv(0.003, 22)), 0, 0.55); add(o, noise(0.12, 0.3, expEnv(0.002, 50)), 0, 0.3); return o; })();
 sfx.bubbles = (() => { const o = mk(1.2); [0, 0.14, 0.31, 0.45, 0.66, 0.8, 1.0].forEach((t, i) => add(o, sine(700 + i * 90, 1300 + i * 120, 0.07, expEnv(0.002, 45)), t, 0.22)); return o; })();
+// EP5: spray (hiss), sneeze, sparkle, drip
+sfx.spray = (() => { const o = mk(1.6); add(o, noise(0.32, 1.5, (t) => (1 - Math.exp(-t * 30)) * (t < 1.3 ? 1 : Math.exp(-(t - 1.3) * 12)) * (0.85 + 0.15 * Math.sin(t * 37))), 0, 0.55); return o; })();
+sfx.sneeze = (() => { const o = mk(0.9); add(o, noise(0.25, 0.22, (t) => Math.exp(-t * 14)), 0, 0.5); add(o, sine(640, 260, 0.3, expEnv(0.01, 7)), 0.08, 0.6); add(o, noise(0.5, 0.35, (t) => (1 - Math.exp(-t * 200)) * Math.exp(-t * 11)), 0.22, 0.7); add(o, sine(300, 180, 0.2, expEnv(0.005, 12)), 0.22, 0.4); return o; })();
+sfx.sparkle = (() => { const o = mk(1.0); [1568, 1976, 2349, 2637, 3136, 3520, 3951].forEach((f, i) => add(o, sine(f, f, 0.14, expEnv(0.004, 18)), i * 0.07, 0.22)); return o; })();
+sfx.drip = (() => { const o = mk(0.3); add(o, sine(1400, 700, 0.09, expEnv(0.002, 50)), 0, 0.5); return o; })();
 fs.mkdirSync('sfx', { recursive: true });
 for (const [k, v] of Object.entries(sfx)) wav(`sfx/${k}.wav`, [v]);
 console.log('written music_bed.wav jingle.wav and', Object.keys(sfx).length, 'sfx');

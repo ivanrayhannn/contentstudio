@@ -1,0 +1,390 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep05_01_bima_pelangi",
+   "t": 1.3,
+   "speaker": "bima",
+   "text": "Pak Blok punya PELANGI?!"
+  },
+  {
+   "id": "ep05_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep05_03_bima_selang",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Pak Blok nyimpen pelangi di dalam SELANG!"
+  },
+  {
+   "id": "ep05_04_pakblok_hint",
+   "t": 9.4,
+   "speaker": "pakblok",
+   "text": "Coba lihat, mataharinya ada di mana?"
+  },
+  {
+   "id": "ep05_05_luna_coba",
+   "t": 11.75,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep05_06_luna_setup",
+   "t": 13.15,
+   "speaker": "luna",
+   "text": "Kotak A semprot di tempat teduh. Kotak B membelakangi matahari."
+  },
+  {
+   "id": "ep05_07_bima_teduh",
+   "t": 17.0,
+   "speaker": "bima",
+   "text": "Yang teduh nggak ada pelangi!"
+  },
+  {
+   "id": "ep05_08_bima_muncul",
+   "t": 18.6,
+   "speaker": "bima",
+   "text": "Muncul! Hilang! Muncul lagi!"
+  },
+  {
+   "id": "ep05_09_luna_jawab",
+   "t": 21.5,
+   "speaker": "luna",
+   "text": "Cahaya matahari itu putih, tapi isinya banyak WARNA. Tetesan air membelokkan cahaya, warnanya terpisah jadi pelangi!"
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "spray",
+   "t": 0.0,
+   "gain": 0.35
+  },
+  {
+   "id": "spray",
+   "t": 1.45,
+   "gain": 0.35
+  },
+  {
+   "id": "sparkle",
+   "t": 0.4,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek_q",
+   "t": 0.9,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 1.35,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "whoosh",
+   "t": 7.45,
+   "gain": 0.5
+  },
+  {
+   "id": "sparkle",
+   "t": 7.6
+  },
+  {
+   "id": "pop",
+   "t": 7.6,
+   "gain": 0.6
+  },
+  {
+   "id": "sparkle",
+   "t": 8.2,
+   "gain": 0.6
+  },
+  {
+   "id": "buyar",
+   "t": 8.85
+  },
+  {
+   "id": "page",
+   "t": 9.6,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 10.15,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 10.3,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 10.9,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 11.8
+  },
+  {
+   "id": "step",
+   "t": 13.05,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.26,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.47,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.68,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.89,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 14.1,
+   "gain": 0.3
+  },
+  {
+   "id": "tok",
+   "t": 13.1,
+   "gain": 0.7
+  },
+  {
+   "id": "tok",
+   "t": 13.3,
+   "gain": 0.7
+  },
+  {
+   "id": "tok",
+   "t": 13.5,
+   "gain": 0.7
+  },
+  {
+   "id": "tok",
+   "t": 13.7,
+   "gain": 0.7
+  },
+  {
+   "id": "ding",
+   "t": 14.0,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 14.05,
+   "gain": 0.6
+  },
+  {
+   "id": "spray",
+   "t": 14.5,
+   "gain": 0.5
+  },
+  {
+   "id": "spray",
+   "t": 15.2,
+   "gain": 0.5
+  },
+  {
+   "id": "spray",
+   "t": 15.9,
+   "gain": 0.5
+  },
+  {
+   "id": "spray",
+   "t": 16.5,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_q",
+   "t": 16.3,
+   "gain": 0.5
+  },
+  {
+   "id": "riser",
+   "t": 17.0,
+   "gain": 0.45
+  },
+  {
+   "id": "spray",
+   "t": 17.05,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 18.5,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 19.95,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 21.4,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 22.85,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 24.3,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 25.75,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 27.2,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 28.65,
+   "gain": 0.3
+  },
+  {
+   "id": "kwek_q",
+   "t": 17.6,
+   "gain": 0.6
+  },
+  {
+   "id": "sparkle",
+   "t": 17.7,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_happy",
+   "t": 18.6
+  },
+  {
+   "id": "sparkle",
+   "t": 18.6,
+   "gain": 0.8
+  },
+  {
+   "id": "kwek_sad",
+   "t": 19.25,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek_happy",
+   "t": 19.95
+  },
+  {
+   "id": "sparkle",
+   "t": 19.95,
+   "gain": 0.8
+  },
+  {
+   "id": "ding",
+   "t": 20.0,
+   "gain": 0.5
+  },
+  {
+   "id": "holo",
+   "t": 22.2
+  },
+  {
+   "id": "bigsticker",
+   "t": 26.2
+  },
+  {
+   "id": "chime",
+   "t": 27.0,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_happy",
+   "t": 27.7,
+   "gain": 0.8
+  },
+  {
+   "id": "drip",
+   "t": 27.8,
+   "gain": 0.6
+  },
+  {
+   "id": "drip",
+   "t": 28.1,
+   "gain": 0.6
+  },
+  {
+   "id": "drip",
+   "t": 28.35,
+   "gain": 0.6
+  },
+  {
+   "id": "drip",
+   "t": 28.6,
+   "gain": 0.6
+  },
+  {
+   "id": "drip",
+   "t": 29.6,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_q",
+   "t": 28.45,
+   "gain": 0.7
+  },
+  {
+   "id": "sneeze",
+   "t": 28.85
+  },
+  {
+   "id": "splash",
+   "t": 28.9,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek",
+   "t": 29.45,
+   "gain": 0.8
+  },
+  {
+   "id": "chime",
+   "t": 29.5,
+   "gain": 0.6
+  }
+ ]
+}
