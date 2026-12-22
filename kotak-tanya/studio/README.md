@@ -1,33 +1,87 @@
 # KOTAK TANYA Studio — editor suara & subtitle (web, Python/Flask)
 
-Editor berbasis web untuk mengubah **baris suara (VO)** dan **subtitle per kata** sebuah episode tanpa menyentuh kode, lalu mix ulang audio dalam hitungan detik, atau render ulang penuh.
+Editor berbasis web untuk mengubah **baris suara (VO)** dan **subtitle per kata** sebuah episode tanpa menyentuh kode, lalu mix ulang audio dalam hitungan detik, atau render ulang penuh. Pratinjau subtitle memakai `lib/overlay.js` dan pratinjau mulut memakai `lib/avatar.js` — kode yang sama dengan render, jadi yang terlihat di studio = hasil render.
+
+![Studio](screenshot.png)
 
 ## Menjalankan
 ```bash
 cd kotak-tanya
+python3 -m venv studio/.venv && studio/.venv/bin/pip install flask edge-tts   # sekali
 studio/.venv/bin/python studio/app.py        # http://127.0.0.1:5173
 ```
-Dependensi: Python 3.10+ dengan `flask` (sudah terpasang di `studio/.venv`), `espeak-ng`, `ffmpeg`/`ffprobe`, Node 22 + `node_modules/three` + Playwright Chromium (untuk tombol Render).
+Dependensi: Python 3.10+ (`flask`; `edge-tts` opsional), `espeak-ng`, `ffmpeg`/`ffprobe`, Node 22 + `node_modules/three` + Playwright Chromium (untuk tombol Render).
 Port lain: `PORT=8080 studio/.venv/bin/python studio/app.py`.
 
+Variabel lingkungan opsional: `KT_ROOT` (root proyek lain, dipakai uji), `KT_UPLOADS`, `KT_VOICES`, `KT_SECRETS`, `ELEVENLABS_API_KEY`.
+
 ## Alur kerja
-1. **Pilih baris** — klik blok di timeline atau baris di tabel *Baris suara*.
-2. **Edit** di panel kanan:
-   - *Teks suara* (yang dibaca TTS) dan *Teks subtitle* (opsional, kalau ingin subtitle berbeda dari ucapan).
-   - *Mulai (detik)* — atau **seret blok** di timeline (snap 0,05 s).
-   - *Override suara* per baris (varian espeak `id+m3`, `id+f2`, …, pitch, kecepatan, jeda). Tanpa override, profil pembicara di tab *Profil suara* yang dipakai.
-   - **👂 Coba TTS** mendengar tanpa menyimpan → **♻ Regenerasi TTS** menulis ulang `audio/vo/<id>.wav`.
-   - **📁 Unggah rekaman** (WAV/MP3/M4A) menggantikan TTS baris itu — otomatis di-trim, loudnorm −16 LUFS, 48 kHz mono. Ini jalur untuk suara asli/neural dari luar.
-   - *Waktu per kata* — centang **manual** untuk menggeser kapan tiap kata di-highlight (default dibagi otomatis menurut panjang kata, sama persis dengan render).
-3. **💾 Simpan** → menulis `epXX/timeline.json` (cadangan otomatis di `epXX/backups/`).
-4. **🎚️ Mix ulang audio** (±5 detik) → envelope lip-sync + mix 60 layer + mux ke render terakhir → `epXX_studio_mix.mp4`. Pemutar langsung memuat hasilnya.
-5. **🎬 Render pratinjau bersih** (±3 menit, sekali saja) → video **tanpa subtitle**; setelah itu subtitle digambar langsung di browser memakai `lib/overlay.js` yang sama dengan render, jadi setiap perubahan teks/waktu kata terlihat seketika (WYSIWYG) tanpa render ulang.
-6. **🚀 Render final** → render penuh + mix, menimpa MP4 final episode.
-7. **⬇ SRT** → ekspor subtitle (teks subtitle, tanpa jingle) untuk upload ke YouTube sebagai closed caption.
+1. **Pilih episode** — tombol `EP 01 · judul` di header membuka daftar episode (`epNN/` yang punya `timeline.json`) dengan jumlah baris, durasi, pembicara, dan status render (render diam / pratinjau bersih / mix / final). Episode terpilih tersimpan di URL (`#ep02`). Pindah episode dengan perubahan belum disimpan akan ditanya dulu.
+2. **Pilih baris** — klik blok di timeline atau baris di tabel *Baris suara*.
+3. **Timeline** — setiap blok memperlihatkan **waveform** audionya dan **pita level mulut** (0/1/2 per frame, algoritma sama dengan `audio/envelopes.js`).
+   - **Seret blok** → geser waktu mulai (snap 0,05 s).
+   - **Seret ujung kanan** → ubah durasi: audio di-*stretch* dengan `ffmpeg atempo` (nada tetap, 0,5–2×) dari salinan asli, jadi stretch berulang tidak menumpuk artefak. **Seret ujung kiri** → mulai bergeser, akhir tetap. Faktor tempo tampil di tabel (`×1.30`) dan bisa dikembalikan lewat tombol *kembalikan* di panel kanan.
+   - Zoom `− +` / *pas*; klik area kosong memindahkan playhead.
+4. **Undo / redo** — tombol ↶ ↷ di header, `Ctrl+Z` / `Ctrl+Shift+Z` (atau `Ctrl+Y`). Mencakup teks, subtitle, waktu, geser/stretch blok, batas kata, SFX, override suara, tambah/hapus baris. Pengetikan beruntun digabung jadi satu langkah. (Regenerasi TTS dan unggah rekaman menimpa file audio, jadi tidak masuk undo.)
+5. **Panel kanan**:
+   - **Waveform baris** besar dengan segmen per kata, pita level mulut, dan playhead. Klik = pindah playhead ke posisi itu; **klik ganda** = mode waktu kata manual; pada mode manual **garis batas kata bisa diseret** langsung di waveform (tabel *Waktu per kata* ikut berubah).
+   - *Teks suara* (dibaca TTS) dan *Teks subtitle* (opsional, kalau ingin subtitle berbeda dari ucapan).
+   - *Override suara* per baris: pilih **mesin** (espeak / Edge / ElevenLabs / rekaman) dan parameternya khusus baris ini. Tanpa override, profil pembicara di tab *Profil suara* yang dipakai.
+   - **👂 Coba TTS** mendengar tanpa menyimpan → **♻ Regenerasi TTS** menulis ulang `audio/vo/<id>.wav` memakai mesin dari profil/override.
+   - **📁 Unggah rekaman** (WAV/MP3/M4A) menggantikan TTS baris itu — otomatis di-trim, loudnorm −16 LUFS, 48 kHz mono.
+6. **Pratinjau mulut** (di bawah pemutar) — wajah Bima, Luna, Pak Blok digambar dengan `drawFace` dari `lib/avatar.js`; mulut membuka mengikuti level audio baris pada waktu playhead (yang sedang bicara disorot). Ekspresi bisa dipilih untuk pratinjau. Ini memperlihatkan lip-sync yang akan dirender **tanpa** menunggu render 3D.
+7. **💾 Simpan** (`Ctrl+S`) → menulis `epXX/timeline.json` (cadangan otomatis di `epXX/backups/`).
+8. **🎚️ Mix ulang audio** (±5 detik) → envelope lip-sync + mix 60 layer + mux ke render terakhir → `epXX_studio_mix.mp4`. Pemutar langsung memuat hasilnya.
+9. **🎬 Render pratinjau bersih** (±3 menit, sekali saja) → video **tanpa subtitle**; setelah itu subtitle digambar langsung di browser (WYSIWYG) tanpa render ulang.
+10. **🚀 Render final** → render penuh + mix, menimpa MP4 final episode.
+11. **⬇ SRT** → ekspor subtitle (teks subtitle, tanpa jingle) untuk closed caption YouTube.
+
+Pintasan: `Spasi` putar/jeda · `← →` geser 1 frame (`Shift` = 1 s) · `Del` hapus baris terpilih · `Esc` batal pilih.
 
 Tab **SFX**: ubah waktu/jenis/gain efek suara, tambah di posisi playhead, hapus. Tab **Log**: keluaran mix/render.
 
+## Mesin suara (TTS) — `studio/tts.py`
+Satu adaptor dengan beberapa provider; semua lewat pipeline normalisasi yang sama (trim hening → loudnorm → 48 kHz mono), jadi mix/render tidak peduli mesin mana yang dipakai.
+
+| Provider | Keterangan | Butuh |
+| --- | --- | --- |
+| `espeak` | espeak-ng lokal, cepat, robotik (bawaan) | `espeak-ng` |
+| `edge` | Microsoft Edge neural TTS (suara `id-ID-ArdiNeural`, `id-ID-GadisNeural`), gratis | `pip install edge-tts`, akses ke `speech.platform.bing.com` |
+| `elevenlabs` | ElevenLabs API (`eleven_multilingual_v2`), kualitas tinggi | kunci API, akses ke `api.elevenlabs.io` |
+| `recording` | pembicara memakai rekaman manusia — tidak ada sintesis | file dari *Unggah rekaman* / *Rekaman batch* |
+
+- Tab **Profil suara**: per pembicara pilih mesin + parameternya (parameter semua mesin disimpan di `voices.json`, jadi berpindah mesin tidak menghapus setelan mesin lain). Status mesin (● tersedia / ○ tidak) tampil di atas. **👂 contoh** memutar kalimat uji dengan profil itu.
+- **Kunci API** ElevenLabs diisi di kotak *Kunci API* → disimpan ke `studio/.secrets.json` (di-ignore git, `chmod 600`) atau lewat variabel lingkungan `ELEVENLABS_API_KEY`. Kunci **tidak pernah** dikirim balik ke browser dan tidak boleh masuk repo.
+- Di sesi cloud tanpa akses jaringan ke Bing/ElevenLabs, mesin itu akan gagal dengan pesan jelas di toast; pakai espeak atau rekaman.
+- Format `voices.json`: `{ "bima": { "label", "provider": "espeak", "espeak": {...}, "edge": {...}, "elevenlabs": {...} } }`. File lama yang datar (`{voice,pitch,speed,...}`) tetap terbaca sebagai espeak.
+
+### Rekaman batch (tab **Rekaman batch**)
+1. Unduh **naskah** `.txt`/`.csv` (satu baris per VO, lengkap dengan nama file yang diharapkan).
+2. Rekam tiap baris sebagai file terpisah bernama `<id>.wav` (mp3/m4a/ogg/flac juga boleh). Nama longgar juga dikenali: `03.wav` → `03_bima_hantu`, `05 luna coba.wav` → `05_luna_coba`.
+3. Tarik file-file (atau satu `.zip`) ke kotak unggah. Setiap yang cocok dinormalkan dan menggantikan VO baris itu; baris ditandai `🎙 rekaman` di tabel dan garis putus-putus di timeline. Yang tidak cocok dilaporkan.
+
+## Uji otomatis (Playwright, headless)
+```bash
+studio/tests/run.sh          # KEEP=1 untuk menyimpan folder sementara + server.log
+```
+Skrip menyalin proyek ke folder sementara (episode, audio, `voices.json`; `lib/assets/node_modules` di-symlink), menjalankan server di port 5199, lalu `studio/tests/ui.test.mjs` mengecek 52 hal: muat episode & waveform, pemilih episode, undo/redo, geser & stretch blok, batas kata di waveform, pratinjau mulut, provider TTS & kunci, override per baris, rekaman batch, tambah/hapus/simpan, SRT, mix. Timeline/audio asli tidak tersentuh. Screenshot terakhir ditulis ke `studio/screenshot.png`.
+
+## Endpoint
+| Method & path | Fungsi |
+| --- | --- |
+| `GET /api/episodes` | daftar episode + judul, jumlah baris, status render |
+| `GET /api/ep/<ep>` · `PUT /api/ep/<ep>/timeline` | muat / simpan timeline (field sementara `dur`, `stretch=1`, `voice` kosong dibuang) |
+| `GET /api/vo/<id>/analysis` | peaks waveform (100/detik) + level mulut per frame (sama dengan `envelopes.js`) |
+| `POST /api/ep/<ep>/vo/<id>/stretch` `{tempo}` atau `{dur}` | ubah durasi audio (atempo dari salinan asli di `studio/uploads/originals/`) |
+| `POST /api/ep/<ep>/vo/<id>/tts` · `/upload` · `POST /api/ep/<ep>/vo` · `DELETE …/vo/<id>` | regenerasi / unggah / tambah / hapus baris |
+| `POST /api/ep/<ep>/vo/batch` (multipart `files`, boleh `.zip`) | rekaman batch |
+| `GET /api/ep/<ep>/script.txt|csv` · `GET /api/ep/<ep>/srt` | naskah rekaman · subtitle |
+| `GET /api/tts/providers` · `POST /api/tts/preview` · `POST /api/tts/secret` | status mesin & daftar suara · coba TTS · simpan kunci |
+| `GET/PUT /api/voices` | profil suara |
+| `POST /api/ep/<ep>/mix` · `POST /api/ep/<ep>/render?kind=clean|final` · `GET /api/job/<id>` | mix / render / status job |
+
 ## Catatan
-- Pratinjau lip-sync mulut mengikuti audio baru hanya setelah render ulang (mulut dirender 3D); mix ulang sudah cukup untuk mengecek timing suara/subtitle.
-- Mengganti mesin TTS (mis. Edge TTS / ElevenLabs) cukup di `app.py` fungsi `synth_espeak` — antarmuka dan pipeline lain tidak berubah. Unggah rekaman sudah bisa dipakai sekarang untuk suara neural dari luar.
+- Pratinjau lip-sync di **video** mengikuti audio baru hanya setelah render ulang (mulut dirender 3D); pratinjau mulut di studio sudah memakai audio terbaru, dan mix ulang cukup untuk mengecek timing suara/subtitle.
 - File VO dipakai bersama di `audio/vo/`; beri awalan episode pada id baris baru (studio sudah melakukannya: `ep02_luna_xxxx`).
+- Episode baru cukup punya `epNN/timeline.json` (+ `scene.js`/`index.html` untuk render); judul diambil dari `timeline.title` atau kutipan di heading `DELIVERY.md` / `SCENE-TABLE.md`.
+- Tautan dari aplikasi Next.js (Studio Cerita): isi `KOTAK_TANYA_STUDIO_URL` di `.env` → muncul di sidebar sebagai *Video Studio · Kotak Tanya*.

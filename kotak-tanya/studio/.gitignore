@@ -1,0 +1,5 @@
+.secrets.json
+.venv/
+uploads/
+server.log
+__pycache__/
