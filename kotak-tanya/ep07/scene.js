@@ -216,7 +216,7 @@ export async function init(canvas, data) {
     if (t >= 16.8 && t < 21.9) OV.drawSmall(ctx, 'KOTAK B: dinding batu → suara MEMANTUL balik', t, 16.8, { x: 40, y: t < 17.6 ? 230 : 190, size: 28, fill: '#ff8a1f' });
     if (t >= 26.3 && t < 28.0) OV.drawSticker(ctx, 'MEMANTUL', t, 26.3, { x: 360, y: 760, size: 100, rot: -0.07, hold: 1.6 });
     if (t >= 28.25 && t < 29.6) { ['1', '2', '3', '4?!'].forEach((s, i) => { const t0 = 28.25 + i * 0.25; if (t >= t0) OV.drawSticker(ctx, s, t, t0, { x: 170 + i * 125, y: 330, size: 74, rot: (i % 2 ? 0.08 : -0.08), hold: 1.4 - i * 0.25 }); }); }
-    if (t >= 28.3) { OV.drawSmall(ctx, 'Coba di rumah: tepuk tangan di kamar mandi, lalu di kamar tidur. Beda?', t, 28.3, { x: 40, y: 955, size: 25 }); if (t >= 29.1) OV.drawSmall(ctx, 'Episode berikutnya: Sendok Warung Dicuri Magnet!', t, 29.1, { x: 40, y: 1000, size: 28, fill: '#ffe15a' }); }
+    if (t >= 28.3) { OV.drawSmall(ctx, 'Coba di rumah: tepuk tangan di kamar mandi vs kamar tidur', t, 28.3, { x: 40, y: 955, size: 23 }); if (t >= 29.1) OV.drawSmall(ctx, 'Episode berikutnya: Sendok Warung Dicuri Magnet!', t, 29.1, { x: 40, y: 1000, size: 28, fill: '#ffe15a' }); }
   }
   return { renderFrame(t, opts = {}) { update(t); renderer.render(scene, cam); if (opts.overlay === false) ctx.clearRect(0, 0, OV.W, OV.H); else overlay(t); octx.drawImage(canvas, 0, 0); octx.drawImage(ov, 0, 0); return out.toDataURL('image/jpeg', 0.93); }, scene, cam };
 }

@@ -1,0 +1,21 @@
+# EP 7 — "Suara Bima Menggema di Gua" — Scene Table (Gate 3)
+
+Lokasi: gua blok dekat sungai (x 3–10, z 8.5–14) + sawah terbuka (Kotak A) + dinding batu gua (Kotak B). Pemeran tetap: BIMA, LUNA, KWEK, PAK BLOK. Gelombang suara = cincin cyan (oranye saat teriak/tepuk) yang berjalan dan MEMANTUL dari dinding.
+
+| # | Waktu | Blok | Narasi / dialog | Gerakan Tokoh + Kata Pemicu | Kamera (angle · lens · light) + Emosi | HIDUP | SFX |
+|---|---|---|---|---|---|---|---|
+| 1 | 0–3 | HOOK | Bima: "HALOO!" → gua: "halo… halo… halo…" | Bima tangan jadi corong, badan condong pada "HALOO" (0.5); mundur condong ke belakang saat gema balik (1.7); Kwek mundur sembunyi di belakang Luna (1.3–1.6, LED panic→q); Luna menoleh ke Kwek | dari dalam gua gelap ke mulut gua · 35mm · siang keras dari belakang kamera; dolly-in pelan (penasaran) | napas idle, cincin suara pergi-balik, awan | whoosh, kwek_panic, kwek_q, VO echo ×3 |
+| 2 | 3–6 | STINGER | jingle | — | logo stage | konfeti | jingle |
+| 3 | 6–9.2 | TEBAKAN | Bima: "Ada BIMA LAIN di dalam gua yang suka meniru!" | Bima menghadap kamera, jempol ke belakang + kepala menoleh ke gua pada "BIMA LAIN" (6.25); WHIP 6.9: barisan 4 Bima kotak muncul di gua, meniru gerakan dengan jeda, buyar 8.85 | medium Bima · 40mm · siang; whip ke dalam gua (lucu) | Kwek LED q menatap | pop, whoosh, pop ×4, buyar |
+| 4 | 9.2–11.85 | PETUNJUK | Pak Blok: "Dengar baik-baik. Suaranya PERGI ke mana?" | Pak Blok maju ke mulut gua (8.9–9.25); tangan ke telinga pada "Dengar" (9.3); tepuk tangan (10.8) → cincin oranye masuk gua; menunjuk gua pada "ke mana" (11.05) | dari mulut gua menghadap Pak Blok · 35mm; ZOOM OBJEK 11.0: ikuti gelombang ke dinding belakang (frontal) · 45mm | burung, jemuran, cincin | page, clap, whoosh, clap_far ×2, ding |
+| 5 | 11.85–13.1 | — | Luna: "Coba dulu, yuk!" | Luna close, buku diangkat pada "Coba" | close-up Luna 85mm | kedip, napas | pop |
+| 6 | 13.1–15.2 | EKSPERIMEN A | Luna: "Kotak A: Kwek bersuara di sawah terbuka." | Kwek lari ke tengah sawah (12.4–13.0); "kwek" pada "bersuara" (14.4) → 8 cincin menyebar & hilang; Kwek miringkan kepala (bingung) 14.7; Bima angkat bahu | high wide sawah · 35mm · siang | air sawah berkilau, tunas | whoosh, ding, tok, kwek, whoosh |
+| 7 | 15.2–17.6 | EKSPERIMEN B | Luna: "Kotak B: menghadap dinding batu." | Kwek lari ke depan dinding batu (15.0–15.5); "kwek" pada "menghadap" (16.2) → cincin ke dinding & BALIK (16.7); Kwek loncat kecil senang (16.65), Luna & Bima menunjuk kaget (16.7) | profil Kwek menghadap dinding · 40mm | cincin pergi-balik, papan KOTAK B | tok, kwek, whoosh, kwek_echo ×2, sparkle |
+| 8 | 17.6–19.4 | EKSPERIMEN B+ | (tanpa VO) | Kwek "kwek" makin cepat 17.7/18.05/18.35/18.6/18.8 → gema menumpuk; Kwek mulai pusing 19.3 (goyang, LED dizzy, loncat panik) | dari dinding ke wajah Kwek, Bima & Luna di belakang · 45mm | cincin bertumpuk | kwek ×5 + echo ×10 |
+| 9 | 19.4–21.9 | REAKSI | Bima: "Kweknya BALIK lagi! Makin banyak!" | Bima menunjuk cincin balik pada "BALIK" (19.45); dua tangan melebar pada "Makin banyak" (20.5); Kwek pusing reda 21.3–21.9 | sama, push-in | Luna senang | boing, kwek_panic |
+| 10 | 21.9–24.6 | JAWABAN | Luna: "Suara jalan lewat udara, kena dinding keras, lalu MEMANTUL balik ke telinga kita. Itu namanya gema." | Luna buka buku pada "Suara" (21.9); tangan memantul-mantul pada "MEMANTUL" (24.2); Bima menyimak | dari depan Luna, Bima kanan · 42mm | kedip, napas | holo (22.6) |
+| 11 | 23.9–25.9 | ZOOM OBJEK hologram | (lanjut) | hologram MEMANTUL frontal | frontal 95mm, square ke papan | kedip hologram | — |
+| 12 | 25.9–27.5 | TWO-SHOT | (lanjut) + stiker MEMANTUL 26.3 | Bima bersorak menunjuk stiker (26.3); Luna kepala miring senang | two-shot 35mm | — | bigsticker, chime |
+| 13 | 27.5–30 | OUTRO | teks "Coba di rumah: tepuk tangan di kamar mandi vs kamar tidur" + teaser EP8 | Kwek lari ke mulut gua (27.3–27.6), "kwek" (27.75) → 4 cincin balik; Kwek menghitung dengan sayap 1-2-3-4?! (28.25–29.0), LED bingung; Luna & Bima melambai 29.0; CRANE OUT 29.2 | dari dalam gua ke Kwek · 45mm → crane ke atas bukit · 35mm (lega) | cincin, awan, sungai | step ×2, kwek, kwek_echo ×4, tok ×4, kwek_q, chime |
+
+Kata kunci MEMANTUL: label Kotak B (16.8) · caption (24.2) · hologram (22.6–27.4) · stiker (26.3) → ≥3×. Blok emas: 14.0–15.0 di atas batu depan gua (sudut kanan frame Kotak A).

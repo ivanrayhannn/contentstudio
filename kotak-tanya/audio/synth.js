@@ -112,6 +112,10 @@ sfx.spray = (() => { const o = mk(1.6); add(o, noise(0.32, 1.5, (t) => (1 - Math
 sfx.sneeze = (() => { const o = mk(0.9); add(o, noise(0.25, 0.22, (t) => Math.exp(-t * 14)), 0, 0.5); add(o, sine(640, 260, 0.3, expEnv(0.01, 7)), 0.08, 0.6); add(o, noise(0.5, 0.35, (t) => (1 - Math.exp(-t * 200)) * Math.exp(-t * 11)), 0.22, 0.7); add(o, sine(300, 180, 0.2, expEnv(0.005, 12)), 0.22, 0.4); return o; })();
 sfx.sparkle = (() => { const o = mk(1.0); [1568, 1976, 2349, 2637, 3136, 3520, 3951].forEach((f, i) => add(o, sine(f, f, 0.14, expEnv(0.004, 18)), i * 0.07, 0.22)); return o; })();
 sfx.drip = (() => { const o = mk(0.3); add(o, sine(1400, 700, 0.09, expEnv(0.002, 50)), 0, 0.5); return o; })();
+sfx.zing = (() => { const o = mk(0.35); add(o, sine(900, 2600, 0.22, expEnv(0.005, 9)), 0, 0.45); add(o, noise(0.04, 0.9, expEnv(0.001, 90)), 0.2, 0.5); add(o, sine(1400, 1100, 0.08, expEnv(0.001, 40)), 0.21, 0.5); return o; })(); // magnet snap: rising whistle + metallic click
+sfx.clank = (() => { const o = mk(0.25); add(o, sine(2200, 1900, 0.18, expEnv(0.001, 25)), 0, 0.4); add(o, sine(3100, 3000, 0.12, expEnv(0.001, 35)), 0, 0.25); add(o, noise(0.03, 0.9, expEnv(0.001, 120)), 0, 0.5); return o; })(); // metal on metal
+sfx.thud = (() => { const o = mk(0.2); add(o, sine(140, 60, 0.16, expEnv(0.002, 22)), 0, 0.9); add(o, noise(0.04, 0.9, expEnv(0.001, 110)), 0, 0.35); return o; })(); // soft repel / wood knock
+sfx.slide = (() => { const o = mk(0.5); add(o, noise(0.5, 0.9, (t) => Math.sin(Math.PI * t / 0.5) ** 2 * 0.5), 0, 0.5); add(o, sine(300, 900, 0.5, (t) => Math.sin(Math.PI * t / 0.5) ** 2 * 0.3), 0, 0.5); return o; })(); // Kwek sliding across the table
 fs.mkdirSync('sfx', { recursive: true });
 for (const [k, v] of Object.entries(sfx)) wav(`sfx/${k}.wav`, [v]);
 console.log('written music_bed.wav jingle.wav and', Object.keys(sfx).length, 'sfx');

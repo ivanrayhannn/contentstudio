@@ -1,0 +1,464 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep08_01_pakblok_loh",
+   "t": 1.0,
+   "speaker": "pakblok",
+   "text": "Loh? SENDOKKU ke mana?!"
+  },
+  {
+   "id": "ep08_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep08_03_bima_lapar",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Blok itu LAPAR, dia makan sendok!"
+  },
+  {
+   "id": "ep08_04_pakblok_hint",
+   "t": 9.2,
+   "speaker": "pakblok",
+   "text": "Coba tempel ke BENDA LAIN. Semua nempel?"
+  },
+  {
+   "id": "ep08_05_luna_coba",
+   "t": 11.85,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep08_06_luna_setup",
+   "t": 13.4,
+   "speaker": "luna",
+   "text": "Sendok logam, NEMPEL. Kayu, tidak. Plastik, tidak. Paku, NEMPEL KERAS!"
+  },
+  {
+   "id": "ep08_07_luna_kutub",
+   "t": 18.6,
+   "speaker": "luna",
+   "text": "Ujung yang ini TARIK, ujung satunya DORONG!"
+  },
+  {
+   "id": "ep08_08_bima_kwek",
+   "t": 21.3,
+   "speaker": "bima",
+   "text": "Kwek! Paruhmu KETARIK!"
+  },
+  {
+   "id": "ep08_09_luna_jawab",
+   "t": 23.0,
+   "speaker": "luna",
+   "text": "Blok itu MAGNET. Magnet hanya menarik benda dari logam tertentu, seperti besi. Kayu dan plastik tidak mau."
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "zing",
+   "t": 0.4,
+   "gain": 0.7
+  },
+  {
+   "id": "clank",
+   "t": 0.56,
+   "gain": 0.5
+  },
+  {
+   "id": "zing",
+   "t": 0.6,
+   "gain": 0.7
+  },
+  {
+   "id": "clank",
+   "t": 0.76,
+   "gain": 0.5
+  },
+  {
+   "id": "zing",
+   "t": 0.8,
+   "gain": 0.7
+  },
+  {
+   "id": "clank",
+   "t": 0.96,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_q",
+   "t": 0.95,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 1.05,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "whoosh",
+   "t": 6.9,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.1,
+   "gain": 0.45
+  },
+  {
+   "id": "pop",
+   "t": 7.4,
+   "gain": 0.45
+  },
+  {
+   "id": "pop",
+   "t": 7.7,
+   "gain": 0.45
+  },
+  {
+   "id": "pop",
+   "t": 8.0,
+   "gain": 0.45
+  },
+  {
+   "id": "tok",
+   "t": 7.25,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 7.55,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 7.85,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 8.15,
+   "gain": 0.5
+  },
+  {
+   "id": "buyar",
+   "t": 8.85
+  },
+  {
+   "id": "page",
+   "t": 9.3,
+   "gain": 0.4
+  },
+  {
+   "id": "zing",
+   "t": 9.5,
+   "gain": 0.5
+  },
+  {
+   "id": "clank",
+   "t": 9.62,
+   "gain": 0.4
+  },
+  {
+   "id": "tok",
+   "t": 10.0,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 11.0,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 11.05,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 11.15,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 11.25,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 11.35,
+   "gain": 0.5
+  },
+  {
+   "id": "ding",
+   "t": 11.45,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 11.9
+  },
+  {
+   "id": "whoosh",
+   "t": 13.1,
+   "gain": 0.4
+  },
+  {
+   "id": "boing",
+   "t": 12.55,
+   "gain": 0.4
+  },
+  {
+   "id": "boing",
+   "t": 12.9,
+   "gain": 0.4
+  },
+  {
+   "id": "tok",
+   "t": 13.1,
+   "gain": 0.6
+  },
+  {
+   "id": "zing",
+   "t": 13.55,
+   "gain": 0.7
+  },
+  {
+   "id": "clank",
+   "t": 13.68,
+   "gain": 0.6
+  },
+  {
+   "id": "ding",
+   "t": 13.75,
+   "gain": 0.5
+  },
+  {
+   "id": "thud",
+   "t": 14.8,
+   "gain": 0.5
+  },
+  {
+   "id": "thud",
+   "t": 15.9,
+   "gain": 0.5
+  },
+  {
+   "id": "zing",
+   "t": 16.95,
+   "gain": 0.9
+  },
+  {
+   "id": "clank",
+   "t": 17.05,
+   "gain": 0.8
+  },
+  {
+   "id": "kwek_panic",
+   "t": 17.1,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 17.2,
+   "gain": 0.5
+  },
+  {
+   "id": "clank",
+   "t": 18.42,
+   "gain": 0.4
+  },
+  {
+   "id": "clank",
+   "t": 18.5,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 18.5,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 18.55,
+   "gain": 0.3
+  },
+  {
+   "id": "zing",
+   "t": 18.9,
+   "gain": 0.6
+  },
+  {
+   "id": "clank",
+   "t": 19.05,
+   "gain": 0.5
+  },
+  {
+   "id": "ding",
+   "t": 19.1,
+   "gain": 0.4
+  },
+  {
+   "id": "whoosh",
+   "t": 19.7,
+   "gain": 0.3
+  },
+  {
+   "id": "thud",
+   "t": 20.05,
+   "gain": 0.6
+  },
+  {
+   "id": "slide",
+   "t": 20.0,
+   "gain": 0.5
+  },
+  {
+   "id": "ding",
+   "t": 20.4,
+   "gain": 0.4
+  },
+  {
+   "id": "kwek_q",
+   "t": 21.25,
+   "gain": 0.5
+  },
+  {
+   "id": "slide",
+   "t": 21.35,
+   "gain": 0.8
+  },
+  {
+   "id": "clank",
+   "t": 21.9,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek_panic",
+   "t": 21.95,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek_panic",
+   "t": 22.6,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 23.0,
+   "gain": 0.3
+  },
+  {
+   "id": "kwek_long",
+   "t": 23.1,
+   "gain": 0.4
+  },
+  {
+   "id": "holo",
+   "t": 24.6
+  },
+  {
+   "id": "bigsticker",
+   "t": 26.3
+  },
+  {
+   "id": "boing",
+   "t": 26.45,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_happy",
+   "t": 26.6,
+   "gain": 0.5
+  },
+  {
+   "id": "chime",
+   "t": 27.0,
+   "gain": 0.5
+  },
+  {
+   "id": "boing",
+   "t": 27.55,
+   "gain": 0.4
+  },
+  {
+   "id": "step",
+   "t": 27.7,
+   "gain": 0.35
+  },
+  {
+   "id": "step",
+   "t": 27.85,
+   "gain": 0.35
+  },
+  {
+   "id": "step",
+   "t": 28.0,
+   "gain": 0.35
+  },
+  {
+   "id": "boing",
+   "t": 28.05,
+   "gain": 0.4
+  },
+  {
+   "id": "zing",
+   "t": 28.2,
+   "gain": 0.8
+  },
+  {
+   "id": "clank",
+   "t": 28.32,
+   "gain": 0.7
+  },
+  {
+   "id": "kwek_panic",
+   "t": 28.35,
+   "gain": 0.7
+  },
+  {
+   "id": "tok",
+   "t": 28.6,
+   "gain": 0.6
+  },
+  {
+   "id": "tok",
+   "t": 28.85,
+   "gain": 0.6
+  },
+  {
+   "id": "tok",
+   "t": 29.1,
+   "gain": 0.6
+  },
+  {
+   "id": "kwek_sad",
+   "t": 29.2,
+   "gain": 0.6
+  },
+  {
+   "id": "chime",
+   "t": 29.55,
+   "gain": 0.6
+  }
+ ]
+}
