@@ -20,6 +20,15 @@
   </div>
 </header>
 <main>
+  <section id="emptyState" class="empty-state" hidden>
+    <div class="empty-card">
+      <span class="logo big">?</span>
+      <h2>Belum ada episode di proyek ini</h2>
+      <p>Studio mengedit folder <code>epNN/</code> (timeline, scene, render) beserta audionya. Impor paket episode yang sudah dibuat, atau mulai episode baru.</p>
+      <div class="row"><button id="emptyImport" class="primary">⬆ Impor episode (zip / folder)</button><button id="emptyNew">＋ Episode baru</button></div>
+      <p class="hint">Paket episode = zip dari tombol <b>Ekspor</b> di studio lain, atau zip/folder proyek <code>kotak-tanya</code> yang berisi <code>ep02/</code>, <code>ep03/</code>, … + <code>audio/vo</code> + <code>audio/sfx</code>.</p>
+    </div>
+  </section>
   <section class="left">
     <div class="player">
       <video id="video" playsinline></video>
@@ -96,6 +105,36 @@
     </div>
   </aside>
 </main>
+<dialog id="dlgImport" class="dlg">
+  <div class="dlg-head"><b>Impor episode</b><button class="small" data-close title="tutup">✕</button></div>
+  <section id="impStep1">
+    <div id="impDrop" class="drop">Tarik <b>zip paket episode</b>, <b>zip proyek</b>, atau <b>folder episode</b> ke sini, atau
+      <label class="btn">pilih zip<input type="file" id="impZip" accept=".zip,application/zip" hidden></label>
+      <label class="btn">pilih folder<input type="file" id="impDir" webkitdirectory directory multiple hidden></label></div>
+    <p class="hint">Yang dikenali: folder <code>epNN/</code> (timeline.json, scene.js, index.html, dokumen), <code>audio/vo/</code>, <code>audio/sfx/</code>, dan pustaka bersama (<code>lib/</code>, render.js, mix.js, skrip audio). Banyak episode dalam satu unggahan juga bisa. Tidak ada yang ditulis ke proyek sebelum Anda menekan <b>Impor</b>.</p>
+    <p id="impStatus" class="hint"></p>
+  </section>
+  <section id="impStep2" hidden>
+    <div id="impEpisodes"></div>
+    <div id="impShared"></div>
+    <label class="inline"><input type="checkbox" id="impTts" checked> Buat TTS (profil pembicara) untuk VO yang hilang dari paket</label>
+    <div class="row"><button id="impBack">‹ Pilih file lain</button><button id="impGo" class="primary">Impor</button></div>
+  </section>
+  <section id="impStep3" hidden>
+    <ul id="impResult"></ul>
+    <div class="row"><button id="impOpen" class="primary" hidden>Buka episode</button><button id="impClose">Tutup</button></div>
+  </section>
+</dialog>
+<dialog id="dlgNew" class="dlg">
+  <form>
+    <div class="dlg-head"><b>Episode baru</b><button class="small" data-close title="tutup">✕</button></div>
+    <div class="grid2"><label>Nomor <input id="newNum" type="number" min="1" max="99"></label><label>Durasi (detik) <input id="newDur" type="number" value="30" min="5" max="600"></label></div>
+    <label>Judul <input id="newTitle" placeholder="mis. Bayangan Hilang di Siang Bolong"></label>
+    <label>Template scene <select id="newTemplate"></select></label>
+    <p class="hint">Template menyalin <code>scene.js</code> + <code>index.html</code> episode itu (rujukan folder diganti) supaya langsung bisa dirender; animasinya tetap milik template sampai <code>scene.js</code> diedit. Timeline mulai kosong dengan musik bawaan.</p>
+    <div class="row"><button id="newGo" class="primary">Buat episode</button><button data-close>Batal</button></div>
+  </form>
+</dialog>
 <div id="toast"></div>
 <div id="dragTip" class="dragtip"></div>
 <script type="module" src="/static/app.js"></script>

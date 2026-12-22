@@ -9,7 +9,7 @@ from array import array
 from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory, abort, Response
 
-import tts
+import tts, episodes_io as EIO
 
 ROOT = Path(os.environ.get("KT_ROOT") or Path(__file__).resolve().parent.parent).resolve()  # proyek kotak-tanya (KT_ROOT: root lain, mis. salinan untuk uji)
 STUDIO = Path(__file__).resolve().parent
@@ -268,6 +268,63 @@ def api_script(ep, fmt):
     for v in rows:
         out.append(f"[{v['id']}]  @{v['t']:.2f}s  {voices.get(v['speaker'], {}).get('label', v['speaker'])}\n    {v['text']}\n")
     return Response("\n".join(out), mimetype="text/plain; charset=utf-8", headers={"Content-Disposition": f"attachment; filename={ep}-naskah.txt"})
+
+
+# ---------- API: impor / ekspor / buat / hapus episode ----------
+@app.get("/api/episodes/<ep>/export")
+def api_export(ep):
+    ep_dir(ep); data = EIO.export_zip(ROOT, ep, episode_title(ep), include_lib=request.args.get("lib", "1") == "1", include_renders=request.args.get("renders", "0") == "1")
+    return Response(data, mimetype="application/zip", headers={"Content-Disposition": f"attachment; filename=kotak-tanya-{ep}.zip"})
+
+@app.post("/api/episodes/import/stage")
+def api_import_stage():
+    """Terima zip / banyak file (nama file membawa jalur relatif dari folder yang dipilih), simpan ke staging, kembalikan pratinjau."""
+    items = [(f.filename, f.read()) for f in request.files.getlist("files")]
+    if not items: abort(400, "tidak ada file")
+    token, n = EIO.stage_upload(UPLOADS, items)
+    pv = EIO.preview(ROOT, EIO.staged_dir(UPLOADS, token))
+    return jsonify({"ok": True, "token": token, "files": n, **pv})
+
+@app.post("/api/episodes/import")
+def api_import():
+    """Body: {token, episodes:[{ep, target?, overwrite?}], shared:[path…], tts_missing:bool}."""
+    j = request.get_json(force=True); stage = EIO.staged_dir(UPLOADS, j.get("token", "")) or abort(400, "staging tidak ada / kedaluwarsa")
+    reports = []; voices = load_voices()
+    for sel in j.get("episodes", []):
+        try:
+            r = EIO.import_episode(ROOT, stage, sel["ep"], target=sel.get("target"), overwrite=bool(sel.get("overwrite")), shared_paths=j.get("shared", []), include_renders=True, normalize=normalize_wav)
+        except (FileExistsError, ValueError) as e:
+            reports.append({"ep": sel["ep"], "error": str(e)}); continue
+        if j.get("tts_missing") and r["vo_missing"]:
+            tl = load_timeline(r["ep"]); made = []
+            for v in tl["vo"]:
+                if v["id"] in r["vo_missing"]:
+                    try:
+                        prov, _ = synth_to_vo(v["text"], line_profile(v, voices), vo_path(v["id"])); v["src"] = f"tts:{prov}"; made.append(v["id"])
+                    except tts.TTSError as e:
+                        r["warnings"].append(f"TTS {v['id']}: {e}")
+            if made: (ep_dir(r["ep"]) / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2))
+            r["vo_tts"] = made; r["vo_missing"] = [x for x in r["vo_missing"] if x not in made]
+        reports.append(r)
+    _analysis_cache.clear()
+    return jsonify({"ok": True, "reports": reports, "episodes": [episode_info(e) for e in episodes()]})
+
+@app.post("/api/episodes/new")
+def api_new_episode():
+    j = request.get_json(force=True)
+    try:
+        r = EIO.create_episode(ROOT, int(j.get("number") or EIO.next_free_number(ROOT)), j.get("title", ""), j.get("template"), j.get("duration", 30))
+    except FileExistsError as e:
+        return jsonify({"ok": False, "error": str(e)}), 409
+    return jsonify({"ok": True, **r, "episodes": [episode_info(e) for e in episodes()]})
+
+@app.delete("/api/episodes/<ep>")
+def api_delete_episode(ep):
+    ep_dir(ep); r = EIO.delete_episode(ROOT, ep, with_audio=request.args.get("with_audio") == "1"); _analysis_cache.clear()
+    return jsonify({"ok": True, **r, "episodes": [episode_info(e) for e in episodes()]})
+
+@app.get("/api/episodes/next-free")
+def api_next_free(): return jsonify({"number": EIO.next_free_number(ROOT)})
 
 
 # ---------- API: baris suara ----------

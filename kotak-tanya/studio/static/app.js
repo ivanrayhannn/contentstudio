@@ -7,6 +7,7 @@ import { History } from './history.js';
 import * as AU from './audio.js';
 import { initEpisodePicker, statusChips } from './episodes.js';
 import * as VX from './voices.js';
+import { initManage } from './manage.js';
 
 const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -21,7 +22,7 @@ const setDirty = (d = true) => { S.dirty = d; $('#dirty').hidden = !d; };
 const fmt = (x) => Number(x).toFixed(2);
 const snapT = (t) => Math.round(t / SNAP) * SNAP;
 const video = $('#video');
-const vo = () => S.tl.vo; const voDur = (v) => v.dur || 1; const cur = () => vo().find((v) => v.id === S.sel);
+const vo = () => S.tl?.vo || []; const voDur = (v) => v.dur || 1; const cur = () => S.tl ? vo().find((v) => v.id === S.sel) : null;
 const isTyping = () => ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
 
 // ---------- riwayat (undo/redo) ----------
@@ -44,13 +45,18 @@ function redo() { const e = H.redo(snapshot()); if (!e) return toast('Tidak ada 
 H.onChange((h) => { $('#btnUndo').disabled = !h.canUndo; $('#btnRedo').disabled = !h.canRedo; $('#btnUndo').title = h.canUndo ? `Undo: ${h.undoLabel} (Ctrl+Z)` : 'Undo (Ctrl+Z)'; $('#btnRedo').title = h.canRedo ? `Redo: ${h.redoLabel} (Ctrl+Shift+Z)` : 'Redo (Ctrl+Shift+Z)'; });
 
 // ---------- muat episode ----------
-const picker = initEpisodePicker({ btn: $('#epBtn'), menu: $('#epMenu'), onPick: loadEp, isDirty: () => S.dirty });
+const manage = initManage({ toast, currentEp: () => S.ep, onOpen: (ep) => loadEp(ep), onEpisodesChanged: (eps) => { picker.setList(eps); if (S.ep && !eps.some((e) => e.id === S.ep)) loadEp(eps[0]?.id); else if (!S.ep && eps.length) loadEp(eps[0].id); else if (!eps.length) showEmpty(true); } });
+const picker = initEpisodePicker({ btn: $('#epBtn'), menu: $('#epMenu'), onPick: loadEp, isDirty: () => S.dirty, onImport: manage.openImport, onNew: manage.openNew,
+  onDelete: async (ep, title) => { if (ep === S.ep && S.dirty && !confirm('Perubahan belum disimpan akan hilang. Lanjut hapus?')) return; await manage.remove(ep, title); } });
+$('#emptyImport').onclick = manage.openImport; $('#emptyNew').onclick = () => manage.openNew(picker.list);
+function showEmpty(on) { $('#emptyState').hidden = !on; $('main').classList.toggle('is-empty', on); if (on) { S.ep = null; S.tl = null; picker.setCurrent(null); $('#epStatus').innerHTML = ''; location.hash = ''; setDirty(false); } }
 async function loadEpisodes() {
   const eps = await api('/api/episodes'); picker.setList(eps);
   const want = location.hash.replace('#', ''); await loadEp(eps.find((e) => e.id === want)?.id || eps[0]?.id);
 }
 async function loadEp(ep) {
-  if (!ep) { toast('Belum ada episode (folder epNN/ dengan timeline.json)'); return; }
+  if (!ep) { showEmpty(true); return; }
+  showEmpty(false);
   const d = await api(`/api/ep/${ep}`); S.ep = ep; S.info = d.info; S.tl = d.timeline; S.voices = d.voices; S.media = d.media; S.sfxIds = d.sfx_ids; S.sel = null; S.fileStretch = {}; setDirty(false); H.clear();
   vo().forEach((v) => { if (v.stretch) S.fileStretch[v.id] = v.stretch; });
   location.hash = ep; picker.setCurrent(S.info); $('#epStatus').innerHTML = statusChips(S.info);
@@ -63,6 +69,7 @@ function fillSpeakers() { const opts = Object.entries(S.voices).map(([k, v]) => 
 function renderSources() {
   const m = S.media; const list = [['clean_mix', 'Pratinjau bersih + mix (subtitle langsung)'], ['studio_mix', 'Mix studio terakhir (subtitle terbakar)'], ['final', 'Final (subtitle terbakar)'], ['clean', 'Render bersih (tanpa audio baru)'], ['silent', 'Render diam']].filter(([k]) => m[k]);
   $('#srcSel').innerHTML = list.map(([k, l]) => `<option value="${k}">${l}</option>`).join('') || '<option value="">(belum ada video — Render dulu)</option>';
+  if (!list.length) { video.removeAttribute('src'); video.load(); S.src = null; $('#tdur').textContent = fmt(DUR()); return; }  // jangan sisakan URL episode lama
   setSource(list.find(([k]) => k === S.src)?.[0] || list[0]?.[0]);
 }
 function setSource(k) { if (!k) return; $('#srcSel').value = k; const was = video.currentTime; video.src = S.media[k] + '?v=' + Date.now(); video.currentTime = was || 0; S.src = k; }
@@ -198,7 +205,7 @@ function hear(id) { new Audio(`/vo/${id}.wav?v=${Date.now()}`).play(); }
 const WAVE_H = 112, LEVEL_H = 14;
 let edWaveHadPh = false;
 function drawEdWave(force = false) {
-  const v = cur(); const c = $('#edWave'); if (!v || !c) return; const a = AU.get(v.id); const dpr = window.devicePixelRatio || 1;
+  const v = cur(); const c = $('#edWave'); if (!S.tl || !v || !c) return; const a = AU.get(v.id); const dpr = window.devicePixelRatio || 1;
   const w = c.clientWidth || 380, h = WAVE_H; if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const t = video.currentTime, inSel = t >= v.t && t <= v.t + voDur(v); if (!force && !inSel && !edWaveHadPh) return; edWaveHadPh = inSel;  // gambar ulang hanya bila playhead di dalam baris (atau baru keluar)
   const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
@@ -314,4 +321,4 @@ window.addEventListener('resize', () => { renderTimeline(); drawEdWave(true); })
 
 bindEditor(); bindEdWave(); bindBatch();
 document.fonts.load('800 40px Baloo2').then(async () => { await loadProviders(); await loadEpisodes(); });
-window.__studio = { S, H, AU, undo, redo, mutate, loadEp, select, applyStretch };  // untuk uji Playwright
+window.__studio = { S, H, AU, undo, redo, mutate, loadEp, select, applyStretch, picker, manage };  // untuk uji Playwright
