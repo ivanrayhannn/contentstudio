@@ -1,0 +1,26 @@
+{
+  "bima": {
+    "label": "Bima (8 th, energik)", "provider": "espeak",
+    "espeak": { "voice": "id+m3", "pitch": 75, "speed": 165, "amp": 180, "gap": 1 },
+    "edge": { "voice": "id-ID-ArdiNeural", "rate": "+10%", "pitch": "+25Hz", "volume": "+0%" },
+    "elevenlabs": { "voice_id": "", "model_id": "eleven_multilingual_v2", "stability": 0.45, "similarity_boost": 0.75, "style": 0.3, "speed": 1.05 }
+  },
+  "luna": {
+    "label": "Luna (9 th, tenang)", "provider": "espeak",
+    "espeak": { "voice": "id+f2", "pitch": 55, "speed": 175, "amp": 180, "gap": 1 },
+    "edge": { "voice": "id-ID-GadisNeural", "rate": "+0%", "pitch": "+15Hz", "volume": "+0%" },
+    "elevenlabs": { "voice_id": "", "model_id": "eleven_multilingual_v2", "stability": 0.6, "similarity_boost": 0.75, "style": 0.1, "speed": 1.0 }
+  },
+  "pakblok": {
+    "label": "Pak Blok (dewasa)", "provider": "espeak",
+    "espeak": { "voice": "id+m7", "pitch": 28, "speed": 185, "amp": 180, "gap": 1 },
+    "edge": { "voice": "id-ID-ArdiNeural", "rate": "-5%", "pitch": "-20Hz", "volume": "+0%" },
+    "elevenlabs": { "voice_id": "", "model_id": "eleven_multilingual_v2", "stability": 0.7, "similarity_boost": 0.8, "style": 0.0, "speed": 0.95 }
+  },
+  "jingle": {
+    "label": "Jingle (koor)", "provider": "espeak",
+    "espeak": { "voice": "id+f4", "pitch": 70, "speed": 175, "amp": 180, "gap": 1 },
+    "edge": { "voice": "id-ID-GadisNeural", "rate": "+5%", "pitch": "+20Hz", "volume": "+0%" },
+    "elevenlabs": { "voice_id": "", "model_id": "eleven_multilingual_v2", "stability": 0.5, "similarity_boost": 0.75, "style": 0.4, "speed": 1.0 }
+  }
+}

@@ -1,0 +1,268 @@
+{
+  "duration": 30,
+  "fps": 30,
+  "music": [
+    {
+      "gain": 0.13,
+      "id": "music_bed",
+      "t": 0.0
+    },
+    {
+      "gain": 0.4,
+      "id": "jingle",
+      "t": 3.0
+    }
+  ],
+  "sfx": [
+    {
+      "id": "kwek_q",
+      "t": 0.35
+    },
+    {
+      "id": "kwek_sad",
+      "t": 1.25
+    },
+    {
+      "id": "whoosh",
+      "t": 1.72
+    },
+    {
+      "id": "whoosh",
+      "t": 2.95
+    },
+    {
+      "id": "pop",
+      "t": 3.05
+    },
+    {
+      "id": "pop",
+      "t": 3.5
+    },
+    {
+      "id": "pop",
+      "t": 3.7
+    },
+    {
+      "id": "whoosh",
+      "t": 5.95
+    },
+    {
+      "id": "pop",
+      "t": 7.0
+    },
+    {
+      "id": "kwek_long",
+      "t": 7.3
+    },
+    {
+      "id": "buyar",
+      "t": 9.15
+    },
+    {
+      "id": "whoosh",
+      "t": 9.4
+    },
+    {
+      "id": "page",
+      "t": 11.2
+    },
+    {
+      "id": "whoosh",
+      "t": 12.0
+    },
+    {
+      "id": "tok",
+      "t": 12.1
+    },
+    {
+      "id": "tok",
+      "t": 12.4
+    },
+    {
+      "id": "tok",
+      "t": 12.7
+    },
+    {
+      "id": "tok",
+      "t": 13.0
+    },
+    {
+      "id": "tok",
+      "t": 13.3
+    },
+    {
+      "id": "tok",
+      "t": 13.6
+    },
+    {
+      "id": "tok",
+      "t": 13.9
+    },
+    {
+      "id": "tok",
+      "t": 14.2
+    },
+    {
+      "id": "pop",
+      "t": 14.5
+    },
+    {
+      "id": "pop",
+      "t": 14.7
+    },
+    {
+      "id": "riser",
+      "t": 15.0
+    },
+    {
+      "id": "sizzle",
+      "t": 15.4
+    },
+    {
+      "id": "splat",
+      "t": 17.2
+    },
+    {
+      "id": "whoosh",
+      "t": 17.6
+    },
+    {
+      "id": "kwek_happy",
+      "t": 19.3
+    },
+    {
+      "id": "step",
+      "t": 19.45
+    },
+    {
+      "id": "step",
+      "t": 19.6
+    },
+    {
+      "id": "step",
+      "t": 19.75
+    },
+    {
+      "id": "slip",
+      "t": 19.9
+    },
+    {
+      "id": "kwek_panic",
+      "t": 20.0
+    },
+    {
+      "id": "splat",
+      "t": 20.45
+    },
+    {
+      "id": "page",
+      "t": 21.3
+    },
+    {
+      "id": "holo",
+      "t": 21.7
+    },
+    {
+      "id": "whoosh",
+      "t": 23.1
+    },
+    {
+      "id": "ding",
+      "t": 23.6
+    },
+    {
+      "id": "whoosh",
+      "t": 25.3
+    },
+    {
+      "id": "bigsticker",
+      "t": 26.0
+    },
+    {
+      "id": "kwek_happy",
+      "t": 27.2
+    },
+    {
+      "id": "sunpop",
+      "t": 28.0
+    },
+    {
+      "id": "kwek_panic",
+      "t": 28.3
+    },
+    {
+      "id": "step",
+      "t": 28.5
+    },
+    {
+      "id": "step",
+      "t": 28.65
+    },
+    {
+      "id": "step",
+      "t": 28.8
+    },
+    {
+      "id": "step",
+      "t": 28.95
+    },
+    {
+      "id": "chime",
+      "t": 29.2
+    },
+    {
+      "id": "kwek",
+      "t": 29.7
+    }
+  ],
+  "vo": [
+    {
+      "id": "01_bima_kenapa",
+      "speaker": "bima",
+      "t": 1.7,
+      "text": "Tapi kenapaaa?"
+    },
+    {
+      "id": "02_jingle",
+      "speaker": "jingle",
+      "t": 3.4,
+      "text": "Satu kotak, satu tanya!"
+    },
+    {
+      "id": "03_bima_hantu",
+      "speaker": "bima",
+      "t": 6.2,
+      "text": "Pasti HANTU ES yang makan, kalau nggak ada yang lihat!"
+    },
+    {
+      "id": "04_pakblok_hint",
+      "speaker": "pakblok",
+      "t": 9.4,
+      "text": "Tadi terik sekali, lho."
+    },
+    {
+      "id": "05_luna_coba",
+      "speaker": "luna",
+      "t": 11.25,
+      "text": "Coba dulu, yuk."
+    },
+    {
+      "id": "06_luna_setup",
+      "speaker": "luna",
+      "t": 12.5,
+      "text": "Kotak A kena matahari. Kotak B pakai atap."
+    },
+    {
+      "id": "07_bima_genangan",
+      "speaker": "bima",
+      "t": 17.6,
+      "text": "Wah! Yang A jadi genangan!"
+    },
+    {
+      "id": "08_luna_jawab",
+      "speaker": "luna",
+      "t": 21.3,
+      "text": "Es krim kena PANAS matahari, jadi MELELEH jadi air. Bukan hantu, tapi panas!"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+node_modules/
+studio/.venv/
+studio/uploads/
+studio/server.log
+*.mp4
+*.m4a
+ep*/backups/
+ep*/qc/seq/
+ep*/render.log
+.DS_Store
