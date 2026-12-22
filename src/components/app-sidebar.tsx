@@ -75,6 +75,20 @@ export function AppSidebar({
         )}
       </nav>
 
+      {process.env.KOTAK_TANYA_STUDIO_URL && (
+        <a
+          href={process.env.KOTAK_TANYA_STUDIO_URL}
+          target="_blank"
+          rel="noreferrer"
+          title="Editor suara & subtitle episode KOTAK TANYA (Flask, folder kotak-tanya/studio)"
+          className="mx-3 mb-2 flex items-center gap-2 rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
+        >
+          <ClapperboardIcon className="size-4" />
+          Video Studio · Kotak Tanya
+          <span className="ml-auto text-[10px] uppercase tracking-wide">↗</span>
+        </a>
+      )}
+
       <div className="mt-auto hidden space-y-3 p-3 md:block">
         <SimulationPanel settings={simulation} />
         <p className="px-1 text-xs text-muted-foreground">Berjalan lokal · tanpa akun</p>
