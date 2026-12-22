@@ -93,6 +93,15 @@ sfx.kwek_sad = (() => { const o = mk(0.9); add(o, kwek(0.85, 600, 330, 12), 0, 0
 sfx.kwek_panic = (() => { const o = mk(0.8); [0, 0.2, 0.4].forEach((t, i) => add(o, kwek(0.17, 800 + i * 80, 650 + i * 80, 40), t, 1)); return o; })();
 sfx.kwek_happy = (() => { const o = mk(0.6); add(o, kwek(0.18, 700, 900, 30), 0, 1); add(o, kwek(0.22, 900, 1100, 30), 0.22, 1); return o; })();
 sfx.kwek_long = kwek(0.7, 850, 500, 35);
+// EP3: storm pack — lightning crack, thunder rumble, wood-block clap (near / far), rain bed, count beeps
+sfx.crack = (() => { const o = mk(0.5); add(o, noise(0.06, 0.95, expEnv(0.0005, 90)), 0, 0.9); add(o, sine(3200, 400, 0.18, expEnv(0.001, 25)), 0, 0.5); add(o, noise(0.4, 0.4, expEnv(0.01, 12)), 0.03, 0.35); return o; })();
+sfx.thunder = (() => { const o = mk(3.2); add(o, noise(3.0, 0.03, (t) => (1 - Math.exp(-t / 0.08)) * Math.exp(-t * 1.3) * (1 + 0.4 * Math.sin(2 * Math.PI * 3.1 * t))), 0, 1.6); add(o, sine(55, 32, 2.0, expEnv(0.02, 2.2)), 0.02, 0.6); add(o, noise(1.4, 0.06, expEnv(0.3, 2.5)), 0.9, 0.5); return o; })();
+sfx.thunder_far = (() => { const o = mk(2.6); add(o, noise(2.5, 0.015, (t) => (1 - Math.exp(-t / 0.25)) * Math.exp(-t * 1.6)), 0, 0.9); add(o, sine(48, 30, 1.8, expEnv(0.1, 2.0)), 0.1, 0.35); return o; })();
+sfx.clap = (() => { const o = mk(0.25); add(o, noise(0.04, 0.85, expEnv(0.0005, 150)), 0, 0.9); add(o, sine(520, 260, 0.12, expEnv(0.001, 45)), 0, 0.7); add(o, sine(1300, 1300, 0.08, expEnv(0.001, 60)), 0, 0.25); return o; })();
+sfx.clap_far = (() => { const o = mk(0.5); add(o, sine(380, 200, 0.16, expEnv(0.004, 25)), 0, 0.45); add(o, noise(0.3, 0.12, expEnv(0.01, 14)), 0.01, 0.3); return o; })();
+sfx.rain = (() => { const o = mk(3.0); add(o, noise(3.0, 0.55, (t) => 0.5 + 0.08 * Math.sin(2 * Math.PI * 0.7 * t)), 0, 0.5); return o; })();
+sfx.beep = (() => { const o = mk(0.2); add(o, sine(1046, 1046, 0.12, expEnv(0.002, 25), 'sq'), 0, 0.25); return o; })();
+sfx.rumble_in = (() => { const o = mk(1.6); add(o, noise(1.5, 0.02, (t) => (t / 1.5) ** 1.5), 0, 0.9); return o; })();
 fs.mkdirSync('sfx', { recursive: true });
 for (const [k, v] of Object.entries(sfx)) wav(`sfx/${k}.wav`, [v]);
 console.log('written music_bed.wav jingle.wav and', Object.keys(sfx).length, 'sfx');

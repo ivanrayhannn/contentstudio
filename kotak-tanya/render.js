@@ -7,7 +7,7 @@ function serve() { return new Promise((res) => { const s = http.createServer((re
 (async () => {
   const clean = process.argv.includes('--clean'); const [mode, ep, arg, a4, a5] = process.argv.slice(2).filter((x) => x !== '--clean');
   const server = await serve(); const port = server.address().port;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-web-security'] });
+  const browser = await chromium.launch({ args: [...(process.env.GLFLAGS ? process.env.GLFLAGS.split(' ') : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist', '--disable-web-security'] });
   const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
   page.on('pageerror', (e) => console.error('PAGE ERROR', e.message)); page.on('console', (m) => { if (m.type() === 'error') console.error('CONSOLE', m.text()); });
   await page.goto(`http://127.0.0.1:${port}/${ep}/index.html`); await page.evaluate(() => window.__ready);

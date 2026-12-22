@@ -47,7 +47,7 @@ export function buildWorld(scene) {
   // ----- sky + light -----
   scene.background = new THREE.Color(P.sky); scene.fog = new THREE.Fog(0xcfe9ff, 28, 70);
   const skyGeo = new THREE.SphereGeometry(90, 16, 8); const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: { value: new THREE.Color(0x6fc1ff) }, bot: { value: new THREE.Color(0xe8f6ff) } }, vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }', fragmentShader: 'uniform vec3 top; uniform vec3 bot; varying vec3 p; void main(){ float k = clamp(p.y/60.0, 0.0, 1.0); gl_FragColor = vec4(mix(bot, top, k), 1.0); }' });
-  scene.add(new THREE.Mesh(skyGeo, skyMat));
+  W.skyMat = skyMat; W.sky = new THREE.Mesh(skyGeo, skyMat); scene.add(W.sky);
   W.hemi = new THREE.HemisphereLight(0xbfe4ff, 0x7fb05a, 0.75); scene.add(W.hemi);
   W.sun = new THREE.DirectionalLight(0xfff2d6, 2.2); W.sun.position.set(8, 14, 7); W.sun.castShadow = true; W.sun.shadow.mapSize.set(2048, 2048);
   const sc = W.sun.shadow.camera; sc.left = -12; sc.right = 12; sc.top = 12; sc.bottom = -12; sc.near = 1; sc.far = 50; W.sun.shadow.bias = -0.0015; scene.add(W.sun); scene.add(W.sun.target);
@@ -56,6 +56,8 @@ export function buildWorld(scene) {
   W.sunBlock = box(1.6, 1.6, 1.6, new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false })); W.sunBlock.castShadow = false; scene.add(W.sunBlock);
   W.setSun = (dir) => { W.sun.position.copy(dir).multiplyScalar(16); W.sunBlock.position.copy(dir).multiplyScalar(60); W.sunBlock.rotation.y += 0.01; };
   W.setSun(new THREE.Vector3(0.55, 0.8, 0.45).normalize());
+  // setSunAt: sun placed relative to the shot's focus point with a tight shadow frustum (ep02+). Shadows only resolve reliably when the light sits ~10 u from the focus with a short depth range.
+  W.setSunAt = (dir, focus, dist = 10) => { W.sun.target.position.set(focus.x, 0, focus.z); W.sun.position.copy(W.sun.target.position).add(dir.clone().multiplyScalar(dist)); const c = W.sun.shadow.camera; if (c.far !== 25) { c.left = -12; c.right = 12; c.top = 12; c.bottom = -12; c.near = 0.5; c.far = 25; c.updateProjectionMatrix(); } W.sunBlock.position.copy(dir).multiplyScalar(60); W.sunBlock.rotation.y += 0.01; };
 
   // ----- ground layers -----
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), plastic(P.grass)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);

@@ -1,0 +1,313 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep03_01_bima_telat",
+   "t": 1.9,
+   "speaker": "bima",
+   "text": "Kok suaranya telat?!"
+  },
+  {
+   "id": "ep03_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep03_03_bima_malu",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Gunturnya MALU, jadi datang belakangan!"
+  },
+  {
+   "id": "ep03_04_pakblok_hint",
+   "t": 9.4,
+   "speaker": "pakblok",
+   "text": "Coba, mana yang sampai duluan?"
+  },
+  {
+   "id": "ep03_05_luna_coba",
+   "t": 11.5,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep03_06_luna_jauh",
+   "t": 12.9,
+   "speaker": "luna",
+   "text": "Aku pukul dari jauh, ya!"
+  },
+  {
+   "id": "ep03_07_bima_lihat",
+   "t": 16.3,
+   "speaker": "bima",
+   "text": "Kelihatan dulu, bunyinya belakangan!"
+  },
+  {
+   "id": "ep03_08_bima_dekat",
+   "t": 19.4,
+   "speaker": "bima",
+   "text": "Kalau dekat, barengan!"
+  },
+  {
+   "id": "ep03_09_luna_jawab",
+   "t": 20.9,
+   "speaker": "luna",
+   "text": "Cahaya kilat super CEPAT sampai ke mata. Suara guntur lebih LAMBAT. Jadi lihat dulu, dengar belakangan!"
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "rain",
+   "t": 0.0,
+   "gain": 0.35
+  },
+  {
+   "id": "crack",
+   "t": 0.0,
+   "gain": 0.8
+  },
+  {
+   "id": "thunder",
+   "t": 1.55,
+   "gain": 1.0
+  },
+  {
+   "id": "kwek_panic",
+   "t": 1.6
+  },
+  {
+   "id": "whoosh",
+   "t": 1.6,
+   "gain": 0.4
+  },
+  {
+   "id": "boing",
+   "t": 1.78,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "pop",
+   "t": 6.9,
+   "gain": 0.4
+  },
+  {
+   "id": "buyar",
+   "t": 8.8
+  },
+  {
+   "id": "tok",
+   "t": 10.0,
+   "gain": 0.8
+  },
+  {
+   "id": "tok",
+   "t": 10.3,
+   "gain": 0.8
+  },
+  {
+   "id": "pop",
+   "t": 11.3
+  },
+  {
+   "id": "page",
+   "t": 11.5
+  },
+  {
+   "id": "step",
+   "t": 12.95,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.16,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.37,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.58,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 13.79,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 14.0,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 14.21,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 14.42,
+   "gain": 0.3
+  },
+  {
+   "id": "ding",
+   "t": 14.0,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 14.9,
+   "gain": 0.35
+  },
+  {
+   "id": "clap_far",
+   "t": 15.45,
+   "gain": 0.9
+  },
+  {
+   "id": "whoosh",
+   "t": 15.7,
+   "gain": 0.35
+  },
+  {
+   "id": "clap_far",
+   "t": 16.25,
+   "gain": 0.9
+  },
+  {
+   "id": "step",
+   "t": 17.25,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 17.46,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 17.67,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 17.88,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 18.09,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 18.3,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 18.51,
+   "gain": 0.3
+  },
+  {
+   "id": "clap",
+   "t": 19.0,
+   "gain": 0.9
+  },
+  {
+   "id": "clap",
+   "t": 19.5,
+   "gain": 0.9
+  },
+  {
+   "id": "holo",
+   "t": 21.2
+  },
+  {
+   "id": "bigsticker",
+   "t": 25.3
+  },
+  {
+   "id": "chime",
+   "t": 26.6,
+   "gain": 0.5
+  },
+  {
+   "id": "rain",
+   "t": 27.0,
+   "gain": 0.35
+  },
+  {
+   "id": "crack",
+   "t": 27.2,
+   "gain": 0.8
+  },
+  {
+   "id": "kwek",
+   "t": 27.5
+  },
+  {
+   "id": "kwek",
+   "t": 27.9
+  },
+  {
+   "id": "kwek",
+   "t": 28.3
+  },
+  {
+   "id": "thunder",
+   "t": 28.7,
+   "gain": 1.0
+  },
+  {
+   "id": "kwek_panic",
+   "t": 28.75
+  },
+  {
+   "id": "whoosh",
+   "t": 28.75,
+   "gain": 0.4
+  },
+  {
+   "id": "boing",
+   "t": 28.95,
+   "gain": 0.4
+  },
+  {
+   "id": "chime",
+   "t": 29.3,
+   "gain": 0.6
+  },
+  {
+   "id": "crack",
+   "t": 29.5,
+   "gain": 0.5
+  },
+  {
+   "id": "thunder_far",
+   "t": 29.7,
+   "gain": 0.5
+  }
+ ]
+}

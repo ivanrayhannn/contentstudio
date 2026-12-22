@@ -1,0 +1,25 @@
+{
+  "fps": 30, "duration": 30,
+  "vo": [
+    { "id": "ep02_01_bima_ikut",    "t": 1.20, "speaker": "bima",    "text": "Dia ngikutin aku terus!" },
+    { "id": "ep02_02_jingle",       "t": 3.40, "speaker": "jingle",  "text": "Satu kotak, satu tanya!" },
+    { "id": "ep02_03_bima_kembar",  "t": 6.20, "speaker": "bima",    "text": "Itu KEMBARANKU yang tinggal di tanah!" },
+    { "id": "ep02_04_pakblok_hint", "t": 9.40, "speaker": "pakblok", "text": "Lihat, dari mana cahayanya?" },
+    { "id": "ep02_05_luna_coba",    "t": 11.25, "speaker": "luna",   "text": "Coba dulu, yuk." },
+    { "id": "ep02_06_luna_setup",   "t": 12.50, "speaker": "luna",   "text": "Kotak A pakai lampu. Kotak B gelap total." },
+    { "id": "ep02_07_bima_hilang",  "t": 17.60, "speaker": "bima",   "text": "Lampu mati, bayangannya hilang!" },
+    { "id": "ep02_08_luna_jawab",   "t": 21.30, "speaker": "luna",   "text": "Badan kita menghalangi CAHAYA. Tempat yang tidak kena CAHAYA, itulah bayangan!" }
+  ],
+  "music": [ { "id": "music_bed", "t": 0.0, "gain": 0.13 }, { "id": "jingle", "t": 3.0, "gain": 0.4 } ],
+  "sfx": [
+    { "id": "step", "t": 0.15 }, { "id": "step", "t": 0.4 }, { "id": "step", "t": 0.65 }, { "id": "step", "t": 0.9 }, { "id": "step", "t": 1.15 }, { "id": "step", "t": 1.4 }, { "id": "whoosh", "t": 1.6 }, { "id": "kwek_q", "t": 1.9 },
+    { "id": "whoosh", "t": 2.95 }, { "id": "pop", "t": 3.05 }, { "id": "pop", "t": 3.5 }, { "id": "pop", "t": 3.7 },
+    { "id": "whoosh", "t": 5.95 }, { "id": "whoosh", "t": 6.9 }, { "id": "riser", "t": 6.6 }, { "id": "pop", "t": 7.0 }, { "id": "kwek_long", "t": 7.4 }, { "id": "buyar", "t": 9.15 },
+    { "id": "whoosh", "t": 9.4 }, { "id": "page", "t": 11.2 }, { "id": "whoosh", "t": 12.0 },
+    { "id": "tok", "t": 12.1 }, { "id": "tok", "t": 12.4 }, { "id": "tok", "t": 12.7 }, { "id": "tok", "t": 13.0 }, { "id": "tok", "t": 13.3 }, { "id": "tok", "t": 13.6 }, { "id": "tok", "t": 13.9 }, { "id": "tok", "t": 14.2 }, { "id": "step", "t": 13.6 }, { "id": "step", "t": 13.8 }, { "id": "step", "t": 14.0 }, { "id": "step", "t": 14.2 }, { "id": "boing", "t": 14.45 }, { "id": "pop", "t": 14.7 },
+    { "id": "ding", "t": 15.0 }, { "id": "holo", "t": 15.0 }, { "id": "kwek_happy", "t": 15.6 }, { "id": "pop", "t": 17.3 }, { "id": "kwek_q", "t": 17.4 }, { "id": "whoosh", "t": 17.6 },
+    { "id": "ding", "t": 19.3 }, { "id": "kwek_panic", "t": 19.5 }, { "id": "boing", "t": 19.9 }, { "id": "boing", "t": 20.3 }, { "id": "boing", "t": 20.7 }, { "id": "kwek_long", "t": 20.8 },
+    { "id": "page", "t": 21.3 }, { "id": "holo", "t": 21.7 }, { "id": "whoosh", "t": 23.1 }, { "id": "ding", "t": 23.6 }, { "id": "whoosh", "t": 25.3 }, { "id": "bigsticker", "t": 26.0 },
+    { "id": "pop", "t": 27.2 }, { "id": "kwek_happy", "t": 27.6 }, { "id": "riser", "t": 27.8 }, { "id": "kwek_long", "t": 28.5 }, { "id": "chime", "t": 29.2 }, { "id": "kwek", "t": 29.7 }
+  ]
+}
