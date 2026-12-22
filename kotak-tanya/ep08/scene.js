@@ -49,7 +49,7 @@ export async function init(canvas, data) {
   const mejaSign = (() => { const tex = makeTextTexture('MEJA UJI', { w: 512, h: 160, font: 'bold 96px Baloo2' }); const m = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.19), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(1.7, 0.6, -0.08); scene.add(m); return m; })();
   // magnets + attachables
   const mag = magnet(); scene.add(mag); const mag2 = magnet(0.26, 0.11); scene.add(mag2); mag2.visible = false;
-  const spoons = [0, 1, 2].map((i) => { const s = spoon(); scene.add(s); return s; });
+  const spoons = [0, 1, 2].map((i) => { const s = spoon(); s.scale.setScalar(1.6); scene.add(s); return s; });
   const tSpoon = spoon(); tSpoon.rotation.z = Math.PI / 2; scene.add(tSpoon); const tNail = nail(); scene.add(tNail);
   const tWood = box(0.14, 0.14, 0.14, plastic(0x9a6a3e)); scene.add(tWood); const tPlast = box(0.14, 0.14, 0.14, plastic(0xff8ad0, { roughness: 0.25 })); scene.add(tPlast);
   // gag: giant hungry black block above the counter
@@ -72,12 +72,12 @@ export async function init(canvas, data) {
   const mouthFor = (speaker, t) => { for (const v of vo) { if (v.speaker === speaker && t >= v.t && t < v.t + v.dur) { const f = Math.floor((t - v.t) * 30); return env[v.id][f] || 0; } } return 0; };
 
   // ---- anchors ----
-  const P_HOOK = [0.3, 0, -3.4], P_OUT = [-0.9, 0, -3.5];
+  const P_HOOK = [0.3, 0, -3.4], P_OUT = [-0.5, 0, -3.5];
   const K_HOOK = [0.7, 0, -1.7], B_HOOK = [-0.3, 0, -1.6], B_TAB = [0.3, 0, -1.75], L_HOOK = [-1.3, 0, -1.95], L_TAB = [0.25, 0, -0.35];
   const wp = (a, t, extra = {}) => ({ t, x: a[0], z: a[2], y: a[1], ...extra });
   const bimaPath = [wp(B_HOOK, 0), wp(B_HOOK, 11.8), wp(B_TAB, 12.3), wp(B_TAB, 99)];
   const lunaPath = [wp(L_HOOK, 0), wp(L_HOOK, 10.6), wp([-1.0, 0, -0.9], 11.0), wp(L_TAB, 11.6), wp(L_TAB, 99)];
-  const kwekPath = [wp(K_HOOK, 0), wp(K_HOOK, 11.9), wp([1.6, 0, -1.85], 12.45, { hop: 0.25 }), wp([1.6, 0.47, -1.35], 12.7, { hop: 0.3 }), wp([1.6, 0.74, -0.55], 12.95), wp([1.6, 0.74, -0.55], 13.3), wp([1.3, 0.74, -0.55], 13.5), wp([1.3, 0.74, -0.55], 14.3), wp([1.55, 0.74, -0.55], 14.6), wp([1.55, 0.74, -0.55], 15.4), wp([1.8, 0.74, -0.55], 15.7), wp([1.8, 0.74, -0.55], 16.5), wp([2.05, 0.74, -0.55], 16.8), wp([2.05, 0.74, -0.55], 18.0), wp([1.5, 0.74, -0.6], 18.4), wp([1.5, 0.74, -0.6], 18.7), wp([2.0, 0.74, -0.45], 19.0), wp([2.0, 0.74, -0.45], 27.45), wp([1.0, 0, 0.35], 27.7, { hop: 0.3 }), wp([-0.5, 0, 0.4], 27.75), wp([-1.2, 0, -1.6], 28.0), wp([-1.3, 1.23, -2.6], 28.2, { hop: 0.35 }), wp([-1.3, 1.23, -2.6], 99)];
+  const kwekPath = [wp(K_HOOK, 0), wp(K_HOOK, 11.9), wp([1.6, 0, -1.85], 12.45, { hop: 0.25 }), wp([1.6, 0.47, -1.35], 12.7, { hop: 0.3 }), wp([1.6, 0.74, -0.55], 12.95), wp([1.6, 0.74, -0.55], 13.3), wp([1.3, 0.74, -0.55], 13.5), wp([1.3, 0.74, -0.55], 14.3), wp([1.55, 0.74, -0.55], 14.6), wp([1.55, 0.74, -0.55], 15.4), wp([1.8, 0.74, -0.55], 15.7), wp([1.8, 0.74, -0.55], 16.5), wp([2.05, 0.74, -0.55], 16.8), wp([2.05, 0.74, -0.55], 18.0), wp([1.5, 0.74, -0.6], 18.4), wp([1.5, 0.74, -0.6], 18.7), wp([2.0, 0.74, -0.45], 19.0), wp([2.0, 0.74, -0.45], 27.45), wp([1.0, 0, 0.35], 27.7, { hop: 0.3 }), wp([0.9, 0, -0.6], 27.8), wp([0.7, 0, -1.7], 28.0), wp([0.4, 1.23, -2.6], 28.2, { hop: 0.35 }), wp([0.4, 1.23, -2.6], 99)];
   const blokPath = [wp(P_HOOK, 0), wp(P_HOOK, 28.25), wp(P_OUT, 28.6), wp(P_OUT, 99)];
   const holoPos = () => V(0.9, 2.3, -1.0);
 
@@ -101,7 +101,7 @@ export async function init(canvas, data) {
     else if (t < 26.3) { const k = ease.io(seg(t, 24.6, 25.1)); const hp = holoPos(); pos = mix(V(1.65, 1.55, 0.9), hp.clone().add(V(0, 0, 2.1)), k); look = mix(V(0.6, 1.3, -0.6), hp.clone().add(V(0, -0.11, 0)), k); fov = lerp(fovFor(40), fovFor(95), k); }
     else if (t < 27.5) { const k = ease.out(seg(t, 26.3, 27.4)); pos = mix(V(2.1, 1.65, 0.7), V(2.0, 1.6, 0.6), k); look = V(0.3, 1.35, -1.0); fov = fovFor(35); }
     else { // OUTRO: over the counter toward the fridge; Kwek yanked onto the door; Pak Blok racks spoons on him; CRANE OUT
-      const k = ease.io(seg(t, 29.2, 30)); pos = mix(V(-0.7, 1.6, -0.5), V(1.5, 3.6, 3.5), k); look = mix(V(-1.6, 1.1, -3.7), V(-0.6, 1.2, -2.5), k); fov = lerp(fovFor(40), fovFor(35), k);
+      const k = ease.io(seg(t, 29.2, 30)); const pan = ease.io(seg(t, 27.95, 28.35)); pos = mix(V(-1.1, 1.75, -0.9), V(1.5, 3.6, 3.5), k); look = mix(mix(V(-0.3, 1.35, -3.2), V(-1.65, 1.5, -3.8), pan), V(-0.6, 1.2, -2.5), k); fov = lerp(fovFor(40), fovFor(35), k);
     }
     if (!(t >= 3 && t < 6) && !(t >= 25.1 && t < 26.3)) { pos.x += Math.sin(t * 1.7) * 0.006 + Math.sin(t * 2.9) * 0.004; pos.y += Math.sin(t * 2.3 + 1) * 0.005; look.x += Math.sin(t * 1.3) * 0.004; }
     return { pos, look, fov };
@@ -118,7 +118,7 @@ export async function init(canvas, data) {
   function update(t) {
     W.update(t); const c = cameraAt(t);
     W.setSunAt(V(-0.45, 0.8, -0.4), t >= 3 && t < 6 ? V(0, -300, 0) : c.look);
-    W.gold.visible = t >= 14.0 && t < 15.0; W.gold.position.set(0.9, 1.33, -2.6); W.gold.scale.setScalar(0.4); W.gold.rotation.y = t * 1.5;
+    W.gold.visible = t >= 14.0 && t < 15.0; W.gold.position.set(1.25, 0.13, 0.25); W.gold.scale.setScalar(0.5); W.gold.rotation.y = t * 1.5;
     logo.userData.cube.rotation.set(0.4 + Math.sin(t) * 0.2, t * 1.4, 0.1); logo.userData.cube.scale.setScalar(t < 6 ? ease.back(seg(t, 3.0, 3.5)) : 1);
     logo.userData.conf.forEach((b) => { const s = b.userData.seed; b.rotation.set(t * (0.5 + s * 0.05), t * 0.7, 0); b.position.y = -6 + ((s * 1.73 + t * (0.6 + s * 0.03)) % 12); });
     // gag block
@@ -173,9 +173,9 @@ export async function init(canvas, data) {
       else if (t < 26.3) { kwek.group.rotation.y = -Math.PI / 2; led = 'normal';
         const slide = ease.in(seg(t, 21.3, 21.9)); kwek.group.position.x = lerp(2.0, 1.62, slide); K.bodyG.rotation.x = 0.35 * slide * (1 - seg(t, 21.9, 22.2)); K.footL.rotation.x = Math.sin(t * 40) * 0.5 * slide; K.footR.rotation.x = -Math.sin(t * 40) * 0.5 * slide; K.wingL.rotation.z = -0.8 * slide; K.wingR.rotation.z = 0.8 * slide; if (slide > 0.05) led = 'q';
         if (t >= 21.9) { kwekStuckMag = true; led = t < 23.0 ? 'panic' : 'dizzy'; const fl = Math.sin(t * 24); K.wingL.rotation.z = -1.2 + 0.4 * fl; K.wingR.rotation.z = 1.2 - 0.4 * fl; K.footL.rotation.x = 0.6 * Math.sin(t * 18); K.footR.rotation.x = -0.6 * Math.sin(t * 18); } }
-      else if (t < 27.45) { kwek.group.rotation.y = -Math.PI / 2; const drop = ease.in(seg(t, 26.3, 26.5)); kwek.group.position.set(lerp(1.35, 1.3, drop), lerp(1.1, 0.74, drop), -0.45); kwekIdle(kwek, t, 0.4); if (t < 26.5) { K.wingL.rotation.z = -1.2; K.wingR.rotation.z = 1.2; } led = t < 26.6 ? 'dizzy' : 'happy'; const land = Math.sin(clamp01((t - 26.5) / 0.3) * Math.PI); K.bodyG.position.y = 0.05 - 0.04 * land; }
+      else if (t < 27.45) { kwek.group.rotation.y = -Math.PI / 2; const drop = ease.in(seg(t, 26.3, 26.55)); kwek.group.position.set(lerp(1.5, 1.8, drop), lerp(1.15, 0.74, drop) + Math.sin(drop * Math.PI) * 0.15, lerp(-0.45, -0.55, drop)); kwekIdle(kwek, t, 0.4); if (t < 26.5) { K.wingL.rotation.z = -1.2; K.wingR.rotation.z = 1.2; } led = t < 26.6 ? 'dizzy' : 'happy'; const land = Math.sin(clamp01((t - 26.5) / 0.3) * Math.PI); K.bodyG.position.y = 0.05 - 0.04 * land; }
       else if (t < 28.2) { if (p.moving) { kwek.group.rotation.y = smoothAngle('kw', Math.atan2(p.dx, p.dz), 0.4); kwekRun(kwek, t, 0.9, 3.4); } else { kwek.group.rotation.y = smoothAngle('kw', p.hop ? Math.atan2(p.dx, p.dz) : -2.4, 0.4); kwekIdle(kwek, t, 0.4); if (p.hop) { K.wingL.rotation.z = -1.0; K.wingR.rotation.z = 1.0; } } led = 'happy'; }
-      else { kwekFridge = true; const k = ease.in(seg(t, 28.2, 28.35)); kwek.group.position.copy(V(-1.3, 1.23, -2.6).lerp(V(-1.7, 0.9, -3.49), k)); kwek.group.rotation.y = lerp(-2.4, Math.PI, k); led = k < 1 ? 'panic' : (t < 29.2 ? 'panic' : 'sad');
+      else { kwekFridge = true; const k = ease.in(seg(t, 28.2, 28.35)); kwek.group.position.copy(V(0.4, 1.23, -2.6).lerp(V(-1.7, 1.3, -3.49), k)); kwek.group.rotation.y = lerp(-2.4, Math.PI, k); led = k < 1 ? 'panic' : (t < 29.2 ? 'panic' : 'sad');
         if (k >= 1) { const fl = Math.sin(t * 22); K.wingL.rotation.z = -1.1 + 0.5 * fl; K.wingR.rotation.z = 1.1 - 0.5 * fl; K.footL.rotation.x = 0.7 * Math.sin(t * 16); K.footR.rotation.x = -0.7 * Math.sin(t * 16); kwek.group.position.y += 0.02 * Math.sin(t * 22); if (t >= 29.2) { K.wingL.rotation.z = -0.3; K.wingR.rotation.z = 0.3; K.footL.rotation.x = 0; K.footR.rotation.x = 0; } } }
       kwek.setLed(led); if (t >= 6 && t < 27 && led === 'normal' && blinkOn(t, 0.9, 3.3)) kwek.setLed('blink');
     }
@@ -214,7 +214,7 @@ export async function init(canvas, data) {
     if (t >= 20.05 && t < 21.1) OV.drawSticker(ctx, 'DORONG →', t, 20.05, { x: 380, y: 640, size: 60, rot: 0.06, hold: 0.8 });
     if (t >= 16.9 && t < 21.2) OV.drawSmall(ctx, 'Nempel: besi (sendok, paku) · Tidak: kayu, plastik', t, 16.9, { x: 40, y: 190, size: 27, fill: '#8fc2ff' });
     if (t >= 26.3 && t < 28.0) OV.drawSticker(ctx, 'MAGNET', t, 26.3, { x: 360, y: 330, size: 104, rot: -0.07, hold: 1.6 });
-    if (t >= 28.3) { OV.drawSmall(ctx, 'Coba di rumah: magnet kulkas dites ke 5 benda — mana yang nempel?', t, 28.3, { x: 40, y: 955, size: 23 }); if (t >= 29.1) OV.drawSmall(ctx, 'Episode berikutnya: Sungai Jadi Keruh!', t, 29.1, { x: 40, y: 1000, size: 28, fill: '#ffe15a' }); }
+    if (t >= 28.3) { OV.drawSmall(ctx, 'Coba di rumah: tes magnet kulkas ke 5 benda. Mana nempel?', t, 28.3, { x: 40, y: 845, size: 23 }); if (t >= 29.0) OV.drawSmall(ctx, 'Episode berikutnya: Sungai Jadi Keruh!', t, 29.0, { x: 40, y: 890, size: 28, fill: '#ffe15a' }); }
   }
   return { renderFrame(t, opts = {}) { update(t); renderer.render(scene, cam); if (opts.overlay === false) ctx.clearRect(0, 0, OV.W, OV.H); else overlay(t); octx.drawImage(canvas, 0, 0); octx.drawImage(ov, 0, 0); return out.toDataURL('image/jpeg', 0.93); }, scene, cam };
 }

@@ -1,0 +1,353 @@
+{
+ "fps": 30,
+ "duration": 30,
+ "vo": [
+  {
+   "id": "ep09_01_bima_coklat",
+   "t": 0.6,
+   "speaker": "bima",
+   "text": "Sungainya jadi COKELAT!"
+  },
+  {
+   "id": "ep09_02_jingle",
+   "t": 3.4,
+   "speaker": "jingle",
+   "text": "Satu kotak, satu tanya!"
+  },
+  {
+   "id": "ep09_03_bima_kopi",
+   "t": 6.2,
+   "speaker": "bima",
+   "text": "Ada yang nyeduh KOPI RAKSASA di hulu!"
+  },
+  {
+   "id": "ep09_04_pakblok_hint",
+   "t": 9.2,
+   "speaker": "pakblok",
+   "text": "Lihat BUKITNYA. Yang gundul, atau yang berumput?"
+  },
+  {
+   "id": "ep09_05_luna_coba",
+   "t": 12.4,
+   "speaker": "luna",
+   "text": "Coba dulu, yuk!"
+  },
+  {
+   "id": "ep09_06_luna_setup",
+   "t": 13.9,
+   "speaker": "luna",
+   "text": "Bukit A GUNDUL. Bukit B berumput dan berpohon. HUJANNYA sama banyak."
+  },
+  {
+   "id": "ep09_07_bima_keruh",
+   "t": 19.2,
+   "speaker": "bima",
+   "text": "Kolam A KERUH! Kolam B tetap JERNIH!"
+  },
+  {
+   "id": "ep09_08_luna_jawab",
+   "t": 21.9,
+   "speaker": "luna",
+   "text": "Hujan membawa tanah dari bukit gundul ke sungai, itu namanya EROSI. AKAR tumbuhan memegang tanah supaya tidak hanyut."
+  }
+ ],
+ "music": [
+  {
+   "id": "music_bed",
+   "t": 0.0,
+   "gain": 0.13
+  },
+  {
+   "id": "jingle",
+   "t": 3.0,
+   "gain": 0.4
+  }
+ ],
+ "sfx": [
+  {
+   "id": "rain",
+   "t": 0.0,
+   "gain": 0.5
+  },
+  {
+   "id": "thunder_far",
+   "t": 0.15,
+   "gain": 0.5
+  },
+  {
+   "id": "blub",
+   "t": 0.9,
+   "gain": 0.5
+  },
+  {
+   "id": "splash",
+   "t": 1.1,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 0.65,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_panic",
+   "t": 1.25,
+   "gain": 0.6
+  },
+  {
+   "id": "boing",
+   "t": 1.3,
+   "gain": 0.4
+  },
+  {
+   "id": "boing",
+   "t": 1.5,
+   "gain": 0.4
+  },
+  {
+   "id": "plop",
+   "t": 1.7,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_q",
+   "t": 2.3,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 6.3
+  },
+  {
+   "id": "whoosh",
+   "t": 6.9,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 7.1,
+   "gain": 0.5
+  },
+  {
+   "id": "blub",
+   "t": 7.4,
+   "gain": 0.5
+  },
+  {
+   "id": "blub",
+   "t": 7.9,
+   "gain": 0.5
+  },
+  {
+   "id": "bubbles",
+   "t": 7.3,
+   "gain": 0.4
+  },
+  {
+   "id": "buyar",
+   "t": 8.85
+  },
+  {
+   "id": "page",
+   "t": 9.3,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 9.6,
+   "gain": 0.4
+  },
+  {
+   "id": "whoosh",
+   "t": 11.3,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 11.7,
+   "gain": 0.5
+  },
+  {
+   "id": "drip",
+   "t": 11.9,
+   "gain": 0.4
+  },
+  {
+   "id": "drip",
+   "t": 12.2,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 12.45
+  },
+  {
+   "id": "whoosh",
+   "t": 13.7,
+   "gain": 0.4
+  },
+  {
+   "id": "pop",
+   "t": 13.8,
+   "gain": 0.6
+  },
+  {
+   "id": "pop",
+   "t": 14.1,
+   "gain": 0.6
+  },
+  {
+   "id": "tok",
+   "t": 14.3,
+   "gain": 0.6
+  },
+  {
+   "id": "tok",
+   "t": 14.5,
+   "gain": 0.6
+  },
+  {
+   "id": "ding",
+   "t": 14.4,
+   "gain": 0.4
+  },
+  {
+   "id": "spray",
+   "t": 14.9,
+   "gain": 0.6
+  },
+  {
+   "id": "rain",
+   "t": 15.0,
+   "gain": 0.35
+  },
+  {
+   "id": "splat",
+   "t": 15.3,
+   "gain": 0.6
+  },
+  {
+   "id": "blub",
+   "t": 15.6,
+   "gain": 0.6
+  },
+  {
+   "id": "splat",
+   "t": 15.75,
+   "gain": 0.4
+  },
+  {
+   "id": "step",
+   "t": 15.95,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 16.15,
+   "gain": 0.3
+  },
+  {
+   "id": "spray",
+   "t": 16.6,
+   "gain": 0.6
+  },
+  {
+   "id": "rain",
+   "t": 16.7,
+   "gain": 0.35
+  },
+  {
+   "id": "sparkle",
+   "t": 17.25,
+   "gain": 0.5
+  },
+  {
+   "id": "whoosh",
+   "t": 17.6,
+   "gain": 0.4
+  },
+  {
+   "id": "ding",
+   "t": 17.65,
+   "gain": 0.5
+  },
+  {
+   "id": "ding",
+   "t": 18.35,
+   "gain": 0.5
+  },
+  {
+   "id": "pop",
+   "t": 19.3,
+   "gain": 0.5
+  },
+  {
+   "id": "boing",
+   "t": 20.4,
+   "gain": 0.4
+  },
+  {
+   "id": "holo",
+   "t": 23.9
+  },
+  {
+   "id": "bigsticker",
+   "t": 26.3
+  },
+  {
+   "id": "chime",
+   "t": 27.0,
+   "gain": 0.5
+  },
+  {
+   "id": "tok",
+   "t": 27.95,
+   "gain": 0.7
+  },
+  {
+   "id": "sparkle",
+   "t": 28.1,
+   "gain": 0.5
+  },
+  {
+   "id": "kwek_happy",
+   "t": 28.3,
+   "gain": 0.6
+  },
+  {
+   "id": "step",
+   "t": 28.25,
+   "gain": 0.3
+  },
+  {
+   "id": "step",
+   "t": 28.45,
+   "gain": 0.3
+  },
+  {
+   "id": "whoosh",
+   "t": 28.6,
+   "gain": 0.3
+  },
+  {
+   "id": "splash",
+   "t": 28.75,
+   "gain": 0.7
+  },
+  {
+   "id": "rain",
+   "t": 28.75,
+   "gain": 0.4
+  },
+  {
+   "id": "kwek_sad",
+   "t": 29.05,
+   "gain": 0.6
+  },
+  {
+   "id": "chime",
+   "t": 29.55,
+   "gain": 0.6
+  }
+ ]
+}
