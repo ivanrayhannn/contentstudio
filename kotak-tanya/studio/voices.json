@@ -1,0 +1,6 @@
+{
+  "bima":    { "label": "Bima (8 th, energik)",  "voice": "id+m3", "pitch": 75, "speed": 165, "amp": 180, "gap": 1 },
+  "luna":    { "label": "Luna (9 th, tenang)",   "voice": "id+f2", "pitch": 55, "speed": 175, "amp": 180, "gap": 1 },
+  "pakblok": { "label": "Pak Blok (dewasa)",     "voice": "id+m7", "pitch": 28, "speed": 185, "amp": 180, "gap": 1 },
+  "jingle":  { "label": "Jingle (koor)",          "voice": "id+f4", "pitch": 70, "speed": 175, "amp": 180, "gap": 1 }
+}
