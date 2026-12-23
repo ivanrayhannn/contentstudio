@@ -1,0 +1,50 @@
+# Demo Video Studio KOTAK TANYA di GitHub Pages: https://ivanrayhannn.github.io/contentstudio/
+# Membangun salinan statis studio (kotak-tanya/studio/build_static.py) + merender pratinjau Episode 1,
+# lalu mengunggahnya sebagai situs Pages. Jalan otomatis tiap push ke branch default yang menyentuh kotak-tanya/.
+name: Pages (Video Studio demo)
+on:
+  push:
+    branches: [claude/beautiful-gates-uxxuwl]
+    paths: ['kotak-tanya/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: kotak-tanya } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Alat sistem (ffmpeg untuk mix & analisis gelombang)
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
+      - name: Dependensi Node (three) + Playwright Chromium untuk render
+        run: npm ci && npm i --no-save playwright@1.63 && npx playwright install --with-deps chromium
+      - name: Dependensi Python studio
+        run: pip install -q Flask edge-tts
+      - name: Render pratinjau Episode 1 (bersih, tanpa overlay) + mix audio
+        continue-on-error: true   # bila render gagal, situs tetap terbit tanpa video
+        run: |
+          node render.js video ep01 ep01/ep01_clean.mp4 --clean
+          node mix.js ep01 ep01/ep01_clean.mp4 ep01/ep01_clean_mix.mp4 || true
+      - name: Bangun situs statis
+        run: python studio/build_static.py --out site
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: kotak-tanya/site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deployment.outputs.page_url }}' }
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

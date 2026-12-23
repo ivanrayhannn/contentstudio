@@ -1,4 +1,5 @@
 // Pemilih episode: tombol di header + panel daftar episode dengan judul, jumlah baris, dan status render.
+import { url } from './net.js';
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ago = (ts) => { const d = (Date.now() / 1000 - ts); if (d < 60) return 'baru saja'; if (d < 3600) return `${Math.floor(d / 60)} mnt lalu`; if (d < 86400) return `${Math.floor(d / 3600)} jam lalu`; return `${Math.floor(d / 86400)} hari lalu`; };
@@ -22,7 +23,7 @@ export function initEpisodePicker({ btn, menu, onPick, isDirty, onImport, onNew,
         <span class="epnum">${String(e.n).padStart(2, '0')}</span>
         <span class="ep-body"><b>${esc(e.title)}</b><span class="ep-meta">${e.lines} baris · ${e.sfx} SFX · ${e.duration} s · ${e.speakers.map(esc).join(', ')}</span><span class="ep-chips">${statusChips(e)}</span></span>
         <span class="ep-time">${ago(e.modified)}</span></button>
-        <span class="ep-actions"><a class="small btn" href="/api/episodes/${e.id}/export" download title="Ekspor ${e.id} sebagai zip (episode + VO + SFX + pustaka)">⬇ zip</a><button class="small danger" data-del="${e.id}" title="Hapus episode">🗑</button></span></div>`).join('')
+        <span class="ep-actions"><a class="small btn" href="${url(`/api/episodes/${e.id}/export`)}" download title="Ekspor ${e.id} sebagai zip (episode + VO + SFX + pustaka)">⬇ zip</a><button class="small danger" data-del="${e.id}" title="Hapus episode">🗑</button></span></div>`).join('')
         : `<p class="ep-empty">Belum ada episode. Impor paket episode (zip/folder) atau buat episode baru.</p>`) +
       `<div class="ep-foot"><button class="small" data-act="import">⬆ Impor episode…</button><button class="small" data-act="new">＋ Episode baru…</button></div>`;
   };

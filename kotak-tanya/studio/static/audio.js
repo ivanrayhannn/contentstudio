@@ -1,5 +1,6 @@
 // Analisis audio per baris (waveform + level mulut) dan penggambar waveform.
 // Data datang dari /api/vo/<id>/analysis — algoritma level sama persis dengan audio/envelopes.js yang dipakai render.
+import { api } from './net.js';
 const cache = new Map();       // id -> analysis
 const pending = new Map();     // id -> Promise
 
@@ -11,7 +12,7 @@ export function clearAll() { cache.clear(); pending.clear(); }
 export function load(id, { force = false } = {}) {
   if (!force && cache.has(id)) return Promise.resolve(cache.get(id));
   if (!force && pending.has(id)) return pending.get(id);
-  const p = fetch(`/api/vo/${encodeURIComponent(id)}/analysis?v=${Date.now()}`).then((r) => r.json()).then((a) => { cache.set(id, a); pending.delete(id); return a; }).catch(() => { pending.delete(id); return null; });
+  const p = api(`/api/vo/${encodeURIComponent(id)}/analysis?v=${Date.now()}`).then((a) => { cache.set(id, a); pending.delete(id); return a; }).catch(() => { pending.delete(id); return null; });
   pending.set(id, p); return p;
 }
 
