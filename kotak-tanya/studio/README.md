@@ -40,6 +40,14 @@ Pintasan: `Spasi` putar/jeda · `← →` geser 1 frame (`Shift` = 1 s) · `Del`
 
 Tab **SFX**: ubah waktu/jenis/gain efek suara, tambah di posisi playhead, hapus. Tab **Log**: keluaran mix/render.
 
+## Demo statis di GitHub Pages — `studio/build_static.py`
+Studio bisa dibekukan menjadi situs statis (tanpa Flask) untuk dilihat siapa saja: **https://ivanrayhannn.github.io/contentstudio/**
+
+- `studio/.venv/bin/python studio/build_static.py [--out site] [--no-renders]` → folder `site/`: UI studio, pustaka (`lib/`, three.js), font, dan data episode yang ada sebagai berkas statis (`api/ep/ep01.json`, analisis gelombang tiap VO, SRT/naskah, paket zip episode, VO, SFX, video hasil render). Semua jalur relatif, jadi aman di sub-jalur `/contentstudio/`.
+- Di browser `static/net.js` mendeteksi `window.STUDIO_STATIC`: GET `/api/...` dibaca dari `.json`, sedangkan aksi tulis (TTS, stretch, simpan, mix, render, impor) ditolak dengan toast "butuh server studio". Memilih baris, undo/redo, menggeser blok, mengedit teks/subtitle, pratinjau subtitle & mulut tetap jalan.
+- `.github/workflows/pages.yml` membangun situs ini di GitHub Actions tiap push ke branch default yang menyentuh `kotak-tanya/` (render Episode 1 ±5 menit, lalu `build_static.py`, lalu *deploy-pages*). Bila render gagal, situs tetap terbit tanpa video. Sumber Pages harus **GitHub Actions** (Settings → Pages); workflow mencoba mengaktifkannya sendiri.
+- `studio/tests/run.sh` juga menguji situs statis (11 pemeriksaan) lewat `python -m http.server` di sub-jalur.
+
 ## Impor / ekspor episode — `studio/episodes_io.py`
 Studio berdiri sendiri: tanpa episode pun bisa dibuka (tampilan awal menawarkan **Impor** atau **Episode baru**). Episode yang dibuat di tempat lain (mis. branch produksi) dibawa masuk tanpa perlu menggabungkan git.
 
@@ -77,7 +85,7 @@ Satu adaptor dengan beberapa provider; semua lewat pipeline normalisasi yang sam
 ```bash
 studio/tests/run.sh          # KEEP=1 untuk menyimpan folder sementara + server.log
 ```
-Skrip menyalin proyek ke folder sementara (episode, audio, `voices.json`; `lib/assets/node_modules` di-symlink), menjalankan server di port 5199, lalu `studio/tests/ui.test.mjs` mengecek 65 hal: muat episode & waveform, pemilih episode, undo/redo, geser & stretch blok, batas kata di waveform, pratinjau mulut, provider TTS & kunci, override per baris, rekaman batch, tambah/hapus/simpan, SRT, mix, ekspor → impor (nomor baru) → episode baru → hapus → tampilan awal → impor kembali. Timeline/audio asli tidak tersentuh. Screenshot terakhir ditulis ke `studio/screenshot.png`.
+Skrip menyalin proyek ke folder sementara (episode, audio, `voices.json`; `lib/assets/node_modules` di-symlink), menjalankan server di port 5199, lalu `studio/tests/ui.test.mjs` mengecek 65 hal (+11 untuk situs statis): muat episode & waveform, pemilih episode, undo/redo, geser & stretch blok, batas kata di waveform, pratinjau mulut, provider TTS & kunci, override per baris, rekaman batch, tambah/hapus/simpan, SRT, mix, ekspor → impor (nomor baru) → episode baru → hapus → tampilan awal → impor kembali. Timeline/audio asli tidak tersentuh. Screenshot terakhir ditulis ke `studio/screenshot.png`.
 
 ## Endpoint
 | Method & path | Fungsi |

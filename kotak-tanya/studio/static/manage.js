@@ -1,7 +1,7 @@
 // Kelola episode: dialog impor (zip / folder, pratinjau → pilih → impor), dialog episode baru, ekspor & hapus.
 const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const api = async (url, opt = {}) => { const r = await fetch(url, { headers: opt.body && !(opt.body instanceof FormData) ? { 'content-type': 'application/json' } : {}, ...opt }); const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) throw new Error(j.error || j.message || r.statusText); return j; };
+import { api } from './net.js';
 
 /** Kumpulkan File dari drop: zip langsung; folder ditelusuri (webkitGetAsEntry) dan tiap file diberi jalur relatifnya. */
 async function filesFromDrop(dt) {

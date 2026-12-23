@@ -1,13 +1,14 @@
 // KOTAK TANYA Studio — frontend (vanilla ES module).
 // Pratinjau subtitle memakai /lib/overlay.js dan pratinjau mulut memakai /lib/avatar.js — kode yang SAMA dengan render,
 // jadi apa yang terlihat di studio = hasil render.
-import * as OV from '/lib/overlay.js';
-import { drawFace, blinkOn } from '/lib/avatar.js';
+import * as OV from '../lib/overlay.js';  // relatif: jalan di server (/static → /lib) maupun situs statis
+import { drawFace, blinkOn } from '../lib/avatar.js';
 import { History } from './history.js';
 import * as AU from './audio.js';
 import { initEpisodePicker, statusChips } from './episodes.js';
 import * as VX from './voices.js';
 import { initManage } from './manage.js';
+import { api, url, STATIC, STATIC_MSG } from './net.js';
 
 const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,7 +18,6 @@ const DUR = () => S.tl?.duration || 30;
 const SNAP = 0.05;
 const toast = (m, ms = 2600) => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); };
 const log = (m) => { const l = $('#log'); l.textContent += (l.textContent ? '\n' : '') + m; l.scrollTop = l.scrollHeight; };
-const api = async (url, opt = {}) => { const r = await fetch(url, { headers: opt.body && !(opt.body instanceof FormData) ? { 'content-type': 'application/json' } : {}, ...opt }); const j = await r.json().catch(() => ({})); if (!r.ok || j.ok === false) throw new Error(j.error || j.message || r.statusText); return j; };
 const setDirty = (d = true) => { S.dirty = d; $('#dirty').hidden = !d; };
 const fmt = (x) => Number(x).toFixed(2);
 const snapT = (t) => Math.round(t / SNAP) * SNAP;
@@ -60,7 +60,7 @@ async function loadEp(ep) {
   const d = await api(`/api/ep/${ep}`); S.ep = ep; S.info = d.info; S.tl = d.timeline; S.voices = d.voices; S.media = d.media; S.sfxIds = d.sfx_ids; S.sel = null; S.fileStretch = {}; setDirty(false); H.clear();
   vo().forEach((v) => { if (v.stretch) S.fileStretch[v.id] = v.stretch; });
   location.hash = ep; picker.setCurrent(S.info); $('#epStatus').innerHTML = statusChips(S.info);
-  $('#btnSrt').href = `/api/ep/${ep}/srt`; $('#lnkScriptTxt').href = `/api/ep/${ep}/script.txt`; $('#lnkScriptCsv').href = `/api/ep/${ep}/script.csv`;
+  $('#btnSrt').href = url(`/api/ep/${ep}/srt`); $('#lnkScriptTxt').href = url(`/api/ep/${ep}/script.txt`); $('#lnkScriptCsv').href = url(`/api/ep/${ep}/script.csv`);
   AU.clearAll(); fillSpeakers(); renderSources(); renderAll(); renderVoices(); renderBatch();
   Promise.all(vo().map((v) => AU.load(v.id))).then(() => { drawBlockWaves(); renderEditor(); });
 }
@@ -72,7 +72,7 @@ function renderSources() {
   if (!list.length) { video.removeAttribute('src'); video.load(); S.src = null; $('#tdur').textContent = fmt(DUR()); return; }  // jangan sisakan URL episode lama
   setSource(list.find(([k]) => k === S.src)?.[0] || list[0]?.[0]);
 }
-function setSource(k) { if (!k) return; $('#srcSel').value = k; const was = video.currentTime; video.src = S.media[k] + '?v=' + Date.now(); video.currentTime = was || 0; S.src = k; }
+function setSource(k) { if (!k) return; $('#srcSel').value = k; const was = video.currentTime; video.src = url(S.media[k]) + '?v=' + Date.now(); video.currentTime = was || 0; S.src = k; }
 
 // ---------- timeline ----------
 function renderAll() { renderTimeline(); renderTable(); renderSfx(); renderEditor(); }
@@ -149,7 +149,7 @@ function renderSfx() {
   const opts = S.sfxIds.map((s) => `<option>${esc(s)}</option>`).join('');
   $('#tblSfx tbody').innerHTML = S.tl.sfx.map((s, i) => `<tr data-i="${i}"><td><input type="number" step="0.05" value="${s.t}" data-k="t"></td><td><select data-k="id">${opts.replace(`<option>${s.id}</option>`, `<option selected>${s.id}</option>`)}</select> <button class="small" data-play="${esc(s.id)}">▶</button></td><td><input type="number" step="0.05" value="${s.gain ?? 0.55}" data-k="gain"></td><td><button class="small danger" data-del="${i}">✕</button></td></tr>`).join('');
   $('#tblSfx').onchange = (e) => { const tr = e.target.closest('tr'); const k = e.target.dataset.k; if (!k) return; const val = k === 'id' ? e.target.value : +e.target.value; mutate('ubah SFX', () => { S.tl.sfx[+tr.dataset.i][k] = val; }, { render: 'timeline' }); };
-  $('#tblSfx').onclick = (e) => { if (e.target.dataset.del) { mutate('hapus SFX', () => { S.tl.sfx.splice(+e.target.dataset.del, 1); }, { render: 'none' }); renderSfx(); renderTimeline(); } if (e.target.dataset.play) new Audio(`/sfx/${e.target.dataset.play}.wav`).play(); };
+  $('#tblSfx').onclick = (e) => { if (e.target.dataset.del) { mutate('hapus SFX', () => { S.tl.sfx.splice(+e.target.dataset.del, 1); }, { render: 'none' }); renderSfx(); renderTimeline(); } if (e.target.dataset.play) new Audio(url(`/sfx/${e.target.dataset.play}.wav`)).play(); };
 }
 $('#btnAddSfx').onclick = () => { mutate('tambah SFX', () => { S.tl.sfx.push({ id: S.sfxIds[0], t: +video.currentTime.toFixed(2), gain: 0.55 }); }, { render: 'none' }); renderSfx(); renderTimeline(); };
 
@@ -199,7 +199,7 @@ function afterAudioReplaced(v, r) { v.dur = r.dur; v.src = r.src; v.stretch = nu
 function deleteLine(v) { if (!v || !confirm(`Hapus baris "${v.text}"? (bisa di-undo sebelum Simpan)`)) return; mutate('hapus baris', () => { S.tl.vo = vo().filter((x) => x.id !== v.id); S.sel = null; }); toast('Baris dihapus — Simpan untuk menerapkan'); }
 function autoWords(v) { return OV.wordTimes(v.caption || v.text, 0, voDur(v)).map((w) => ({ w: w.w, s: +w.s.toFixed(2), e: +w.e.toFixed(2) })); }
 function renderWords(v) { const ws = v.words || autoWords(v); const ro = v.words ? '' : 'readonly'; $('#tblWords tbody').innerHTML = ws.map((w, i) => `<tr data-i="${i}"><td>${esc(w.w)}</td><td><input type="number" step="0.01" value="${w.s}" data-k="s" ${ro}></td><td><input type="number" step="0.01" value="${w.e}" data-k="e" ${ro}></td></tr>`).join(''); }
-function hear(id) { new Audio(`/vo/${id}.wav?v=${Date.now()}`).play(); }
+function hear(id) { new Audio(url(`/vo/${id}.wav?v=${Date.now()}`)).play(); }
 
 // ---------- waveform baris terpilih (+ batas kata yang bisa diseret) ----------
 const WAVE_H = 112, LEVEL_H = 14;
@@ -320,5 +320,11 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => { renderTimeline(); drawEdWave(true); }); window.onbeforeunload = () => (S.dirty ? 'Perubahan belum disimpan' : undefined);
 
 bindEditor(); bindEdWave(); bindBatch();
+if (STATIC) {  // situs demo (GitHub Pages): tandai, dan beri tahu sekali untuk aksi yang butuh server
+  document.body.classList.add('static'); $('#staticBanner').hidden = false;
+  ['#btnSave', '#btnMix', '#btnRenderClean', '#btnRenderFinal', '#btnTts', '#btnPreviewTts', '#btnAddLine', '#btnSaveVoices'].forEach((sel) => { const b = $(sel); if (b) b.title = STATIC_MSG; });
+  // aksi tulis gagal dengan STATIC_MSG dari net.js; tangkap di satu tempat → toast, bukan error konsol
+  window.addEventListener('unhandledrejection', (e) => { if (e.reason?.message === STATIC_MSG) { e.preventDefault(); toast(STATIC_MSG, 4000); for (const b of document.querySelectorAll('button:disabled')) b.disabled = false; } });
+}
 document.fonts.load('800 40px Baloo2').then(async () => { await loadProviders(); await loadEpisodes(); });
 window.__studio = { S, H, AU, undo, redo, mutate, loadEp, select, applyStretch, picker, manage };  // untuk uji Playwright

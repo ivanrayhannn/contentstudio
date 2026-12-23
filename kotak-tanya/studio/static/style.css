@@ -86,3 +86,4 @@ td input,td select{padding:3px 6px}.row{display:flex;gap:8px;align-items:center;
 .dlg label{display:block;margin:8px 0 2px;color:var(--mut);font-size:12px}.dlg label.inline{display:inline-flex;align-items:center;gap:6px;margin:6px 10px 6px 0;color:var(--ink)}.dlg label.inline input{width:auto;margin:0}.dlg .btn{color:var(--ink)}
 .dlg table{margin-top:6px}.dlg td select,.dlg td input[type=number]{display:inline-block;width:auto;padding:2px 6px;font-size:12px}#impResult{padding-left:18px}#impResult li{margin:4px 0}
 #impShared details{margin-top:8px;border:1px dashed var(--line);border-radius:8px;padding:6px 10px}#impShared summary{cursor:pointer;font-size:13px}
+.static-banner{margin:10px 16px 0;padding:8px 12px;border:1px solid #fcd34d;background:#fffbeb;color:#78350f;border-radius:10px;font-size:13px}.static-banner a{color:#92400e}
