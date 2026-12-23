@@ -40,6 +40,19 @@ Pintasan: `Spasi` putar/jeda · `← →` geser 1 frame (`Shift` = 1 s) · `Del`
 
 Tab **SFX**: ubah waktu/jenis/gain efek suara, tambah di posisi playhead, hapus. Tab **Log**: keluaran mix/render.
 
+## Impor / ekspor episode — `studio/episodes_io.py`
+Studio berdiri sendiri: tanpa episode pun bisa dibuka (tampilan awal menawarkan **Impor** atau **Episode baru**). Episode yang dibuat di tempat lain (mis. branch produksi) dibawa masuk tanpa perlu menggabungkan git.
+
+- **Ekspor** (menu episode → ⬇ zip, atau `GET /api/episodes/<ep>/export?lib=1&renders=0`) → zip berisi `epNN/` (tanpa backups/qc/seq/mp4), `audio/vo/<id>.wav` semua baris, `audio/sfx/<id>.wav` yang dipakai, pustaka bersama (`lib/*.js`, `render.js`, `mix.js`, `audio/envelopes.js`, `audio/synth.js`), dan `manifest.json`.
+- **Impor** (menu episode → ⬆ Impor, atau tampilan awal): tarik **zip paket**, **zip seluruh proyek** (banyak episode sekaligus), atau **folder episode**. Jalur dikenali mulai segmen `epNN/`, `audio/`, `lib/` — jadi zip `kotak-tanya/ep05/...` maupun `ep05/...` sama-sama bisa.
+  1. Unggahan masuk *staging* (`studio/uploads/import-<token>/`), belum menyentuh proyek.
+  2. **Pratinjau**: episode yang ditemukan (judul, baris, VO ada di paket / dipakai dari proyek / hilang, SFX baru), konflik nomor (**timpa** atau **impor sebagai nomor baru**), dan pustaka bersama yang berbeda dari proyek (centang untuk mengganti; salinan lama disimpan sebagai `*.sebelum-impor`).
+  3. **Impor**: folder episode disalin, VO ditulis ke `audio/vo/`, SFX ditambahkan hanya bila belum ada (SFX yang sudah ada tidak ditimpa karena dipakai episode lain). Opsi *Buat TTS untuk VO yang hilang* mengisi baris yang audionya tidak ada di paket dengan profil pembicara.
+  - **Nomor baru**: rujukan `/epNN/` di `index.html`/`scene.js`/dokumen diganti, id VO berawalan `epNN_` diganti `epMM_` (id tanpa awalan diberi awalan) beserta nama filenya, supaya tidak bentrok dengan episode lain.
+- **Episode baru** (＋): nomor bebas berikutnya, judul, durasi, dan template `scene.js` + `index.html` dari episode yang ada (rujukan folder diganti) supaya langsung bisa dirender; timeline mulai kosong dengan musik bawaan.
+- **Hapus** (🗑): menghapus folder `epNN/`; ditanya apakah VO di `audio/vo/` yang tidak dipakai episode lain ikut dihapus.
+- Endpoint: `POST /api/episodes/import/stage` (multipart `files`, nama file = jalur relatif) → `{token, episodes, shared, next_free}`; `POST /api/episodes/import` `{token, episodes:[{ep,target,overwrite}], shared:[path], tts_missing}`; `POST /api/episodes/new`; `DELETE /api/episodes/<ep>?with_audio=1`; `GET /api/episodes/next-free`.
+
 ## Mesin suara (TTS) — `studio/tts.py`
 Satu adaptor dengan beberapa provider; semua lewat pipeline normalisasi yang sama (trim hening → loudnorm → 48 kHz mono), jadi mix/render tidak peduli mesin mana yang dipakai.
 
@@ -64,7 +77,7 @@ Satu adaptor dengan beberapa provider; semua lewat pipeline normalisasi yang sam
 ```bash
 studio/tests/run.sh          # KEEP=1 untuk menyimpan folder sementara + server.log
 ```
-Skrip menyalin proyek ke folder sementara (episode, audio, `voices.json`; `lib/assets/node_modules` di-symlink), menjalankan server di port 5199, lalu `studio/tests/ui.test.mjs` mengecek 52 hal: muat episode & waveform, pemilih episode, undo/redo, geser & stretch blok, batas kata di waveform, pratinjau mulut, provider TTS & kunci, override per baris, rekaman batch, tambah/hapus/simpan, SRT, mix. Timeline/audio asli tidak tersentuh. Screenshot terakhir ditulis ke `studio/screenshot.png`.
+Skrip menyalin proyek ke folder sementara (episode, audio, `voices.json`; `lib/assets/node_modules` di-symlink), menjalankan server di port 5199, lalu `studio/tests/ui.test.mjs` mengecek 65 hal: muat episode & waveform, pemilih episode, undo/redo, geser & stretch blok, batas kata di waveform, pratinjau mulut, provider TTS & kunci, override per baris, rekaman batch, tambah/hapus/simpan, SRT, mix, ekspor → impor (nomor baru) → episode baru → hapus → tampilan awal → impor kembali. Timeline/audio asli tidak tersentuh. Screenshot terakhir ditulis ke `studio/screenshot.png`.
 
 ## Endpoint
 | Method & path | Fungsi |
@@ -83,5 +96,5 @@ Skrip menyalin proyek ke folder sementara (episode, audio, `voices.json`; `lib/a
 ## Catatan
 - Pratinjau lip-sync di **video** mengikuti audio baru hanya setelah render ulang (mulut dirender 3D); pratinjau mulut di studio sudah memakai audio terbaru, dan mix ulang cukup untuk mengecek timing suara/subtitle.
 - File VO dipakai bersama di `audio/vo/`; beri awalan episode pada id baris baru (studio sudah melakukannya: `ep02_luna_xxxx`).
-- Episode baru cukup punya `epNN/timeline.json` (+ `scene.js`/`index.html` untuk render); judul diambil dari `timeline.title` atau kutipan di heading `DELIVERY.md` / `SCENE-TABLE.md`.
+- Episode cukup punya `epNN/timeline.json` (+ `scene.js`/`index.html` untuk render); judul diambil dari `timeline.title` atau kutipan di heading `DELIVERY.md` / `SCENE-TABLE.md`.
 - Tautan dari aplikasi Next.js (Studio Cerita): isi `KOTAK_TANYA_STUDIO_URL` di `.env` → muncul di sidebar sebagai *Video Studio · Kotak Tanya*.

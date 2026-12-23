@@ -13,28 +13,34 @@ export function statusChips(info) {
   return chips.map(([k, l]) => `<span class="chip chip-${k}">${l}</span>`).join('');
 }
 
-export function initEpisodePicker({ btn, menu, onPick, isDirty }) {
+export function initEpisodePicker({ btn, menu, onPick, isDirty, onImport, onNew, onDelete }) {
   let list = [], current = null;
   const render = () => {
-    btn.innerHTML = current ? `<span class="epnum">EP ${String(current.n).padStart(2, '0')}</span><span class="eptitle">${esc(current.title)}</span><span class="caret">▾</span>` : 'Episode ▾';
+    btn.innerHTML = current ? `<span class="epnum">EP ${String(current.n).padStart(2, '0')}</span><span class="eptitle">${esc(current.title)}</span><span class="caret">▾</span>` : `<span class="eptitle">${list.length ? 'Pilih episode' : 'Belum ada episode'}</span><span class="caret">▾</span>`;
     menu.innerHTML = `<div class="ep-head">Episode <small>${list.length} tersedia · folder epNN/ dengan timeline.json</small></div>` +
-      list.map((e) => `<button class="ep-item ${current?.id === e.id ? 'on' : ''}" data-ep="${e.id}">
+      (list.length ? list.map((e) => `<div class="ep-row"><button class="ep-item ${current?.id === e.id ? 'on' : ''}" data-ep="${e.id}">
         <span class="epnum">${String(e.n).padStart(2, '0')}</span>
         <span class="ep-body"><b>${esc(e.title)}</b><span class="ep-meta">${e.lines} baris · ${e.sfx} SFX · ${e.duration} s · ${e.speakers.map(esc).join(', ')}</span><span class="ep-chips">${statusChips(e)}</span></span>
-        <span class="ep-time">${ago(e.modified)}</span></button>`).join('');
+        <span class="ep-time">${ago(e.modified)}</span></button>
+        <span class="ep-actions"><a class="small btn" href="/api/episodes/${e.id}/export" download title="Ekspor ${e.id} sebagai zip (episode + VO + SFX + pustaka)">⬇ zip</a><button class="small danger" data-del="${e.id}" title="Hapus episode">🗑</button></span></div>`).join('')
+        : `<p class="ep-empty">Belum ada episode. Impor paket episode (zip/folder) atau buat episode baru.</p>`) +
+      `<div class="ep-foot"><button class="small" data-act="import">⬆ Impor episode…</button><button class="small" data-act="new">＋ Episode baru…</button></div>`;
   };
   const close = () => menu.classList.remove('open');
   btn.onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };
   document.addEventListener('click', (e) => { if (!menu.contains(e.target)) close(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   menu.onclick = async (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act; if (act) { close(); return act === 'import' ? onImport() : onNew(list); }
+    const del = e.target.closest('[data-del]')?.dataset.del; if (del) { close(); const info = list.find((x) => x.id === del); return onDelete(del, info?.title || ''); }
+    if (e.target.closest('a')) return;
     const it = e.target.closest('.ep-item'); if (!it) return; const id = it.dataset.ep; close();
     if (id === current?.id) return;
     if (isDirty() && !confirm('Perubahan episode ini belum disimpan. Tetap pindah episode? (perubahan hilang)')) return;
     await onPick(id);
   };
   return {
-    setList(l) { list = l; render(); },
+    setList(l) { list = l; if (current && !list.some((x) => x.id === current.id)) current = null; render(); },
     setCurrent(info) { current = info; if (info) { const i = list.findIndex((x) => x.id === info.id); if (i >= 0) list[i] = info; else list.push(info); } render(); },
     get list() { return list; },
   };
