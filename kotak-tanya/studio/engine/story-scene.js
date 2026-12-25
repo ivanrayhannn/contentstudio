@@ -40,6 +40,7 @@ export async function init(canvas, data) {
   const scenes = STORY.scenes; const last = scenes[scenes.length - 1]; const T_END = last.t1; const T_LOGO = STORY.logo_t ?? T_END;
   const sceneAt = (t) => { for (let i = scenes.length - 1; i >= 0; i--) if (t >= scenes[i].t0) return [scenes[i], i]; return [scenes[0], 0]; };
   const spotOf = (sc, who) => { const s = SPOTS[sc.place] || SPOTS.meja; const p = s[who]; return { x: p[0], z: p[1], y: p[2] || 0 }; };
+  let extras = null; const infoAt = (t) => { const [sc, i] = sceneAt(t); return { sc, i, k: seg(t, sc.t0, sc.t1), focus: focusOf(sc, t), logo: t >= T_LOGO }; };
   let damp = {}; const smoothAngle = (key, target, k = 0.25) => { if (damp[key] === undefined) damp[key] = target; let d = target - damp[key]; d = Math.atan2(Math.sin(d), Math.cos(d)); damp[key] += d * k; return damp[key]; };
   const faceAngle = (from, tx, tz) => Math.atan2(tx - from.x, tz - from.z);
 
@@ -102,7 +103,8 @@ export async function init(canvas, data) {
       if (q) { led = q.led; const k = ease.back(seg(t, q.t, q.t + 0.25)); K.wingL.rotation.z = -1.4 * k; K.wingR.rotation.z = 1.4 * k; K.bodyG.position.y = 0.05 + 0.08 * k * Math.abs(Math.sin(t * 18)); }
       if (blinkOn(t, 0.9, 3.3) && !q) led = 'blink';
       kwek.setLed(led); }
-    const c = cameraAt(t); cam.position.copy(c.pos); cam.lookAt(c.look); cam.fov = c.fov; cam.updateProjectionMatrix();
+    extras?.update?.(t, infoAt(t));
+    const base = cameraAt(t); const c = (t < T_LOGO && extras?.camera?.(t, base, infoAt(t))) || base; cam.position.copy(c.pos); cam.lookAt(c.look); cam.fov = c.fov; cam.updateProjectionMatrix();
     W.sun.target.position.set(c.look.x, 0, c.look.z); if (t >= T_LOGO) W.sun.target.position.set(0, -300, 0);
   }
 
@@ -114,8 +116,12 @@ export async function init(canvas, data) {
     vo.forEach((v, i) => { if (v.speaker === 'jingle') return; const nx = vo[i + 1]; if (nx && t >= nx.t) return; OV.drawCaption(ctx, { text: v.caption || v.text, words: v.words, t0: v.t, dur: v.dur }, t, { y: 940 }); });
     for (const st of STORY.stickers) if (t >= st.t && t < st.t + 1.6) OV.drawSticker(ctx, st.text, t, st.t, { x: 360, y: 430, size: st.text.length > 10 ? 72 : 100, rot: -0.07, hold: 1.3 });
     if (t >= T_LOGO) OV.drawLogo(ctx, t, T_LOGO + 0.05);
-    if (STORY.cta && t >= T_END - 3 && t < T_LOGO) OV.drawSmall(ctx, STORY.cta, t, T_END - 3, { x: 40, y: 1000, size: 28, fill: '#ffe15a' });
+    if (STORY.cta && t >= T_END - 3 && t < T_LOGO) OV.drawSmall(ctx, STORY.cta, t, T_END - 3, { x: 40, y: 165, size: 28, fill: '#ffe15a' });
+    if (t < T_LOGO) extras?.overlay?.(ctx, t, infoAt(t));
   }
+
+  // epNN/extras.js (opsional): properti, gerak, dan kamera khusus untuk satu video — ditulis Claude, lihat studio/routine/PANDUAN.md
+  if (STORY.extras) extras = await (await import('./extras.js')).default({ THREE, scene, world: W, cast, kwek, boxes: { boxA, boxB, roofB }, vo, scenes, OV, V, fovFor, ease, seg, lerp, clamp01, headPos: (who, t) => { const [sc, i] = sceneAt(t); return headPos(who, i, sc, t); }, spotOf });
 
   return {
     renderFrame(t, opts = {}) {

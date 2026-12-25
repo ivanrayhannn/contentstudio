@@ -17,7 +17,7 @@
       <div><label>Gaya bahasa<select id="fTone"></select></label><label>Durasi target (detik)<input id="fDur" type="number" min="5" max="600"></label><label>Platform<select id="fPlatform"><option value="youtube">YouTube Shorts</option><option value="tiktok">TikTok</option><option value="reels">Instagram Reels</option></select></label>
         <p class="hint" id="aiInfo"></p></div>
     </div>
-    <div class="row end"><button id="btnSaveIde"><i class="ic ic-save"></i>Simpan ide</button><button id="btnStoryline" class="primary"><i class="ic ic-spark"></i>Susun storyline</button></div>
+    <div class="row end"><button id="btnSaveIde"><i class="ic ic-save"></i>Simpan ide</button><button id="btnClaudeIdea" hidden><i class="ic ic-clap"></i>Buat video dengan Claude</button><button id="btnStoryline" class="primary"><i class="ic ic-spark"></i>Susun storyline</button></div>
   </section>
 
   <section class="panel" id="pStoryline" hidden>
@@ -30,14 +30,14 @@
   <section class="panel" id="pStoryboard" hidden>
     <h2>3 · Storyboard <small id="sbVer" class="hint"></small></h2><p class="lead">Tiap adegan: tempat di dunia KOTAK TANYA, jenis shot, ekspresi, lalu dialog per tokoh (Bima, Luna, Pak Blok, Kwek, narator). Dialog Kwek jadi suara robot; yang lain disuarakan TTS.</p>
     <div id="scenes" class="scenes"></div>
-    <div class="row end"><span id="sbTotal" class="hint"></span><button id="btnAddScene" class="small"><i class="ic ic-plus"></i>Adegan</button><button id="btnStoryboardAgain"><i class="ic ic-refresh"></i>Pecah ulang (AI)</button><button id="btnSaveStoryboard"><i class="ic ic-save"></i>Simpan storyboard</button><button id="btnGenerate" class="primary"><i class="ic ic-clap"></i>Generate video</button></div>
+    <div class="row end"><span id="sbTotal" class="hint"></span><button id="btnAddScene" class="small"><i class="ic ic-plus"></i>Adegan</button><button id="btnStoryboardAgain"><i class="ic ic-refresh"></i>Pecah ulang (AI)</button><button id="btnSaveStoryboard"><i class="ic ic-save"></i>Simpan storyboard</button><button id="btnClaudeBoard" hidden title="Claude membuat animasi yang mengikuti deskripsi visual tiap adegan"><i class="ic ic-spark"></i>Buat video dengan Claude</button><button id="btnGenerate" class="primary"><i class="ic ic-clap"></i>Generate video</button></div>
   </section>
 
   <section class="panel" id="pVideo">
     <h2>4 · Video</h2><p class="lead">Hasil generate dan video yang kamu unggah (mis. buatan Claude). Setiap video punya versi: render tanpa suara, mix studio, final, unggahan.</p>
     <div class="two">
       <div id="drop" class="drop"><span id="dropText"><i class="ic ic-up"></i> <b>Unggah MP4</b> — klik atau seret ke sini. Video diubah jadi episode supaya bisa diberi voice-over &amp; subtitle di editor.</span></div><input id="fileUp" type="file" accept="video/mp4,video/*" hidden>
-      <div class="hint">Generate memakai mesin 3D KOTAK TANYA (Three.js → Chromium → ffmpeg) di server: ±0,4 detik per frame, jadi video 30 detik ≈ 6–7 menit. Pantau di kotak job di atas; hasilnya langsung muncul di sini dan di editor.</div>
+      <div class="hint">Generate memakai mesin 3D KOTAK TANYA (Three.js → Chromium → ffmpeg) di server: ±0,4 detik per frame, jadi video 30 detik ≈ 6–7 menit. Pantau di kotak job di atas; hasilnya langsung muncul di sini dan di editor.<span id="claudeHint" hidden> <b>Buat video dengan Claude</b> lebih lama, tapi benda dan kejadian di deskripsi visual ikut dianimasikan.</span></div>
     </div>
     <div id="videos" class="vgrid"></div>
   </section>

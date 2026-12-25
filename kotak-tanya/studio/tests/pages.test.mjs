@@ -36,6 +36,7 @@ try {
   await p.click('#scenes .scene:nth-child(1) .addl'); await p.selectOption('#scenes .scene:nth-child(1) .dline:last-child select', 'narator'); await p.fill('#scenes .scene:nth-child(1) .dline:last-child input', 'Siang itu langit sangat cerah.');
   await p.selectOption('#scenes .scene:nth-child(2) .place', 'halaman'); await p.click('#btnSaveStoryboard'); await settle(700);
   check('tambah dialog narator + ubah tempat → storyboard v2', (await p.locator('#sbVer').textContent()).startsWith('v2') && (await p.locator('#scenes .scene:nth-child(2) .place').inputValue()) === 'halaman' && (await p.locator('#scenes .scene:nth-child(1) .dline select').last().inputValue()) === 'narator');
+  check('tombol Claude hanya untuk admin', (await p.locator('#btnClaudeBoard').isVisible()) === (await p.locator('#userMenu a[href="/admin"]').count() === 1));
   check('tombol Generate video & editor tersedia', (await p.locator('#btnGenerate').isVisible()) && (await p.getAttribute('#lnkEditor', 'href')) === `/p/${pid}/edit`);
   // unggah MP4 (video pendek dibuat ffmpeg) → episode berlatar video
   const mp4 = path.join(TMP, 'uji-upload.mp4');
@@ -63,6 +64,15 @@ try {
   if (A) { await p.click('#btnLogout'); await p.waitForURL(/\/login/); await p.fill('#email', A.email); await p.fill('#password', A.password); await p.click('#btnGo'); await p.waitForURL((u) => !u.pathname.includes('/login')); await p.waitForSelector('#userMenu .who'); }
   check('menu pengguna admin punya tautan Admin', (await p.locator('#userMenu a[href="/admin"]').count()) === 1);
   await p.goto(BASE + '/admin'); await p.waitForSelector('#tblUsers tbody tr'); await settle(300);
+  // sambungan Claude: simpan → tombol di proyek → job berjalan → batalkan (STUDIO_CLAUDE=fake)
+  await p.fill('#clUrl', 'https://api.anthropic.com/v1/claude_code/routines/trig_uji123/fire'); await p.fill('#clToken', 'tiruan-rahasia-routine-123'); await p.click('#formClaude button[type=submit]'); await p.waitForSelector('#clTry:not([hidden])');
+  check('admin menyambungkan Claude: token dikosongkan lagi, prompt siap disalin', (await p.inputValue('#clToken')) === '' && (await p.locator('#clState').textContent()) === 'tersambung' && (await p.inputValue('#clPrompt')).includes('PANDUAN.md'));
+  const cpid = await p.evaluate(async () => (await (await fetch('/api/projects', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'Uji Claude', idea: 'Kenapa balon bisa terbang tinggi ke langit?' }) })).json()).project.id);
+  await p.goto(`${BASE}/p/${cpid}`); await p.click('#btnClaudeIdea'); await p.click('#dlgConfirm button[value=ok]'); await p.waitForSelector('#jobBox [data-ccancel]');
+  check('Buat video dengan Claude → job berjalan dengan tautan sesi', (await p.getAttribute('#jobBox a', 'href')) === 'https://claude.ai/code/session_uji');
+  await p.reload(); await p.waitForSelector('#jobBox [data-ccancel]'); await p.click('#jobBox [data-ccancel]'); await p.waitForSelector('#dlgConfirm[open]'); await p.click('#dlgConfirm button[value=ok]'); await p.waitForSelector('#jobBox .warn', { timeout: 10000 });
+  check('halaman dibuka ulang tetap memantau; batalkan → status gagal dengan penjelasan', (await p.locator('#jobBox').textContent()).includes('Dibatalkan'));
+  await p.evaluate((id) => fetch(`/api/projects/${id}`, { method: 'DELETE' }), cpid); await p.goto(BASE + '/admin'); await p.waitForSelector('#tblUsers tbody tr'); await settle(300);
   check('panel admin: tabel pengguna dengan baris "kamu" + hitungan', (await p.locator('#tblUsers tbody tr').count()) >= 1 && (await p.locator('#tblUsers tbody tr .badge.dim').count()) === 1 && (await p.locator('#uCount').textContent()).includes('admin'));
   const rows0 = await p.locator('#tblUsers tbody tr').count();
   await p.click('#btnNewUser'); await p.fill('#uName', 'Kru'); await p.fill('#uEmail', `kru${Date.now()}@contoh.id`); await p.fill('#uPassword', 'rahasia123'); await p.click('#uGo'); await p.waitForFunction((n) => document.querySelectorAll('#tblUsers tbody tr').length > n, rows0, { timeout: 10000 }); await settle(300);

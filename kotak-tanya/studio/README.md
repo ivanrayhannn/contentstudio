@@ -38,6 +38,13 @@ Demo cepat dengan Episode 1 yang sudah ada: `KT_DATA=/tmp/kt studio/.venv/bin/py
 5. **Edit** — editor suara & subtitle (di bawah) pada episode hasil generate **atau** video unggahan.
 6. **Publish** — hubungkan akun YouTube (OAuth, token refresh di `youtube_accounts`), pilih versi video, judul/deskripsi/tag/privasi, langsung atau **terjadwal** (`publishAt`), unggah *resumable* di job latar; status di tabel `publications`.
 
+**Buat video dengan Claude** (admin; `claude_run.py`, `routine/`): tombol di panel Ide dan Storyboard membuka sesi Claude Code lewat sebuah *routine*, memakai langganan Claude, tanpa kunci API berbayar. Dari **Ide**, Claude menulis storyline + storyboard baru lalu membuat videonya; dari **Storyboard**, ceritanya tetap dan deskripsi visual tiap adegan dianimasikan. Hasilnya episode biasa (`epNN/` + `extras.js` berisi properti & gerak khusus) yang bisa diedit di editor. Pasang sekali:
+1. Buka https://claude.ai/code/routines, buat routine, pilih repo ini, tempel prompt dari *Panel admin → Claude*. Lepaskan konektor yang tidak dipakai.
+2. Environment routine: Network access **Limited**, tambahkan domain studio ke Allowed domains, biarkan package managers diizinkan.
+3. Tambahkan trigger **API**, salin Fire URL dan tokennya ke *Panel admin → Claude*, lalu **Tes sambungan**.
+
+Token routine disimpan di database studio dan tidak pernah dikirim balik ke browser. Tiap permintaan membawa token sekali pakai yang hanya berlaku untuk satu job dan mati begitu job selesai, dibatalkan, atau 3 jam tanpa kabar. Bila kuota atau batas per jam habis, tombol memberi tahu; job tidak diulang otomatis. `STUDIO_CLAUDE=fake` = tiruan untuk uji.
+
 **Video dari luar (Claude, dll.)**: kotak *Unggah MP4* di halaman proyek → disimpan sebagai versi `upload`, dan otomatis dibuat episode berlatar video (`studio/engine/video-scene.js`: frame diambil dari `source.webm`, audio asli jadi lapisan musik) sehingga bisa diberi VO/subtitle/SFX dan dirender ulang seperti episode 3D.
 
 **Keamanan login**: maksimal 5 percobaan password per email + alamat IP dan 30 per IP dalam 15 menit (429 + `Retry-After`), 10 pendaftaran per IP per jam; ganti password memutus sesi di perangkat lain; `?next=` hanya menuju halaman studio; cookie `Secure` di HTTPS. Hitungan disimpan di memori, jadi kembali nol saat server restart.
@@ -46,7 +53,7 @@ Demo cepat dengan Episode 1 yang sudah ada: `KT_DATA=/tmp/kt studio/.venv/bin/py
 
 **Akun & sesi**: email + password (`werkzeug` hash), cookie `kt_sid` (tabel `sessions`, 30 hari), setiap proyek punya folder kerja sendiri `KT_DATA/ws/<proyek>/` (salinan `audio/`, `render.js`, `mix.js`; `lib/`, `assets/`, `node_modules/` di-symlink). Pengguna hanya melihat proyeknya sendiri; pengguna pertama = admin.
 
-**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `manage.py` perintah server · `build_static.py`.
+**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `claude_run.py` (routine Claude Code) + `routine/` (panduan & alat sesi) · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `manage.py` perintah server · `build_static.py`.
 
 ## Editor suara & subtitle (`/p/<id>/edit`)
 Mengubah **baris suara (VO)** dan **subtitle per kata** sebuah episode tanpa menyentuh kode, lalu mix ulang audio dalam hitungan detik, atau render ulang penuh. Pratinjau subtitle memakai `lib/overlay.js` dan pratinjau mulut memakai `lib/avatar.js` — kode yang sama dengan render, jadi yang terlihat di studio = hasil render.

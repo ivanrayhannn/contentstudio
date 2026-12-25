@@ -82,6 +82,13 @@ erDiagram
         varchar engine
         varchar created_at
     }
+    claude_runs {
+        varchar job_id PK,FK
+        varchar mode
+        varchar token_hash
+        float touched_at
+        integer tts_used
+    }
     story_beats {
         varchar id PK
         varchar storyline_id FK
@@ -160,6 +167,7 @@ erDiagram
     users ||--o{ ai_jobs : user_id
     projects ||--o{ ai_jobs : project_id
     projects ||--o{ storylines : project_id
+    ai_jobs ||--o{ claude_runs : job_id
     storylines ||--o{ story_beats : storyline_id
     projects ||--o{ storyboards : project_id
     storylines ||--o{ storyboards : storyline_id
