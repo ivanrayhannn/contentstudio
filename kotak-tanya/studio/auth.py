@@ -14,7 +14,16 @@ import db as DB
 bp = Blueprint("auth", __name__)
 COOKIE = "kt_sid"
 SESSION_DAYS = 30
-OPEN_SIGNUP = os.environ.get("STUDIO_OPEN_SIGNUP", "1") == "1"
+OPEN_SIGNUP = os.environ.get("STUDIO_OPEN_SIGNUP", "1") == "1"   # nilai awal; admin bisa mengubahnya dari panel (tabel app_settings)
+
+def setting(key, default=""):
+    with DB.session() as s:
+        r = s.get(DB.AppSetting, key); return r.value if r else default
+
+def set_setting(key, value):
+    with DB.session() as s: s.merge(DB.AppSetting(key=key, value=str(value), updated_at=DB.now()))
+
+def open_signup(): return setting("open_signup", "1" if OPEN_SIGNUP else "0") == "1"
 
 def _valid_email(e): return bool(e) and "@" in e and 3 <= len(e) <= 120
 
@@ -26,7 +35,7 @@ def current_user():
     if sid:
         with DB.session() as s:
             ls = s.get(DB.LoginSession, sid)
-            if ls and ls.expires_at > time.time():
+            if ls and ls.expires_at > time.time() and ls.user.is_active:
                 g.user = ls.user; g.session_id = sid
     return g.user
 
@@ -34,6 +43,15 @@ def login_required(fn):
     @wraps(fn)
     def w(*a, **k):
         if not current_user(): return jsonify({"ok": False, "error": "belum login", "login": True}), 401
+        return fn(*a, **k)
+    return w
+
+def admin_required(fn):
+    @wraps(fn)
+    def w(*a, **k):
+        u = current_user()
+        if not u: return jsonify({"ok": False, "error": "belum login", "login": True}), 401
+        if not u.is_admin: return jsonify({"ok": False, "error": "hanya admin"}), 403
         return fn(*a, **k)
     return w
 
@@ -59,9 +77,9 @@ def register():
     if len(pw) < 8: return jsonify({"ok": False, "error": "password minimal 8 karakter"}), 400
     with DB.session() as s:
         n = s.scalar(select(func.count()).select_from(DB.User))
-        if n and not OPEN_SIGNUP: return jsonify({"ok": False, "error": "pendaftaran ditutup; minta admin membuatkan akun"}), 403
+        if n and not open_signup(): return jsonify({"ok": False, "error": "pendaftaran ditutup; minta admin membuatkan akun"}), 403
         if s.scalar(select(DB.User).where(DB.User.email == email)): return jsonify({"ok": False, "error": "email sudah terdaftar"}), 409
-        u = DB.User(email=email, name=name or email.split("@")[0], password_hash=generate_password_hash(pw), is_admin=(n == 0)); s.add(u); s.flush(); uid = u.id; pub = u.public()
+        u = DB.User(email=email, name=name or email.split("@")[0], password_hash=generate_password_hash(pw), is_admin=(n == 0), last_login_at=DB.now()); s.add(u); s.flush(); uid = u.id; pub = u.public()
     return _issue(jsonify({"ok": True, "user": pub}), uid)
 
 @bp.post("/api/auth/login")
@@ -70,7 +88,8 @@ def login():
     with DB.session() as s:
         u = s.scalar(select(DB.User).where(DB.User.email == email))
         if not u or not check_password_hash(u.password_hash, pw): return jsonify({"ok": False, "error": "email atau password salah"}), 401
-        uid = u.id; pub = u.public()
+        if not u.is_active: return jsonify({"ok": False, "error": "akun dinonaktifkan; hubungi admin"}), 403
+        u.last_login_at = DB.now(); uid = u.id; pub = u.public()
     return _issue(jsonify({"ok": True, "user": pub}), uid)
 
 @bp.post("/api/auth/logout")
@@ -83,7 +102,7 @@ def logout():
 @bp.get("/api/auth/me")
 def me():
     u = current_user()
-    return jsonify({"ok": True, "user": u.public() if u else None, "open_signup": OPEN_SIGNUP})
+    return jsonify({"ok": True, "user": u.public() if u else None, "open_signup": open_signup()})
 
 @bp.post("/api/auth/password")
 @login_required

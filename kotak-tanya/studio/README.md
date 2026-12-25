@@ -39,9 +39,11 @@ Demo cepat dengan Episode 1 yang sudah ada: `KT_DATA=/tmp/kt studio/.venv/bin/py
 
 **Video dari luar (Claude, dll.)**: kotak *Unggah MP4* di halaman proyek → disimpan sebagai versi `upload`, dan otomatis dibuat episode berlatar video (`studio/engine/video-scene.js`: frame diambil dari `source.webm`, audio asli jadi lapisan musik) sehingga bisa diberi VO/subtitle/SFX dan dirender ulang seperti episode 3D.
 
+**Panel admin** (`/admin`, tautan *⚙ Admin* di menu pengguna; hanya `is_admin`): daftar semua akun dengan jumlah proyek/video/publikasi, sesi aktif, login terakhir; buat akun, ubah nama/peran, reset password (sesi lain user itu diputus), nonaktifkan/aktifkan (nonaktif = tidak bisa masuk, sesi diputus, data tetap), putus semua sesi, hapus akun beserta proyek dan ruang kerjanya; saklar **pendaftaran terbuka** (tabel `app_settings`, menimpa `STUDIO_OPEN_SIGNUP`). Admin terakhir tidak bisa dicabut/dinonaktifkan/dihapus, dan admin tidak bisa menghapus dirinya sendiri. API di `/api/admin/users…` dan `/api/admin/settings` (`studio/admin.py`).
+
 **Akun & sesi**: email + password (`werkzeug` hash), cookie `kt_sid` (tabel `sessions`, 30 hari), setiap proyek punya folder kerja sendiri `KT_DATA/ws/<proyek>/` (salinan `audio/`, `render.js`, `mix.js`; `lib/`, `assets/`, `node_modules/` di-symlink). Pengguna hanya melihat proyeknya sendiri; pengguna pertama = admin.
 
-**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `build_static.py`.
+**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `build_static.py`.
 
 ## Editor suara & subtitle (`/p/<id>/edit`)
 Mengubah **baris suara (VO)** dan **subtitle per kata** sebuah episode tanpa menyentuh kode, lalu mix ulang audio dalam hitungan detik, atau render ulang penuh. Pratinjau subtitle memakai `lib/overlay.js` dan pratinjau mulut memakai `lib/avatar.js` — kode yang sama dengan render, jadi yang terlihat di studio = hasil render.
@@ -117,9 +119,9 @@ Satu adaptor dengan beberapa provider; semua lewat pipeline normalisasi yang sam
 studio/tests/run.sh          # KEEP=1 simpan folder sementara; FULL=1 tambah uji ujung-ke-ujung dengan render sungguhan (±4 menit)
 ```
 Semua berjalan di folder data sementara (DB + workspace), proyek asli tidak tersentuh:
-- `tests/backend_test.py` (FULL=1 / langsung): daftar → login → proyek → storyline → storyboard → **generate video** (render pendek) → unggah MP4 jadi episode video → VO narator → publish tiruan (langsung & terjadwal) → hapus proyek. 40 pemeriksaan.
+- `tests/backend_test.py` (FULL=1 / langsung): daftar → login → proyek → storyline → storyboard → **generate video** (render pendek) → unggah MP4 jadi episode video → VO narator → publish tiruan (langsung & terjadwal) → panel admin (buat/nonaktif/reset/hapus akun, tutup pendaftaran) → hapus proyek. 49 pemeriksaan.
 - `tests/ui.test.mjs`: editor, 65 pemeriksaan (muat episode & waveform, pemilih episode, undo/redo, geser & stretch, batas kata, pratinjau mulut, provider TTS & kunci per user, override, rekaman batch, tambah/hapus/simpan, SRT, mix, ekspor → impor → episode baru → hapus → impor kembali).
-- `tests/pages.test.mjs`: login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard → unggah MP4 → editor → publish tiruan), isolasi antar pengguna. 23 pemeriksaan.
+- `tests/pages.test.mjs`: login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard → unggah MP4 → editor → publish tiruan), isolasi antar pengguna, panel admin. 29 pemeriksaan.
 - `tests/static.test.mjs`: situs statis, 11 pemeriksaan.
 
 ## Endpoint

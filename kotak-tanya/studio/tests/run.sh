@@ -22,7 +22,7 @@ curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null || { echo "server tidak 
 echo "== UI editor =="
 STUDIO_URL="http://127.0.0.1:$PORT" STUDIO_PID="$PID" STUDIO_SID="$SID" KT_TMP="$TMP/data/ws/$PID" node "$KT/studio/tests/ui.test.mjs"
 echo; echo "== halaman login / ruang cerita / proyek =="
-STUDIO_URL="http://127.0.0.1:$PORT" KT_TMP="$TMP" node "$KT/studio/tests/pages.test.mjs"
+STUDIO_URL="http://127.0.0.1:$PORT" KT_TMP="$TMP" ADMIN_EMAIL=demo@kotaktanya.local ADMIN_PASSWORD=demo12345 node "$KT/studio/tests/pages.test.mjs"
 
 # --- situs statis (GitHub Pages): proyek demo dari data sementara, dilayani di sub-jalur /contentstudio/ ---
 echo; echo "== situs statis =="

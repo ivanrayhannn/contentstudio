@@ -44,8 +44,17 @@ class User(Base):
     name = Column(String, nullable=False, default="")
     password_hash = Column(String, nullable=False)
     is_admin = Column(Boolean, nullable=False, default=False)
+    is_active = Column(Boolean, nullable=False, default=True)   # nonaktif: tidak bisa masuk, sesi lama tidak berlaku
     created_at = Column(String, nullable=False, default=now)
-    def public(self): return {"id": self.id, "email": self.email, "name": self.name, "is_admin": self.is_admin, "created_at": self.created_at}
+    last_login_at = Column(String, default="")
+    def public(self): return {"id": self.id, "email": self.email, "name": self.name, "is_admin": self.is_admin, "is_active": self.is_active, "created_at": self.created_at, "last_login_at": self.last_login_at or ""}
+
+class AppSetting(Base):
+    """Pengaturan aplikasi yang bisa diubah admin dari panel (mis. open_signup)."""
+    __tablename__ = "app_settings"
+    key = Column(String, primary_key=True)
+    value = Column(String, nullable=False, default="")
+    updated_at = Column(String, nullable=False, default=now)
 
 class LoginSession(Base):
     __tablename__ = "sessions"

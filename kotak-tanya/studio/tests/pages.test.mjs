@@ -6,7 +6,7 @@ const BASE = process.env.STUDIO_URL || 'http://127.0.0.1:5173'; const TMP = proc
 const results = []; let fails = 0; let last = '';
 const check = (name, ok, extra = '') => { last = name; results.push(`${ok ? '✅' : '❌'} ${name}${extra && !ok ? ' — ' + extra : ''}`); if (!ok) fails++; };
 const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 } }); const p = await ctx.newPage();
-const errs = []; p.on('pageerror', (e) => errs.push('PAGEERROR ' + (e.stack || e.message))); p.on('console', (m) => { if (m.type() === 'error' && !/status of (400|401|404|409)/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
+const errs = []; p.on('pageerror', (e) => errs.push('PAGEERROR ' + (e.stack || e.message))); p.on('console', (m) => { if (m.type() === 'error' && !/status of (400|401|403|404|409)/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
 p.on('response', (r) => { if (r.status() === 404) errs.push(`404 ${r.url().replace(BASE, '')} (setelah: ${last})`); });
 const settle = (ms = 300) => p.waitForTimeout(ms);
 const email = `uji${Date.now()}@contoh.id`;
@@ -56,13 +56,28 @@ try {
   // ruang cerita menampilkan kartu + logout
   await p.goto(BASE + '/'); await p.waitForSelector('.card'); check('Ruang Cerita: kartu proyek dengan tahap & hitungan video/terbit', (await p.locator('.card .step.cur').textContent()) === 'Publish' && (await p.locator('.card .meta.sub').textContent()).includes('1 video') && (await p.locator('.card .meta.sub').textContent()).includes('1 terbit'));
   await p.screenshot({ path: process.env.HOME_SHOT || path.join(TMP, 'screenshot-home.png') }).catch(() => {});
+  // panel admin: user pertama di DB adalah admin. Bila DB sudah berisi akun lain (run.sh menanam akun demo), masuk sebagai admin itu.
+  const A = process.env.ADMIN_EMAIL ? { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD } : null;
+  if (A) { await p.click('#btnLogout'); await p.waitForURL(/\/login/); await p.fill('#email', A.email); await p.fill('#password', A.password); await p.click('#btnGo'); await p.waitForURL((u) => !u.pathname.includes('/login')); await p.waitForSelector('#userMenu .who'); }
+  check('menu pengguna admin punya tautan Admin', (await p.locator('#userMenu a[href="/admin"]').count()) === 1);
+  await p.goto(BASE + '/admin'); await p.waitForSelector('#tblUsers tbody tr'); await settle(300);
+  check('panel admin: tabel pengguna dengan baris "kamu" + hitungan', (await p.locator('#tblUsers tbody tr').count()) >= 1 && (await p.locator('#tblUsers tbody tr .badge.dim').count()) === 1 && (await p.locator('#uCount').textContent()).includes('admin'));
+  const rows0 = await p.locator('#tblUsers tbody tr').count();
+  await p.click('#btnNewUser'); await p.fill('#uName', 'Kru'); await p.fill('#uEmail', `kru${Date.now()}@contoh.id`); await p.fill('#uPassword', 'rahasia123'); await p.click('#uGo'); await p.waitForFunction((n) => document.querySelectorAll('#tblUsers tbody tr').length > n, rows0, { timeout: 10000 }); await settle(300);
+  check('akun baru dibuat dari panel', (await p.locator('#tblUsers tbody tr').count()) === rows0 + 1 && (await p.locator('#tblUsers tbody tr:last-child td').first().textContent()).includes('Kru'));
+  await p.click('#tblUsers tbody tr:last-child [data-toggle]'); await p.waitForFunction(() => document.querySelector('#tblUsers tbody tr:last-child .badge.warn'), null, { timeout: 10000 });
+  check('nonaktifkan akun dari panel', (await p.locator('#tblUsers tbody tr:last-child .badge.warn').textContent()) === 'nonaktif');
+  await p.click('#tblUsers tbody tr:last-child [data-del]'); await p.waitForSelector('#dlgConfirm[open]'); await p.click('#dlgConfirm button[value="ok"]'); await p.waitForFunction((n) => document.querySelectorAll('#tblUsers tbody tr').length === n, rows0, { timeout: 10000 });
+  check('hapus akun dari panel', (await p.locator('#tblUsers tbody tr').count()) === rows0);
+  await p.goto(BASE + '/'); await p.waitForSelector('.card');
   await p.click('#btnLogout'); await p.waitForURL(/\/login/); check('keluar → /login; API ditolak', p.url().includes('/login') && (await (await globalThis.fetch(BASE + '/api/projects')).status) === 401);
   // isolasi antar user
   await p.click('#tabRegister'); await p.fill('#email', `lain${Date.now()}@contoh.id`); await p.fill('#password', 'rahasia123'); await p.click('#btnGo'); await p.waitForURL((u) => u.pathname === '/'); await p.waitForSelector('#emptyHome:not([hidden]), .card');
   check('user lain: ruang cerita kosong', await p.locator('#emptyHome').isVisible());
   const r = await p.goto(`${BASE}/p/${pid}`); check('user lain membuka proyek orang → 404', r.status() === 404);
-} catch (e) { check('uji berhenti karena error: ' + e.message.split('\n')[0], false); }
+  const ra = await p.goto(`${BASE}/admin`); check('user biasa membuka /admin → 403, tanpa tautan Admin', ra.status() === 403);
+} catch (e) { check('uji berhenti karena error (setelah: ' + last + '): ' + e.message.split('\n')[0], false); }
 await b.close();
-const real = errs.filter((e) => !/404 \/p\/p_[^ ]* \(setelah: user lain/.test(e));
+const real = errs.filter((e) => !/40[34] \/(p\/p_[^ ]*|admin) \(setelah: user lain/.test(e));
 console.log(results.join('\n')); if (real.length) console.log('\nerror halaman:\n' + real.join('\n'));
 console.log(`\n${fails === 0 && real.length === 0 ? 'SEMUA LULUS' : fails + ' GAGAL'} (${results.length} uji)`); process.exit(fails || real.length ? 1 : 0);

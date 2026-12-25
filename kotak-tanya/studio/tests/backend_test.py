@@ -79,6 +79,23 @@ r = c.post(f"/api/p/{pid}/publish", json={"version_id": final["id"], "title": "T
 d = wait(J(r)["job"], 60); pd = J(c.get(f"/api/p/{pid}/publications/{J(r)['publication_id']}")); check("publish terjadwal → status scheduled, waktu UTC", pd["status"] == "scheduled" and pd["publish_at"] == "2030-01-01T03:00:00Z", pd)
 r = c.post(f"/api/p/{pid}/publish", json={"version_id": final["id"], "publish_at": "2020-01-01T00:00:00Z"}); check("jadwal lampau ditolak", r.status_code == 400)
 
+# panel admin: manajemen user
+check("user biasa ditolak dari /api/admin (403)", c2.get("/api/admin/users").status_code == 403 and c2.get("/admin").status_code == 403)
+ul = J(c.get("/api/admin/users")); check("admin melihat daftar user + hitungan proyek", len(ul["users"]) == 2 and next(u for u in ul["users"] if u["email"] == "uji@contoh.id")["projects"] == 1 and ul["me"] == ul["users"][0]["id"], ul)
+r = c.post("/api/admin/users", json={"email": "baru@contoh.id", "name": "Baru", "password": "rahasia123"}); nu = J(r).get("user", {}); check("admin membuat akun", r.status_code == 200 and nu.get("email") == "baru@contoh.id" and not nu.get("is_admin"), r.data[:200])
+check("email ganda saat membuat akun → 409", c.post("/api/admin/users", json={"email": "baru@contoh.id", "password": "rahasia123"}).status_code == 409)
+c3 = APP.app.test_client(); check("akun buatan admin bisa masuk", c3.post("/api/auth/login", json={"email": "baru@contoh.id", "password": "rahasia123"}).status_code == 200)
+r = c.patch(f"/api/admin/users/{nu['id']}", json={"is_active": False}); check("nonaktifkan → sesi diputus, login ditolak 403", J(r)["user"]["is_active"] is False and c3.get("/api/projects").status_code == 401 and c3.post("/api/auth/login", json={"email": "baru@contoh.id", "password": "rahasia123"}).status_code == 403)
+c.patch(f"/api/admin/users/{nu['id']}", json={"is_active": True, "password": "barubaru123", "name": "Baru Sekali", "is_admin": True}); r = c3.post("/api/auth/login", json={"email": "baru@contoh.id", "password": "barubaru123"}); check("aktifkan + reset password + jadikan admin", r.status_code == 200 and J(r)["user"]["is_admin"] and J(r)["user"]["name"] == "Baru Sekali", r.data[:200])
+check("reset password memutus sesi lama: login pakai password lama 401", c3.post("/api/auth/login", json={"email": "baru@contoh.id", "password": "rahasia123"}).status_code == 401)
+me_id = ul["me"]; check("tidak bisa menonaktifkan / menghapus diri sendiri", c.patch(f"/api/admin/users/{me_id}", json={"is_active": False}).status_code == 400 and c.delete(f"/api/admin/users/{me_id}").status_code == 400)
+c3.patch(f"/api/admin/users/{nu["id"]}", json={"is_admin": False}); check("admin terakhir tidak bisa dicabut (dan user yang bukan admin lagi → 403)", c.patch(f"/api/admin/users/{me_id}", json={"is_admin": False}).status_code == 400 and c3.get("/api/admin/users").status_code == 403)
+r = c.put("/api/admin/settings", json={"open_signup": False}); check("pendaftaran ditutup → daftar baru ditolak 403, /me melaporkan", J(r)["open_signup"] is False and APP.app.test_client().post("/api/auth/register", json={"email": "x@contoh.id", "password": "rahasia123"}).status_code == 403 and J(c.get("/api/auth/me"))["open_signup"] is False)
+c.put("/api/admin/settings", json={"open_signup": True})
+r = c.delete(f"/api/admin/users/{nu['id']}/sessions"); check("putus semua sesi user", J(r)["removed"] >= 1 and c3.get("/api/projects").status_code == 401)
+lain_id = next(u["id"] for u in ul["users"] if u["email"] == "lain@contoh.id"); c2.post("/api/projects", json={"title": "Proyek Lain"}); ws2 = DB.DATA / J(c2.get("/api/projects"))[0]["workspace"]
+r = c.delete(f"/api/admin/users/{lain_id}"); check("hapus user → proyek & workspace ikut terhapus, sesinya mati", J(r).get("removed_projects") == 1 and not ws2.exists() and c2.get("/api/projects").status_code == 401, r.data[:200])
+
 # hapus proyek → workspace ikut terhapus
 check("hapus proyek membersihkan workspace", J(c.delete(f"/api/projects/{pid}"))["ok"] and not ws.exists())
 print(f"\n{'SEMUA LULUS' if not fails else str(fails) + ' GAGAL'}  (data: {DB.DATA})"); sys.exit(1 if fails else 0)

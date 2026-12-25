@@ -25,7 +25,7 @@ export async function requireUser() {
 
 export function userMenu(user) {
   const el = $('#userMenu'); if (!el) return;
-  el.innerHTML = `<span class="who" title="${esc(user.email)}">${esc(user.name || user.email)}</span><button id="btnLogout" class="small">Keluar</button>`;
+  el.innerHTML = `${user.is_admin && location.pathname !== '/admin' ? '<a class="btn small" href="/admin" title="Panel admin: manajemen pengguna">⚙ Admin</a>' : ''}<span class="who" title="${esc(user.email)}">${esc(user.name || user.email)}</span><button id="btnLogout" class="small">Keluar</button>`;
   $('#btnLogout').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = '/login'; };
 }
 

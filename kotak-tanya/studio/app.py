@@ -10,13 +10,13 @@ from pathlib import Path
 from flask import Flask, jsonify, redirect, request, send_from_directory, abort, Response
 
 import db as DB, jobs as JOBS, tts
-import auth, story, editor, generate, publish  # noqa: F401  (generate menambah route ke editor.bp)
+import auth, story, editor, generate, publish, admin  # noqa: F401  (generate menambah route ke editor.bp)
 from auth import current_user, page_login_required
 from workspace import STUDIO, KT
 
 app = Flask(__name__, static_folder=str(STUDIO / "static"), static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
-app.register_blueprint(auth.bp); app.register_blueprint(story.bp); app.register_blueprint(editor.bp); app.register_blueprint(editor.files_bp); app.register_blueprint(publish.bp)
+app.register_blueprint(auth.bp); app.register_blueprint(story.bp); app.register_blueprint(editor.bp); app.register_blueprint(editor.files_bp); app.register_blueprint(publish.bp); app.register_blueprint(admin.bp)
 
 def page(name, **vars):
     html = (STUDIO / "static" / name).read_text()
@@ -40,6 +40,12 @@ def project_page(pid): editor.load_project(pid); return page("project.html", PID
 @page_login_required
 def editor_page(pid): editor.load_project(pid); return page("index.html", PID=pid)
 
+@app.get("/admin")
+@page_login_required
+def admin_page():
+    if not current_user().is_admin: abort(403)
+    return page("admin.html")
+
 @app.get("/lib/<path:p>")
 def lib(p): return send_from_directory(KT / "lib", p)
 
@@ -62,6 +68,11 @@ def _404(e):
 
 @app.errorhandler(400)
 def _400(e): return jsonify({"ok": False, "error": getattr(e, "description", "permintaan salah")}), 400
+
+@app.errorhandler(403)
+def _403(e):
+    if request.path.startswith("/api/"): return jsonify({"ok": False, "error": getattr(e, "description", "tidak diizinkan")}), 403
+    return Response("<h2>403</h2><p>Halaman ini hanya untuk admin. <a href='/'>Kembali</a></p>", status=403, mimetype="text/html")
 
 @app.errorhandler(401)
 def _401(e):
