@@ -7,7 +7,7 @@ from pathlib import Path
 os.environ.setdefault("STUDIO_AI", "template"); os.environ.setdefault("STUDIO_YOUTUBE", "fake")
 os.environ.setdefault("KT_DATA", tempfile.mkdtemp(prefix="kt-backend-"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import app as APP, jobs as JOBS, db as DB
+import app as APP, jobs as JOBS, db as DB, videos as VID
 
 c = APP.app.test_client(); fails = 0
 def check(name, ok, extra=""):
@@ -54,6 +54,9 @@ ws = DB.DATA / p["workspace"]
 tl = json.loads((ws / ep / "timeline.json").read_text()) if (ws / ep / "timeline.json").exists() else {}
 check("timeline: baris VO per dialog (tanpa kwek) + jingle, sfx, durasi ≥ target", tl and len([v for v in tl["vo"] if v["speaker"] != "jingle"]) >= 4 and tl["duration"] >= 12 and tl["sfx"], tl and (len(tl["vo"]), tl["duration"]))
 check("berkas render: silent, studio_mix, final", all((ws / ep / f"{ep}_{k}.mp4").exists() for k in ("silent", "studio_mix", "final")), list((ws / ep).glob("*.mp4")))
+vdur = [VID.probe(ws / ep / f"{ep}_{k}.mp4")["duration"] for k in ("silent", "studio_mix", "final")]; check("panjang video = durasi timeline (tidak terpotong / kepanjangan)", all(abs(x - tl["duration"]) < 0.2 for x in vdur), (vdur, tl["duration"]))
+AI = __import__("ai"); long = "Bima yakin ada penjelasan ajaib di balik langit biru padahal udara di sekitar kita bening sekali, tapi Luna tidak percaya begitu saja sampai ada bukti."
+check("dialog panjang tidak dipotong di tengah kata", AI.clip_line(long, 120).endswith("bening sekali") and AI.clip_line("satu dua tiga empat", 12) == "satu dua" and AI.clip_line("pendek", 120) == "pendek" and all(d["text"].split()[-1] in sc["visual"] or d["speaker"] in ("kwek", "narator") for sc in sb["scenes"] for d in sc["dialogue"]))
 vids = J(c.get(f"/api/p/{pid}/videos")); check("tercatat di videos + versi", vids and vids[0]["ep"] == ep and {v["label"] for v in vids[0]["versions"]} >= {"silent", "studio_mix", "final"}, vids)
 epi = J(c.get(f"/api/p/{pid}/ep/{ep}")); check("editor membuka episode hasil generate (VO berdurasi, media studio_mix)", all(v["dur"] > 0.2 for v in epi["timeline"]["vo"]) and epi["media"]["studio_mix"], epi.get("media"))
 check("tahap proyek = video", J(c.get(f"/api/projects/{pid}"))["stage"] == "video")

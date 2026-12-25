@@ -132,10 +132,18 @@ def storyboard(project, sl):
         return res
     return {"scenes": template_storyboard(project, sl), "engine": "template", "tokens": 0}
 
+def clip_line(text, limit):
+    """Pendekkan dialog tanpa memotong kata: utamakan batas klausa (koma, titik koma), lalu batas kata."""
+    text = text.strip()
+    if len(text) <= limit: return text
+    head = text[:limit + 1]; cut = max(head.rfind(c) for c in (", ", "; ", ". ", "! ", "? "))
+    if cut < limit * 0.4: cut = head.rfind(" ")
+    return text[:cut if cut > 0 else limit].rstrip(" ,;:")
+
 def normalize_scenes(scenes, target):
     out = []
     for sc in scenes:
-        dl = [{"speaker": d.get("speaker", "narator"), "text": (d.get("text") or "").strip()[:160]} for d in sc.get("dialogue", []) if (d.get("text") or "").strip()]
+        dl = [{"speaker": d.get("speaker", "narator"), "text": clip_line(d.get("text") or "", 160)} for d in sc.get("dialogue", []) if (d.get("text") or "").strip()]
         out.append({"title": (sc.get("title") or "Adegan").strip()[:80], "visual": (sc.get("visual") or "").strip()[:600], "dialogue": dl[:4],
                     "on_screen_text": (sc.get("on_screen_text") or "").strip()[:40], "duration": max(1.0, float(sc.get("duration") or 4)),
                     "shot": sc.get("shot") if sc.get("shot") in ("wide", "medium", "close") else "medium",
@@ -146,6 +154,7 @@ def normalize_scenes(scenes, target):
     for s in out: s["duration"] = round(s["duration"] / total * target, 1)
     return out
 
+LINE_MAX = 120  # karakter per dialog di mesin template
 _SPEAKER_CYCLE = ["bima", "luna", "pakblok"]
 _SHOTS = ["medium", "close", "wide"]; _PLACES = {"hook": "meja", "konflik": "kotak", "penutup": "halaman"}; _MOODS = {"hook": "kaget", "konflik": "serius", "penutup": "senang"}
 
@@ -159,8 +168,8 @@ def template_storyboard(project, sl):
         per = b["duration"] / n; chunks = [sents[i * len(sents) // n:(i + 1) * len(sents) // n] or sents[-1:] for i in range(n)]
         for i in range(n):
             lines = chunks[i][:2]; spk = _SPEAKER_CYCLE[k % 3]
-            dialogue = [{"speaker": _SPEAKER_CYCLE[(k + j) % 3], "text": t[:90]} for j, t in enumerate(lines)]
-            if b["label"] == "hook" and i == 0: dialogue = [{"speaker": "kwek", "text": "Kwek?!"}, {"speaker": "bima", "text": lines[0][:90]}] + dialogue[1:]
+            dialogue = [{"speaker": _SPEAKER_CYCLE[(k + j) % 3], "text": clip_line(t, LINE_MAX)} for j, t in enumerate(lines)]
+            if b["label"] == "hook" and i == 0: dialogue = [{"speaker": "kwek", "text": "Kwek?!"}, {"speaker": "bima", "text": clip_line(lines[0], LINE_MAX)}] + dialogue[1:]
             text = " ".join(lines)
             scenes.append({"title": f"{b['label'].capitalize()} {i + 1}" if n > 1 else b["label"].capitalize(), "visual": text, "dialogue": dialogue,
                            "on_screen_text": sl["title"][:24].upper() if (bi == 0 and i == 0) else ("KOTAK TANYA" if bi == len(sl["beats"]) - 1 and i == n - 1 else ""),

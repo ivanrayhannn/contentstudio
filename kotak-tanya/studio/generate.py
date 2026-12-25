@@ -125,7 +125,7 @@ def generate_job(pid, uid, w: Workspace, project, sb, ep):
         tl = {"title": title, "duration": duration, "fps": FPS, "music": music, "vo": sorted(vo, key=lambda v: v["t"]), "sfx": sorted(sfx, key=lambda s: s["t"]), "storyboard_id": sb["id"], "storyboard_version": sb["version"]}
         (d / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2)); ctx.log(f"timeline: {duration} dtk, logo di {logo_t} dtk"); ctx.progress(22)
         ctx.log("hitung envelope lip-sync …"); subprocess.run(["node", "envelopes.js"], cwd=str(w.audio), check=True, capture_output=True, text=True)
-        out = d / f"{ep}_silent.mp4"; cmd = ["node", "render.js", "video", ep, str(out)]; ctx.log("$ " + " ".join(cmd))
+        out = d / f"{ep}_silent.mp4"; cmd = ["node", "render.js", "video", ep, str(out), "0", str(duration)]; ctx.log("$ " + " ".join(cmd))
         p = subprocess.Popen(cmd, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in p.stdout:
             ctx.log(line); m = re.match(r"frame (\d+)/(\d+)", line)

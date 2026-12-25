@@ -433,8 +433,9 @@ def api_tmp(name): return send_from_directory(ws().uploads, name, max_age=0)
 def _render_job(w: Workspace, ep, kind, pid, label_final):
     def run(ctx):
         d = w.ep_dir(ep); out = d / (f"{ep}_clean.mp4" if kind == "clean" else f"{ep}_silent.mp4")
-        cmd = ["node", "render.js", "video", ep, str(out)] + (["--clean"] if kind == "clean" else [])
-        ctx.log("$ " + " ".join(cmd)); tl = json.loads((d / "timeline.json").read_text()); total = int(tl.get("duration", 30) * FPS)
+        tl = json.loads((d / "timeline.json").read_text()); dur = tl.get("duration", 30); total = int(dur * FPS)
+        cmd = ["node", "render.js", "video", ep, str(out), "0", str(dur)] + (["--clean"] if kind == "clean" else [])
+        ctx.log("$ " + " ".join(cmd))
         p = subprocess.Popen(cmd, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in p.stdout:
             ctx.log(line); m = re.match(r"frame (\d+)/(\d+)", line)
