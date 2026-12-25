@@ -1,0 +1,3 @@
+Inter-latin.woff2          Inter, (c) The Inter Project Authors, SIL Open Font License 1.1 (https://github.com/rsms/inter)
+JetBrainsMono-latin.woff2  JetBrains Mono, (c) The JetBrains Mono Project Authors, SIL Open Font License 1.1 (https://github.com/JetBrains/JetBrainsMono)
+Ikon di studio/static/icons.css berasal dari Lucide, (c) Lucide Icons and Contributors, ISC License (https://lucide.dev)

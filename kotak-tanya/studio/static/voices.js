@@ -15,7 +15,7 @@ export function providerSelect(value, { name = 'provider' } = {}) {
 /** Field parameter untuk satu provider; nilai dari `params`. Setiap input punya data-prov & data-f agar mudah dibaca balik. */
 export function providerFields(prov, params = {}) {
   const info = PROV[prov]; if (!info) return '';
-  if (prov === 'recording') return `<div class="prov-note">Pembicara ini diisi rekaman manusia: unggah per baris (📁) atau sekaligus lewat tab <b>Rekaman batch</b>. Tidak ada TTS.</div>`;
+  if (prov === 'recording') return `<div class="prov-note">Pembicara ini diisi rekaman manusia: unggah per baris (tombol Rekaman) atau sekaligus lewat tab <b>Rekaman batch</b>. Tidak ada TTS.</div>`;
   return `<div class="prov-fields">` + info.fields.map(([key, label, type, min, max, step]) => {
     const val = params[key] ?? '';
     if (type === 'select') {
@@ -27,7 +27,7 @@ export function providerFields(prov, params = {}) {
     }
     if (type === 'number') return `<label>${esc(label)}<input type="number" data-prov="${prov}" data-f="${key}" value="${esc(val)}" ${min != null ? `min="${min}"` : ''} ${max != null ? `max="${max}"` : ''} step="${step ?? 1}"></label>`;
     return `<label>${esc(label)}<input data-prov="${prov}" data-f="${key}" value="${esc(val)}"></label>`;
-  }).join('') + `</div>` + (info.available ? '' : `<div class="prov-warn">⚠ ${esc(info.label)} belum bisa dipakai: ${esc(info.note)}.</div>`);
+  }).join('') + `</div>` + (info.available ? '' : `<div class="prov-warn"><i class="ic ic-warn"></i> ${esc(info.label)} belum bisa dipakai: ${esc(info.note)}.</div>`);
 }
 
 /** Baca kembali profil dari sebuah elemen pembungkus (hasil providerSelect + providerFields). Menggabungkan ke `base` agar parameter provider lain tidak hilang. */

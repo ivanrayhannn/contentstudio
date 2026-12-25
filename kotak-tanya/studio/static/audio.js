@@ -22,10 +22,16 @@ export function mouthAt(id, rel) {
   return a.levels[Math.floor(rel * a.fps)] || 0;
 }
 
-/** Gambar waveform di canvas: `peaks` 0..1 per bin (pps bin/detik), rentang waktu [0, dur]. */
-export function drawWave(ctx, a, { x = 0, y = 0, w, h, color = 'rgba(255,255,255,.85)', mirror = true, dur = null } = {}) {
+/** Gambar waveform di canvas: `peaks` 0..1 per bin (pps bin/detik), rentang waktu [0, dur]. `bar` > 0 = gaya batang. */
+export function drawWave(ctx, a, { x = 0, y = 0, w, h, color = 'rgba(255,255,255,.85)', mirror = true, dur = null, bar = 0 } = {}) {
   if (!a || !a.peaks?.length || w <= 0) return;
   const D = dur ?? a.dur; const mid = y + h / 2; ctx.fillStyle = color;
+  if (bar) {  // batang membulat berjarak 1px (rasa timeline editor)
+    const pitch = bar + 1, n = Math.max(1, Math.floor(w / pitch)), per = (D * a.pps) / n;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) { let p = 0; for (let b = Math.floor(i * per); b < Math.max(Math.floor(i * per) + 1, (i + 1) * per) && b < a.peaks.length; b++) p = Math.max(p, a.peaks[b]); const hh = Math.max(1, p * (h / 2) * 0.95); ctx.roundRect(x + i * pitch, mid - hh, bar, hh * 2, bar / 2); }
+    ctx.fill(); return;
+  }
   const cols = Math.max(1, Math.floor(w)); const binsPerCol = (D * a.pps) / cols; // bin yang dipakai mengikuti rentang waktu yang digambar
   for (let c = 0; c < cols; c++) {
     const b0 = Math.floor(c * binsPerCol), b1 = Math.max(b0 + 1, Math.floor((c + 1) * binsPerCol)); let p = 0;

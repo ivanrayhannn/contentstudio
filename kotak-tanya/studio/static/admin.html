@@ -1,0 +1,31 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Admin — KOTAK TANYA Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/icons.css">
+<style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
+<body class="page-admin">
+<header>
+  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita">?</a><a class="crumb-link" href="/"><i class="ic ic-home"></i>Ruang Cerita</a> <b>Panel admin</b> <span class="sub">manajemen pengguna</span></div>
+  <div class="tools"><button id="btnNewUser" class="primary"><i class="ic ic-plus"></i>Akun baru</button><span id="userMenu" class="user-menu"></span></div>
+</header>
+<main class="home">
+  <section class="panel">
+    <h2>Pengaturan</h2>
+    <label class="row" style="margin:0"><input id="setSignup" class="sw" type="checkbox"> <span>Pendaftaran terbuka — siapa pun bisa membuat akun dari halaman masuk. Matikan supaya hanya admin yang membuat akun.</span></label>
+  </section>
+  <section class="panel">
+    <h2>Pengguna <small id="uCount" class="hint"></small></h2>
+    <p class="lead">Nonaktifkan = tidak bisa masuk dan semua sesinya diputus, data tetap ada. Hapus = akun beserta semua proyek, video, ruang kerja, dan sesinya dihapus permanen.</p>
+    <div class="tbl-wrap"><table class="tbl" id="tblUsers"><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Status</th><th>Proyek</th><th>Video</th><th>Terbit</th><th>Sesi</th><th>Login terakhir</th><th>Dibuat</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+<dialog id="dlgUser" class="dlg"><form id="formUser" method="dialog">
+  <h3 id="dlgTitle">Akun baru</h3>
+  <label>Nama<input id="uName" maxlength="80"></label>
+  <label>Email<input id="uEmail" type="email" required></label>
+  <label id="rowPw">Password<input id="uPassword" type="password" minlength="8" autocomplete="new-password" placeholder="minimal 8 karakter"></label>
+  <label class="row" style="margin-top:8px"><input id="uAdmin" class="sw" type="checkbox"> <span>Admin (bisa mengelola pengguna)</span></label>
+  <p id="uErr" class="err" hidden></p>
+  <div class="row end"><button type="button" id="uCancel">Batal</button><button class="primary" id="uGo" type="submit">Simpan</button></div>
+</form></dialog>
+<dialog id="dlgConfirm" class="dlg"><form method="dialog"><h3 id="cfTitle">Yakin?</h3><p id="cfText"></p><div class="row end"><button value="cancel">Batal</button><button value="ok" class="primary">Lanjut</button></div></form></dialog>
+<script type="module" src="/static/admin.js"></script>
+</body></html>

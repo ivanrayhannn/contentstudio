@@ -29,7 +29,7 @@ jobs:
       - name: Dependensi Node (three) + Playwright Chromium untuk render
         run: npm ci && npm i --no-save playwright@1.63 && npx playwright install --with-deps chromium
       - name: Dependensi Python studio
-        run: pip install -q Flask edge-tts
+        run: pip install -q -r studio/requirements.txt
       - name: Render pratinjau Episode 1 (bersih, tanpa overlay) + mix audio
         continue-on-error: true   # bila render gagal, situs tetap terbit tanpa video
         run: |
