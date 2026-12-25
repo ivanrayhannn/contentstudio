@@ -1,6 +1,6 @@
 # ERD KOTAK TANYA Studio
 
-Dibangkitkan dari model SQLAlchemy di `studio/db.py` (`python studio/docs/erd.py`). Gambar: `docs/erd.png`.
+Dibangkitkan dari model SQLAlchemy di `studio/db.py`. Gambar: `docs/erd.png`.
 
 ```mermaid
 erDiagram

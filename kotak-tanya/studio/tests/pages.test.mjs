@@ -13,9 +13,11 @@ const email = `uji${Date.now()}@contoh.id`;
 try {
   // login / daftar
   await p.goto(BASE + '/'); await p.waitForURL(/\/login/); check('tanpa sesi → dialihkan ke /login', p.url().includes('/login?next='));
+  check('mode Masuk tidak menampilkan kolom Nama', await p.locator('#rowName').isHidden());
+  await p.goto(BASE + '/login?next=' + encodeURIComponent('//evil.example/x'));
   await p.click('#tabRegister'); await p.fill('#name', 'Penguji'); await p.fill('#email', email); await p.fill('#password', 'pendek'); await p.click('#btnGo'); await settle(500);
   check('password pendek ditolak (validasi browser, tetap di /login)', p.url().includes('/login') && !(await p.evaluate(() => document.querySelector('#password').validity.valid)));
-  await p.fill('#password', 'rahasia123'); await p.click('#btnGo'); await p.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 10000 }); await p.waitForSelector('#emptyHome:not([hidden]), .card', { timeout: 10000 });
+  await p.fill('#password', 'rahasia123'); await p.click('#btnGo'); await p.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 10000 }); check('?next= ke situs lain tidak keluar dari studio', new URL(p.url()).origin === BASE, p.url()); await p.goto(BASE + '/'); await p.waitForSelector('#emptyHome:not([hidden]), .card', { timeout: 10000 });
   check('daftar → masuk Ruang Cerita (kosong)', (await p.locator('#emptyHome').isVisible()) && (await p.locator('#userMenu .who').textContent()) === 'Penguji');
   // proyek baru
   await p.click('#btnNew'); await p.fill('#newTitle', 'Kenapa Langit Biru?'); await p.fill('#newIdea', 'Kwek bertanya kenapa langit biru padahal udara tidak berwarna. Bima menebak karena pantulan laut; Luna membuktikan dengan senter dan segelas air susu.');

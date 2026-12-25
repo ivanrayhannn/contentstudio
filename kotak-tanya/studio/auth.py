@@ -4,8 +4,9 @@ API:  POST /api/auth/register {email,name,password}   POST /api/auth/login {emai
       POST /api/auth/logout                            GET  /api/auth/me
       POST /api/auth/password {old,new}                GET/POST /api/auth/secrets (nama saja; nilai tak pernah dikirim balik)
 """
-import os, secrets, time
+import ipaddress, math, os, secrets, threading, time
 from functools import wraps
+from urllib.parse import quote
 from flask import Blueprint, g, jsonify, request, redirect, abort
 from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy import select, func
@@ -24,6 +25,40 @@ def set_setting(key, value):
     with DB.session() as s: s.merge(DB.AppSetting(key=key, value=str(value), updated_at=DB.now()))
 
 def open_signup(): return setting("open_signup", "1" if OPEN_SIGNUP else "0") == "1"
+
+# ---- pembatas percobaan (di memori proses; server studio berjalan sebagai satu proses) ----
+class Limiter:
+    """Maksimal `limit` percobaan per kunci dalam `window` detik."""
+    def __init__(self, limit, window): self.limit, self.window, self.hits, self.lock = limit, window, {}, threading.Lock()
+    def take(self, key):
+        """Catat satu percobaan. 0 = boleh; >0 = detik sampai boleh mencoba lagi (percobaan yang ditolak tidak dicatat)."""
+        now = time.monotonic()
+        with self.lock:
+            if len(self.hits) > 10000: self.hits = {k: v for k, v in self.hits.items() if v[-1] > now - self.window}
+            h = [t for t in self.hits.get(key, []) if t > now - self.window]
+            if len(h) >= self.limit: self.hits[key] = h; return math.ceil(h[0] + self.window - now)
+            self.hits[key] = h + [now]; return 0
+    def undo(self, key):
+        with self.lock:
+            if self.hits.get(key): self.hits[key].pop()
+            if not self.hits.get(key): self.hits.pop(key, None)
+    def clear(self, key):
+        with self.lock: self.hits.pop(key, None)
+
+LOGIN_PAIR = Limiter(5, 900)     # per email + alamat IP
+LOGIN_IP = Limiter(30, 900)      # per alamat IP (menebak banyak email)
+REGISTER_IP = Limiter(10, 3600)
+PASSWORD_USER = Limiter(5, 900)  # ganti password: menebak password lama
+_DUMMY_HASH = generate_password_hash(secrets.token_hex(16))  # dicek saat email tidak ada, supaya waktu jawabannya sama
+
+def client_ip():
+    """Alamat klien; IPv6 disatukan per /64 karena satu pelanggan memegang seluruh blok itu."""
+    try: ip = ipaddress.ip_address(request.remote_addr or "")
+    except ValueError: return request.remote_addr or "?"
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
+
+def too_many(wait):
+    r = jsonify({"ok": False, "error": f"terlalu banyak percobaan; coba lagi dalam {max(1, math.ceil(wait / 60))} menit"}); r.status_code = 429; r.headers["Retry-After"] = str(wait); return r
 
 def _valid_email(e): return bool(e) and "@" in e and 3 <= len(e) <= 120
 
@@ -58,7 +93,7 @@ def admin_required(fn):
 def page_login_required(fn):
     @wraps(fn)
     def w(*a, **k):
-        if not current_user(): return redirect("/login?next=" + request.path)
+        if not current_user(): return redirect("/login?next=" + quote(request.path, safe="/"))
         return fn(*a, **k)
     return w
 
@@ -75,9 +110,10 @@ def register():
     j = request.get_json(force=True); email = (j.get("email") or "").strip().lower(); pw = j.get("password") or ""; name = (j.get("name") or "").strip()[:80]
     if not _valid_email(email): return jsonify({"ok": False, "error": "email tidak valid"}), 400
     if len(pw) < 8: return jsonify({"ok": False, "error": "password minimal 8 karakter"}), 400
+    if not open_signup(): return jsonify({"ok": False, "error": "pendaftaran ditutup; minta admin membuatkan akun"}), 403
+    if wait := REGISTER_IP.take(client_ip()): return too_many(wait)
     with DB.session() as s:
         n = s.scalar(select(func.count()).select_from(DB.User))
-        if n and not open_signup(): return jsonify({"ok": False, "error": "pendaftaran ditutup; minta admin membuatkan akun"}), 403
         if s.scalar(select(DB.User).where(DB.User.email == email)): return jsonify({"ok": False, "error": "email sudah terdaftar"}), 409
         u = DB.User(email=email, name=name or email.split("@")[0], password_hash=generate_password_hash(pw), is_admin=(n == 0), last_login_at=DB.now()); s.add(u); s.flush(); uid = u.id; pub = u.public()
     return _issue(jsonify({"ok": True, "user": pub}), uid)
@@ -85,11 +121,15 @@ def register():
 @bp.post("/api/auth/login")
 def login():
     j = request.get_json(force=True); email = (j.get("email") or "").strip().lower(); pw = j.get("password") or ""
+    ip = client_ip(); pair = (email, ip)   # dicatat sebelum password dicek, supaya permintaan paralel tidak lolos
+    if wait := LOGIN_IP.take(ip): return too_many(wait)
+    if wait := LOGIN_PAIR.take(pair): return too_many(wait)
     with DB.session() as s:
         u = s.scalar(select(DB.User).where(DB.User.email == email))
-        if not u or not check_password_hash(u.password_hash, pw): return jsonify({"ok": False, "error": "email atau password salah"}), 401
+        if not check_password_hash(u.password_hash if u else _DUMMY_HASH, pw) or not u: return jsonify({"ok": False, "error": "email atau password salah"}), 401
         if not u.is_active: return jsonify({"ok": False, "error": "akun dinonaktifkan; hubungi admin"}), 403
         u.last_login_at = DB.now(); uid = u.id; pub = u.public()
+    LOGIN_PAIR.clear(pair); LOGIN_IP.undo(ip)
     return _issue(jsonify({"ok": True, "user": pub}), uid)
 
 @bp.post("/api/auth/logout")
@@ -109,10 +149,13 @@ def me():
 def change_password():
     j = request.get_json(force=True)
     if len(j.get("new") or "") < 8: return jsonify({"ok": False, "error": "password baru minimal 8 karakter"}), 400
+    if wait := PASSWORD_USER.take(g.user.id): return too_many(wait)
     with DB.session() as s:
         u = s.get(DB.User, g.user.id)
         if not check_password_hash(u.password_hash, j.get("old") or ""): return jsonify({"ok": False, "error": "password lama salah"}), 401
         u.password_hash = generate_password_hash(j["new"])
+        s.execute(DB.LoginSession.__table__.delete().where(DB.LoginSession.user_id == u.id, DB.LoginSession.id != g.session_id))  # perangkat lain harus masuk ulang
+    PASSWORD_USER.clear(g.user.id)
     return jsonify({"ok": True})
 
 # ---- kunci API per user (nilai hanya tersimpan di DB, tak pernah kembali ke klien) ----

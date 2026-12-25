@@ -25,7 +25,8 @@ Variabel lingkungan (semua opsional; **tidak ada kunci yang disimpan di repo**):
 | `ANTHROPIC_API_KEY`, `STUDIO_MODEL` | mesin AI storyline/storyboard (Claude, default `claude-opus-5-6`). Tanpa kunci → mesin **template** deterministik (`STUDIO_AI=template`) yang tetap menghasilkan storyline & storyboard yang bisa disunting |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `STUDIO_PUBLIC_URL` | OAuth YouTube (client *Web application*, YouTube Data API v3 aktif; redirect URI `<STUDIO_PUBLIC_URL>/api/youtube/callback`). `STUDIO_YOUTUBE=fake` = pengunggah tiruan untuk uji |
 | `ELEVENLABS_API_KEY` | kunci ElevenLabs global; kunci per pengguna diisi di tab *Profil suara* (tabel `user_secrets`) |
-| `STUDIO_OPEN_SIGNUP=0` | tutup pendaftaran setelah akun pertama |
+| `STUDIO_OPEN_SIGNUP=0` | tutup pendaftaran, termasuk akun pertama; buat admin lewat `studio/manage.py admin --email …` (dipakai di VPS) |
+| `STUDIO_TRUST_PROXY=1` | wajib di belakang Caddy/nginx: alamat klien & HTTPS dibaca dari `X-Forwarded-*`. Jangan dipakai tanpa proxy |
 
 Demo cepat dengan Episode 1 yang sudah ada: `KT_DATA=/tmp/kt studio/.venv/bin/python studio/demo.py` membuat akun `demo@kotaktanya.local` / `demo12345` dan proyek berisi ep01, lalu jalankan `app.py` dengan `KT_DATA` yang sama.
 
@@ -39,11 +40,13 @@ Demo cepat dengan Episode 1 yang sudah ada: `KT_DATA=/tmp/kt studio/.venv/bin/py
 
 **Video dari luar (Claude, dll.)**: kotak *Unggah MP4* di halaman proyek → disimpan sebagai versi `upload`, dan otomatis dibuat episode berlatar video (`studio/engine/video-scene.js`: frame diambil dari `source.webm`, audio asli jadi lapisan musik) sehingga bisa diberi VO/subtitle/SFX dan dirender ulang seperti episode 3D.
 
+**Keamanan login**: maksimal 5 percobaan password per email + alamat IP dan 30 per IP dalam 15 menit (429 + `Retry-After`), 10 pendaftaran per IP per jam; ganti password memutus sesi di perangkat lain; `?next=` hanya menuju halaman studio; cookie `Secure` di HTTPS. Hitungan disimpan di memori, jadi kembali nol saat server restart.
+
 **Panel admin** (`/admin`, tautan *⚙ Admin* di menu pengguna; hanya `is_admin`): daftar semua akun dengan jumlah proyek/video/publikasi, sesi aktif, login terakhir; buat akun, ubah nama/peran, reset password (sesi lain user itu diputus), nonaktifkan/aktifkan (nonaktif = tidak bisa masuk, sesi diputus, data tetap), putus semua sesi, hapus akun beserta proyek dan ruang kerjanya; saklar **pendaftaran terbuka** (tabel `app_settings`, menimpa `STUDIO_OPEN_SIGNUP`). Admin terakhir tidak bisa dicabut/dinonaktifkan/dihapus, dan admin tidak bisa menghapus dirinya sendiri. API di `/api/admin/users…` dan `/api/admin/settings` (`studio/admin.py`).
 
 **Akun & sesi**: email + password (`werkzeug` hash), cookie `kt_sid` (tabel `sessions`, 30 hari), setiap proyek punya folder kerja sendiri `KT_DATA/ws/<proyek>/` (salinan `audio/`, `render.js`, `mix.js`; `lib/`, `assets/`, `node_modules/` di-symlink). Pengguna hanya melihat proyeknya sendiri; pengguna pertama = admin.
 
-**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `build_static.py`.
+**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `manage.py` perintah server · `build_static.py`.
 
 ## Editor suara & subtitle (`/p/<id>/edit`)
 Mengubah **baris suara (VO)** dan **subtitle per kata** sebuah episode tanpa menyentuh kode, lalu mix ulang audio dalam hitungan detik, atau render ulang penuh. Pratinjau subtitle memakai `lib/overlay.js` dan pratinjau mulut memakai `lib/avatar.js` — kode yang sama dengan render, jadi yang terlihat di studio = hasil render.
@@ -119,9 +122,10 @@ Satu adaptor dengan beberapa provider; semua lewat pipeline normalisasi yang sam
 studio/tests/run.sh          # KEEP=1 simpan folder sementara; FULL=1 tambah uji ujung-ke-ujung dengan render sungguhan (±4 menit)
 ```
 Semua berjalan di folder data sementara (DB + workspace), proyek asli tidak tersentuh:
-- `tests/backend_test.py` (FULL=1 / langsung): daftar → login → proyek → storyline → storyboard → **generate video** (render pendek) → unggah MP4 jadi episode video → VO narator → publish tiruan (langsung & terjadwal) → panel admin (buat/nonaktif/reset/hapus akun, tutup pendaftaran) → hapus proyek. 49 pemeriksaan.
+- `tests/backend_test.py` (FULL=1 / langsung): daftar → login → proyek → storyline → storyboard → **generate video** (render pendek) → unggah MP4 jadi episode video → VO narator → publish tiruan (langsung & terjadwal) → panel admin (buat/nonaktif/reset/hapus akun, tutup pendaftaran) → hapus proyek. 48 pemeriksaan.
 - `tests/ui.test.mjs`: editor, 65 pemeriksaan (muat episode & waveform, pemilih episode, undo/redo, geser & stretch, batas kata, pratinjau mulut, provider TTS & kunci per user, override, rekaman batch, tambah/hapus/simpan, SRT, mix, ekspor → impor → episode baru → hapus → impor kembali).
-- `tests/pages.test.mjs`: login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard → unggah MP4 → editor → publish tiruan), isolasi antar pengguna, panel admin. 29 pemeriksaan.
+- `tests/pages.test.mjs`: login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard → unggah MP4 → editor → publish tiruan), isolasi antar pengguna, panel admin. 31 pemeriksaan.
+- `tests/security_test.py`: pembatas login, cookie, OAuth, `manage.py`. 19 pemeriksaan.
 - `tests/static.test.mjs`: situs statis, 11 pemeriksaan.
 
 ## Endpoint
@@ -146,4 +150,4 @@ Editor (semua di bawah `/api/p/<id>`):
 - Pratinjau lip-sync di **video** mengikuti audio baru hanya setelah render ulang (mulut dirender 3D); pratinjau mulut di studio sudah memakai audio terbaru, dan mix ulang cukup untuk mengecek timing suara/subtitle.
 - File VO dipakai bersama di `audio/vo/`; beri awalan episode pada id baris baru (studio sudah melakukannya: `ep02_luna_xxxx`).
 - Episode cukup punya `epNN/timeline.json` (+ `scene.js`/`index.html` untuk render); judul diambil dari `timeline.title` atau kutipan di heading `DELIVERY.md` / `SCENE-TABLE.md`.
-- Aplikasi Next.js *Studio Cerita* di akar repo sudah digantikan oleh alur ide → storyline → storyboard di studio ini.
+- Aplikasi Next.js *Studio Cerita* yang dulu ada di akar repo sudah dihapus; alurnya digantikan studio ini.

@@ -19,7 +19,7 @@ def _user(s, email, password, name):
         u = DB.User(email=email, name=name, password_hash=hash_password(password), is_admin=s.scalar(select(func.count()).select_from(DB.User)) == 0); s.add(u); s.flush()
     return u
 
-def import_episode(ws: Workspace, src_root: Path, ep: str, renders=True):
+def import_episode(ws: Workspace, src_root: Path, ep: str, renders=True, link=True):
     src = Path(src_root); d = ws.ep_dir(ep)
     if d.exists(): shutil.rmtree(d)
     shutil.copytree(src / ep, d, ignore=shutil.ignore_patterns("backups", "*.mp4", "mix.m4a", "*.webm"))
@@ -36,7 +36,8 @@ def import_episode(ws: Workspace, src_root: Path, ep: str, renders=True):
         if f.exists() and not (ws.audio / f.name).exists(): shutil.copy(f, ws.audio / f.name)
     if renders:
         for f in (src / ep).glob(f"{ep}_*.mp4"):
-            (d / f.name).symlink_to(f.resolve())
+            if link: (d / f.name).symlink_to(f.resolve())
+            else: shutil.copy2(f, d / f.name)
         if (src / ep / "mix.m4a").exists(): shutil.copy(src / ep / "mix.m4a", d / "mix.m4a")
     return tl
 

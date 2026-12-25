@@ -13,6 +13,8 @@ PORT=${PORT:-5199}
 
 if [ -n "${FULL:-}" ]; then echo "== backend ujung-ke-ujung (dengan render) =="; KT_DATA="$TMP/data-full" "$PY" "$KT/studio/tests/backend_test.py"; echo; fi
 
+echo "== keamanan login & manage.py =="; "$PY" "$KT/studio/tests/security_test.py"; echo
+
 # akun + proyek contoh berisi salinan ep01 (VO, envelopes, render yang ada ditautkan)
 SEED=$(cd "$KT/studio" && "$PY" demo.py)
 PID=$(echo "$SEED" | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["pid"])'); SID=$(echo "$SEED" | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["sid"])')

@@ -7,6 +7,7 @@ workspace.py (folder per proyek, memakai lib/ render.js / mix.js dari proyek kot
 """
 import os
 from pathlib import Path
+from urllib.parse import quote
 from flask import Flask, jsonify, redirect, request, send_from_directory, abort, Response
 
 import db as DB, jobs as JOBS, tts
@@ -17,6 +18,10 @@ from workspace import STUDIO, KT
 app = Flask(__name__, static_folder=str(STUDIO / "static"), static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
 app.register_blueprint(auth.bp); app.register_blueprint(story.bp); app.register_blueprint(editor.bp); app.register_blueprint(editor.files_bp); app.register_blueprint(publish.bp); app.register_blueprint(admin.bp)
+
+if os.environ.get("STUDIO_TRUST_PROXY") == "1":   # di belakang Caddy/nginx: alamat klien & https dari X-Forwarded-*
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 def page(name, **vars):
     html = (STUDIO / "static" / name).read_text()
@@ -56,7 +61,10 @@ def three(p): return send_from_directory(KT / "node_modules" / "three" / "build"
 def assets(p): return send_from_directory(KT / "assets", p)
 
 @app.get("/api/health")
-def health(): return jsonify({"ok": True, "ai": __import__("ai").describe()["engine"], "youtube": publish.configured()})
+def health():
+    """Dicek skrip VPS: aplikasi hidup, dan `busy` = ada job (render/unggah) yang tidak boleh terputus restart."""
+    with DB.session() as s: busy = s.query(DB.AiJob.id).filter(DB.AiJob.status.in_(("queued", "running"))).first() is not None
+    return jsonify({"ok": True, "busy": busy, "ai": __import__("ai").describe()["engine"], "youtube": publish.configured()})
 
 @app.errorhandler(tts.TTSError)
 def _tts_err(e): return jsonify({"ok": False, "error": str(e)}), 400
@@ -77,7 +85,7 @@ def _403(e):
 @app.errorhandler(401)
 def _401(e):
     if request.path.startswith("/api/"): return jsonify({"ok": False, "error": "belum login", "login": True}), 401
-    return redirect("/login?next=" + request.path)
+    return redirect("/login?next=" + quote(request.path, safe="/"))
 
 DB.init_db()
 JOBS.start_workers()

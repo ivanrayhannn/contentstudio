@@ -83,6 +83,8 @@ def yt_connect():
 def yt_callback():
     st = _states.pop(request.args.get("state", ""), None)
     if not st or st[1] < time.time(): return "Sesi OAuth kedaluwarsa. Ulangi dari halaman Publish.", 400
+    u = current_user()   # yang menyetujui di Google harus user yang memulai; tanpa ini tautan OAuth orang lain bisa mencuri akses kanal
+    if not u or u.id != st[0]: return "Akun studio berbeda dari yang memulai koneksi YouTube. Masuk lalu ulangi dari halaman Publish.", 403
     if request.args.get("error"): return redirect("/?youtube=denied")
     flow = _flow(public_url() + "/api/youtube/callback")
     try: flow.fetch_token(code=request.args.get("code"))
