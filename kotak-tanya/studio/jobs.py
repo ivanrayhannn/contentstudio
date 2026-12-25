@@ -54,7 +54,7 @@ def start_workers():
     if _started: return
     _started = True
     with DB.session() as s:  # job yang terputus karena server mati
-        for j in s.query(DB.AiJob).filter(DB.AiJob.status.in_(["queued", "running"])):
+        for j in s.query(DB.AiJob).filter(DB.AiJob.status.in_(["queued", "running"]), DB.AiJob.job_type != "claude"):  # job claude dikerjakan di luar server ini
             j.status = "failed"; j.error = "server dimulai ulang saat job berjalan"; j.finished_at = DB.now()
     for lane, n in (("cpu", 1), ("io", 3)):
         for _ in range(n): threading.Thread(target=_worker, args=(lane,), daemon=True).start()

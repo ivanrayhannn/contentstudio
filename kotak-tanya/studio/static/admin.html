@@ -11,6 +11,21 @@
     <h2>Pengaturan</h2>
     <label class="row" style="margin:0"><input id="setSignup" class="sw" type="checkbox"> <span>Pendaftaran terbuka — siapa pun bisa membuat akun dari halaman masuk. Matikan supaya hanya admin yang membuat akun.</span></label>
   </section>
+  <section class="panel" id="claude">
+    <h2>Claude <small id="clState" class="hint"></small></h2>
+    <p class="lead">Tombol "Buat video dengan Claude" di halaman proyek membuka sesi Claude Code memakai langganan Claude-mu, tanpa kunci API berbayar. Hanya admin yang bisa memakainya.</p>
+    <ol class="setup">
+      <li>Buka <a href="https://claude.ai/code/routines" target="_blank" rel="noreferrer">claude.ai/code/routines</a>, buat routine baru, lalu pilih repo <b>contentstudio</b>.</li>
+      <li>Tempel prompt ini.<textarea id="clPrompt" class="mono" rows="7" readonly aria-label="Prompt untuk routine"></textarea><button id="clCopy" type="button" class="small"><i class="ic ic-copy"></i>Salin prompt</button></li>
+      <li>Di environment routine itu, isi Network access <b>Limited</b> dan tambahkan <code id="clDomain"></code> ke Allowed domains.</li>
+      <li>Tambahkan trigger <b>API</b>, lalu tempel alamat dan tokennya di sini. Token hanya muncul sekali.</li>
+    </ol>
+    <form id="formClaude" class="two">
+      <label>Fire URL<input id="clUrl" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_…/fire" autocomplete="off" required></label>
+      <label>Token<input id="clToken" type="password" autocomplete="new-password"></label>
+      <div class="row end span"><span id="clTest" class="hint" role="status"></span><button type="button" id="clOff" class="danger" hidden>Putuskan</button><button type="button" id="clTry" hidden>Tes sambungan</button><button class="primary" type="submit">Simpan</button></div>
+    </form>
+  </section>
   <section class="panel">
     <h2>Pengguna <small id="uCount" class="hint"></small></h2>
     <p class="lead">Nonaktifkan = tidak bisa masuk dan semua sesinya diputus, data tetap ada. Hapus = akun beserta semua proyek, video, ruang kerja, dan sesinya dihapus permanen.</p>

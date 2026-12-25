@@ -7,6 +7,7 @@ Satu berkas `data/studio.db` (lokasi: env KT_DATA, default studio/data/). Tabel:
   storylines, story_beats            — storyline berversi (hook / konflik / penutup)
   storyboards, scenes                — storyboard berversi: adegan + dialog per tokoh
   ai_jobs                            — antrean pekerjaan latar (storyline, storyboard, generate, render, mix, impor, publish)
+  claude_runs                        — permintaan video ke routine Claude Code (token sekali pakai per job)
   videos, video_versions             — video per proyek (hasil generate / impor / unggah) beserta versi berkasnya
   publications                       — unggahan ke YouTube (status, jadwal, URL)
 """
@@ -155,7 +156,7 @@ class Scene(Base):
     mood = Column(String, nullable=False, default="senyum")     # ekspresi dominan: senyum | senang | kaget | serius
     status = Column(String, nullable=False, default="pending")  # pending | rendered | failed
 
-JOB_TYPES = ["storyline", "storyboard", "generate", "render", "mix", "import", "upload", "publish"]
+JOB_TYPES = ["storyline", "storyboard", "generate", "claude", "render", "mix", "import", "upload", "publish"]
 JOB_STATUSES = ["queued", "running", "done", "failed"]
 
 class AiJob(Base):
@@ -175,11 +176,20 @@ class AiJob(Base):
     finished_at = Column(String)
     created_at = Column(String, nullable=False, default=now)
 
+class ClaudeRun(Base):
+    """Satu permintaan ke routine Claude Code. Job-nya dikerjakan sesi Claude di luar proses ini, jadi bertahan saat server dimulai ulang."""
+    __tablename__ = "claude_runs"
+    job_id = Column(String, ForeignKey("ai_jobs.id", ondelete="CASCADE"), primary_key=True)
+    mode = Column(String, nullable=False)                       # ide | storyboard | tes
+    token_hash = Column(String, nullable=False)                 # sha256 token sekali pakai yang dibawa sesi Claude
+    touched_at = Column(Float, nullable=False, default=0)       # epoch kabar terakhir
+    tts_used = Column(Integer, nullable=False, default=0)
+
 class Video(Base):
     __tablename__ = "videos"
     id = Column(String, primary_key=True, default=lambda: new_id("v_"))
     project_id = Column(String, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
-    source = Column(String, nullable=False, default="generated")  # generated | imported | upload
+    source = Column(String, nullable=False, default="generated")  # generated | claude | imported | upload
     ep = Column(String, nullable=False, default="")             # folder episode di workspace (epNN) bila bisa diedit di studio
     title = Column(String, nullable=False, default="")
     storyboard_id = Column(String, ForeignKey("storyboards.id", ondelete="SET NULL"))

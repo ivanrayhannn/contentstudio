@@ -12,7 +12,7 @@ from flask import g, jsonify, request, abort
 from sqlalchemy import select, desc
 
 import db as DB, jobs as JOBS, tts, videos as VID
-from editor import bp, ws, load_project, synth_to_vo, do_mix, ffprobe_dur, normalize_wav, safe_id, episode_info, media_for, touch_project, FPS, _analysis_cache
+from editor import bp, ws, load_project, synth_to_vo, build_envelopes, do_mix, ffprobe_dur, normalize_wav, safe_id, episode_info, media_for, touch_project, FPS, _analysis_cache
 from workspace import Workspace, STUDIO, KT
 
 ENGINE = STUDIO / "engine"
@@ -98,33 +98,39 @@ def layout(scenes, lines, kweks, stickers, durs, target):
     logo_t = round(t, 2); duration = math.ceil(logo_t + LOGO)
     return out_scenes, vo, sfx, kcues, stk, logo_t, duration
 
+def build_episode(w: Workspace, ep, title, scenes, *, say, target, log=lambda *_: None, progress=lambda *_: None, storyboard=None, extras=False):
+    """Naskah → suara → tata waktu → epNN/scene.js + timeline.json + envelopes. `say(text, speaker, path) → (penyedia, durasi)`.
+    extras=True: scene.js memuat epNN/extras.js (properti & gerak khusus). Mengembalikan (timeline, story)."""
+    d = w.ep_dir(ep); d.mkdir(exist_ok=True)
+    if not (d / "timeline.json").exists(): (d / "timeline.json").write_text('{"duration": 30, "fps": 30, "music": [], "vo": [], "sfx": []}')
+    lines, kweks, stickers = build_script(ep, None, scenes); log(f"{len(scenes)} adegan · {len(lines)} baris suara · {len(kweks)} cue Kwek"); progress(3)
+    durs = {}; src = {}
+    for i, ln in enumerate(lines):
+        prov, durs[ln["id"]] = say(ln["text"], ln["speaker"], w.vo_dir / f"{ln['id']}.wav"); src[ln["id"]] = f"tts:{prov}"; progress(3 + 17 * (i + 1) / max(1, len(lines)))
+    st_scenes, vo, sfx, kcues, stk, logo_t, duration = layout(scenes, lines, kweks, stickers, durs, target)
+    for v in vo: v["src"] = src.get(v["id"], "")
+    jingle = KT / "audio" / "vo" / "02_jingle.wav"; music = [{"id": "music_bed", "t": 0.0, "gain": 0.13}]
+    if jingle.exists():
+        shutil.copy(jingle, w.vo_dir / f"{ep}_jingle.wav"); vo.append({"id": f"{ep}_jingle", "speaker": "jingle", "t": round(logo_t + 0.4, 2), "text": "Satu kotak, satu tanya!"})
+        if (w.audio / "jingle.wav").exists(): music.append({"id": "jingle", "t": round(logo_t, 2), "gain": 0.4})
+    story = {"title": title, "title_lines": title_lines(title), "tag": title[:36], "cta": "Satu kotak, satu tanya — ikuti terus!", "logo_t": logo_t, "kwek": kcues, "stickers": stk, "scenes": st_scenes}
+    if extras: story["extras"] = True
+    write_scene(w, ep, story)
+    tl = {"title": title, "duration": duration, "fps": FPS, "music": music, "vo": sorted(vo, key=lambda v: v["t"]), "sfx": sorted(sfx, key=lambda s: s["t"]), **({"storyboard_id": storyboard["id"], "storyboard_version": storyboard["version"]} if storyboard else {})}
+    (d / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2)); log(f"timeline: {duration} dtk, logo di {logo_t} dtk"); progress(22)
+    log("hitung envelope lip-sync …"); build_envelopes(w)
+    return tl, story
+
 def generate_job(pid, uid, w: Workspace, project, sb, ep):
     scenes = [{**sc, "dialogue": sc.get("dialogue") if isinstance(sc.get("dialogue"), list) else DB.jload(sc.get("dialogue_json", "[]"), [])} for sc in sb["scenes"]]
     def run(ctx):
         tts.local.elevenlabs_key = __import__("auth").get_user_secret(uid, "ELEVENLABS_API_KEY")
-        voices = w.load_voices(); d = w.ep_dir(ep); d.mkdir(exist_ok=True)
-        if not (d / "timeline.json").exists(): (d / "timeline.json").write_text('{"duration": 30, "fps": 30, "music": [], "vo": [], "sfx": []}')
-        lines, kweks, stickers = build_script(ep, project, scenes); ctx.log(f"{len(scenes)} adegan · {len(lines)} baris suara · {len(kweks)} cue Kwek"); ctx.progress(3)
-        durs = {}; src = {}
-        for i, ln in enumerate(lines):
-            prof = tts.normalize_profile(voices.get(ln["speaker"]) or voices.get("narator") or {})
-            try:
-                prov, dur = synth_to_vo(w, ln["text"], prof, w.vo_dir / f"{ln['id']}.wav"); src[ln["id"]] = f"tts:{prov}"
-            except tts.TTSError as e:
-                ctx.log(f"TTS {ln['id']} gagal ({e}) → espeak"); prov, dur = synth_to_vo(w, ln["text"], prof, w.vo_dir / f"{ln['id']}.wav", "espeak"); src[ln["id"]] = "tts:espeak"
-            durs[ln["id"]] = dur; ctx.progress(3 + 17 * (i + 1) / max(1, len(lines)))
-        st_scenes, vo, sfx, kcues, stk, logo_t, duration = layout(scenes, lines, kweks, stickers, durs, project["target_duration"])
-        for v in vo: v["src"] = src.get(v["id"], "")
-        jingle = KT / "audio" / "vo" / "02_jingle.wav"; music = [{"id": "music_bed", "t": 0.0, "gain": 0.13}]
-        if jingle.exists():
-            shutil.copy(jingle, w.vo_dir / f"{ep}_jingle.wav"); vo.append({"id": f"{ep}_jingle", "speaker": "jingle", "t": round(logo_t + 0.4, 2), "text": "Satu kotak, satu tanya!"})
-            if (w.audio / "jingle.wav").exists(): music.append({"id": "jingle", "t": round(logo_t, 2), "gain": 0.4})
-        title = sb.get("title") or project["title"]
-        story = {"title": title, "title_lines": title_lines(title), "tag": title[:36], "cta": "Satu kotak, satu tanya — ikuti terus!", "logo_t": logo_t, "kwek": kcues, "stickers": stk, "scenes": st_scenes}
-        write_scene(w, ep, story)
-        tl = {"title": title, "duration": duration, "fps": FPS, "music": music, "vo": sorted(vo, key=lambda v: v["t"]), "sfx": sorted(sfx, key=lambda s: s["t"]), "storyboard_id": sb["id"], "storyboard_version": sb["version"]}
-        (d / "timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=2)); ctx.log(f"timeline: {duration} dtk, logo di {logo_t} dtk"); ctx.progress(22)
-        ctx.log("hitung envelope lip-sync …"); subprocess.run(["node", "envelopes.js"], cwd=str(w.audio), check=True, capture_output=True, text=True)
+        voices = w.load_voices(); d = w.ep_dir(ep); title = sb.get("title") or project["title"]
+        def say(text, speaker, out):
+            prof = tts.normalize_profile(voices.get(speaker) or voices.get("narator") or {})
+            try: return synth_to_vo(w, text, prof, out)
+            except tts.TTSError as e: ctx.log(f"TTS {out.stem} gagal ({e}) → espeak"); return synth_to_vo(w, text, prof, out, "espeak")
+        tl, _ = build_episode(w, ep, title, scenes, say=say, target=project["target_duration"], log=ctx.log, progress=ctx.progress, storyboard=sb); duration = tl["duration"]
         out = d / f"{ep}_silent.mp4"; cmd = ["node", "render.js", "video", ep, str(out), "0", str(duration)]; ctx.log("$ " + " ".join(cmd))
         p = subprocess.Popen(cmd, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in p.stdout:

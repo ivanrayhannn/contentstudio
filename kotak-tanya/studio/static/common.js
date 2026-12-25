@@ -36,8 +36,12 @@ export const stageIndex = (s) => Math.max(0, STAGES.findIndex(([k]) => k === s))
 
 /** Pantau job sampai selesai; onTick(job) dipanggil tiap polling. */
 export async function pollJob(jid, onTick, every = 1500) {
+  let miss = 0;
   for (;;) {
-    const j = await api(`/api/jobs/${jid}`); onTick?.(j);
+    let j;
+    try { j = await api(`/api/jobs/${jid}`); miss = 0; }
+    catch (e) { if (++miss > 40) throw e; await new Promise((r) => setTimeout(r, 3000)); continue; }   // koneksi putus / server sedang diperbarui: coba lagi ±2 menit
+    onTick?.(j);
     if (j.status === 'done' || j.status === 'failed') return j;
     await new Promise((r) => setTimeout(r, every));
   }

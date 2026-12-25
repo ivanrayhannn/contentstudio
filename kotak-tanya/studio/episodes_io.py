@@ -21,6 +21,14 @@ SKIP_IN_EP = ("backups/", "qc/seq/", "mix.m4a", "render.log", ".DS_Store")
 
 def _sha(b): return hashlib.sha1(b).hexdigest()[:12]
 
+ID_RE = re.compile(r"[A-Za-z0-9_\-]{1,80}")
+
+def check_ids(tl):
+    """Id suara/SFX/musik dipakai sebagai nama berkas; tolak yang berisi jalur (../)."""
+    for kind in ("vo", "sfx", "music"):
+        for x in tl.get(kind) or []:
+            if not ID_RE.fullmatch(str(x.get("id", ""))): raise ValueError(f"id {kind} tidak valid: {str(x.get('id'))[:40]!r}")
+
 def norm_path(name):
     """'kotak-tanya/ep05/scene.js' → 'ep05/scene.js'; 'paket/audio/vo/x.wav' → 'audio/vo/x.wav'; lainnya None."""
     parts = [p for p in name.replace("\\", "/").split("/") if p and p != "."]
@@ -159,7 +167,7 @@ def import_episode(root, stage, ep, *, target=None, overwrite=False, shared_path
     dst_ep = f"ep{int(target):02d}" if target else ep
     dst = root / dst_ep
     if (dst / "timeline.json").exists() and not overwrite: raise FileExistsError(f"{dst_ep} sudah ada")
-    tl = json.loads((src / "timeline.json").read_text()); report = {"ep": dst_ep, "from": ep, "files": [], "vo": [], "sfx": [], "vo_missing": [], "shared": [], "warnings": []}
+    tl = json.loads((src / "timeline.json").read_text()); check_ids(tl); report = {"ep": dst_ep, "from": ep, "files": [], "vo": [], "sfx": [], "vo_missing": [], "shared": [], "warnings": []}
     renum = dst_ep != ep
     # peta id VO lama → baru (renumber: awalan epNN_ diganti; id tanpa awalan diberi awalan agar tidak bentrok)
     idmap = {}

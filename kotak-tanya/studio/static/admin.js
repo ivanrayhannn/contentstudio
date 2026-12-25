@@ -1,4 +1,4 @@
-import { $, $$, api, esc, toast, requireUser, userMenu, fmtDate } from './common.js';
+import { $, $$, api, esc, toast, requireUser, userMenu, fmtDate, pollJob } from './common.js';
 
 const me = await requireUser(); if (!me.is_admin) location.href = '/'; userMenu(me);
 let editing = null;
@@ -36,5 +36,24 @@ $('#formUser').onsubmit = async (e) => {
   } catch (err) { $('#uErr').textContent = err.message; $('#uErr').hidden = false; }
 };
 $('#setSignup').onchange = async () => { const r = await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ open_signup: $('#setSignup').checked }) }); toast(r.open_signup ? 'Pendaftaran dibuka' : 'Pendaftaran ditutup'); };
-load();
+
+// ---- sambungan Claude (routine) ----
+async function loadClaude() {
+  const c = await api('/api/admin/claude'); $('#clState').textContent = c.configured ? 'tersambung' : 'belum tersambung';
+  $('#clPrompt').value = c.prompt; $('#clDomain').textContent = c.domain; $('#clUrl').value = c.url; $('#clToken').value = '';
+  $('#clToken').placeholder = c.configured ? 'tersimpan; isi hanya untuk mengganti' : 'tempel token dari halaman routine'; $('#clTry').hidden = $('#clOff').hidden = !c.configured;
+}
+$('#clCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#clPrompt').value); toast('Prompt disalin'); } catch { $('#clPrompt').select(); toast('Tekan Ctrl+C untuk menyalin'); } };
+$('#formClaude').onsubmit = async (e) => { e.preventDefault(); try { await api('/api/admin/claude', { method: 'PUT', body: JSON.stringify({ url: $('#clUrl').value.trim(), token: $('#clToken').value.trim() }) }); toast('Sambungan Claude disimpan'); $('#clTest').textContent = ''; loadClaude(); } catch (err) { toast(err.message, 7000); } };
+$('#clOff').onclick = async () => { if (!(await confirmDlg('Putuskan Claude?', 'Fire URL dan token dihapus dari studio. Routine di claude.ai tidak ikut terhapus.'))) return; await api('/api/admin/claude', { method: 'DELETE' }); toast('Claude diputuskan'); loadClaude(); };
+$('#clTry').onclick = async () => {
+  const b = $('#clTry'), out = $('#clTest'); b.disabled = true; out.textContent = 'Membuka sesi Claude …';
+  try {
+    const { job } = await api('/api/admin/claude/test', { method: 'POST' });
+    const j = await pollJob(job, (x) => { if (x.status === 'running') out.innerHTML = `Menunggu Claude menghubungi studio …${/^https:\/\/claude\.ai\//.test(x.result?.session_url || '') ? ` <a href="${esc(x.result.session_url)}" target="_blank" rel="noreferrer">Buka sesinya</a>` : ''}`; }, 3000);
+    out.textContent = j.status === 'done' ? 'Berhasil: Claude bisa menghubungi studio.' : `Gagal: ${j.error}`;
+  } catch (e) { out.textContent = `Gagal: ${e.message}`; }
+  b.disabled = false;
+};
+load(); loadClaude();
 window.__admin = { load };

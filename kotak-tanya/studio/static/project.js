@@ -8,7 +8,7 @@ const SHOTS = [['wide', 'Wide'], ['medium', 'Medium'], ['close', 'Close-up']]; c
 const opts = (list, cur) => list.map((x) => { const [v, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`; }).join('');
 
 const user = await requireUser(); userMenu(user);
-let D = null; let polling = null;
+let D = null; let polling = null; let claude = { configured: false, can_use: false };
 $('#fTone').innerHTML = opts(TONES); $('#lnkEditor').href = `/p/${PID}/edit`;
 
 async function load(keepForms = false) {
@@ -27,11 +27,33 @@ function renderStepper() {
 // ---------- job box ----------
 async function watchJob(jid) {
   polling = jid; const box = $('#jobBox'); box.hidden = false;
-  const j = await pollJob(jid, (j) => { box.innerHTML = `<b>${esc(j.name)}</b> · ${j.status === 'running' ? 'berjalan' : j.status === 'queued' ? 'antre' : j.status}<div class="bar"><i style="width:${j.progress || 0}%"></i></div><pre>${esc((j.log || '').split('\n').slice(-6).join('\n'))}</pre>`; });
+  const j = await pollJob(jid, (j) => { const c = j.job_type === 'claude'; const head = c ? claudeInfo(j) : '';
+    box.innerHTML = `<b>${esc(j.name)}</b> · ${j.status === 'running' ? 'berjalan' : j.status === 'queued' ? 'antre' : j.status}${head}<div class="bar"><i style="width:${j.progress || 0}%"></i></div><pre>${esc((j.log || '').split('\n').slice(-6).join('\n'))}</pre>`; });
   polling = null;
-  if (j.status === 'failed') { toast('Gagal: ' + (j.error || j.name), 6000); box.innerHTML = `<b>${esc(j.name)}</b> · <span class="warn">gagal</span>: ${esc(j.error || '')}<pre>${esc((j.log || '').split('\n').slice(-12).join('\n'))}</pre>`; }
+  if (j.status === 'failed') { toast('Gagal: ' + (j.error || j.name), 6000); box.innerHTML = `<b>${esc(j.name)}</b> · <span class="warn">gagal</span>: ${esc(j.error || '')}${j.job_type === 'claude' ? claudeLink(j) : ''}<pre>${esc((j.log || '').split('\n').slice(-12).join('\n'))}</pre>`; }
   else { toast('Selesai: ' + j.name); box.hidden = true; }
   await load(); return j;
+}
+const claudeLink = (j) => (/^https:\/\/claude\.ai\//.test(j.result?.session_url || '') ? ` <a href="${esc(j.result.session_url)}" target="_blank" rel="noreferrer">Buka sesi Claude</a>` : '');
+const claudeInfo = (j) => (j.status !== 'running' ? '' : `<div class="row jobacts"><span class="hint">Lebih lama dari Generate video. Halaman ini boleh ditutup.</span>${claudeLink(j)}<button class="small danger" data-ccancel="${j.id}"><i class="ic ic-x"></i>Batalkan</button></div>`);
+$('#jobBox').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-ccancel]'); if (!b) return;
+  if (!(await confirmDlg('Batalkan pembuatan video?', 'Studio berhenti menunggu hasilnya. Sesi Claude yang sudah terbuka akan berhenti sendiri saat menghubungi studio lagi.'))) return;
+  try { await api(`/api/claude/jobs/${b.dataset.ccancel}/cancel`, { method: 'POST' }); } catch (err) { toast(err.message, 5000); }
+});
+async function askClaude(mode, save) {
+  if (!claude.configured) { if (await confirmDlg('Sambungkan Claude dulu', 'Claude belum tersambung ke studio ini. Buka panel admin untuk menyambungkannya sekali saja.')) location.href = '/admin#claude'; return; }
+  try {
+    await save();
+    const isi = mode === 'ide' ? 'Claude menulis storyline dan storyboard baru dari ide ini, menganimasikannya, lalu mengirim videonya ke sini. Versi yang sudah ada tetap tersimpan.' : 'Claude menganimasikan storyboard ini sesuai deskripsi visualnya, lalu mengirim videonya ke sini. Ceritanya tidak diubah.';
+    if (!(await confirmDlg('Buat video dengan Claude?', `${isi} Pengerjaannya memakai kuota langganan Claude-mu.`))) return;
+    const r = await api(P('/claude'), { method: 'POST', body: JSON.stringify({ mode }) }); $('#jobBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); await watchJob(r.job);
+  } catch (e) { toast(e.message, 7000); await load(true); }
+}
+async function initClaude() {
+  claude = await api('/api/claude'); if (!claude.can_use) return;
+  for (const id of ['#btnClaudeIdea', '#btnClaudeBoard', '#claudeHint']) $(id).hidden = false;
+  $('#btnClaudeIdea').onclick = () => askClaude('ide', saveIde); $('#btnClaudeBoard').onclick = () => askClaude('storyboard', saveStoryboard);
 }
 async function runJob(path, body) { const r = await api(P(path), { method: 'POST', body: JSON.stringify(body || {}) }); return watchJob(r.job); }
 const confirmDlg = (title, text) => new Promise((res) => { $('#cfTitle').textContent = title; $('#cfText').textContent = text; const d = $('#dlgConfirm'); d.onclose = () => res(d.returnValue === 'ok'); d.showModal(); });
@@ -67,7 +89,7 @@ function sceneCard(sc, i) {
   const dl = Array.isArray(sc.dialogue) ? sc.dialogue : JSON.parse(sc.dialogue_json || '[]');
   return `<div class="scene" data-i="${i}">
     <div class="scene-head"><b>#${i + 1}</b><input class="title" value="${esc(sc.title)}" placeholder="judul adegan"><select class="beat">${opts(BEATS, sc.beat_label)}</select><select class="place">${opts(PLACES, sc.place)}</select><select class="shot">${opts(SHOTS, sc.shot)}</select><select class="mood">${opts(MOODS, sc.mood)}</select><input class="dur" type="number" min="1" step="0.5" value="${sc.duration}" title="durasi (detik)"><span class="hint">dtk</span><span class="badge ${sc.status === 'rendered' ? 'rec' : 'dim'}">${sc.status === 'rendered' ? 'sudah dirender' : 'draf'}</span><button class="small icon danger sx" title="hapus adegan" aria-label="Hapus adegan"><i class="ic ic-trash"></i></button></div>
-    <textarea class="visual" placeholder="deskripsi visual (untuk kamu & tim; mesin 3D memakai tempat/shot/ekspresi di atas)">${esc(sc.visual || '')}</textarea>
+    <textarea class="visual" placeholder="deskripsi visual (dipakai Claude untuk animasinya; Generate video hanya memakai tempat/shot/ekspresi di atas)">${esc(sc.visual || '')}</textarea>
     <div class="dlg-lines">${dl.map((d) => lineRow(d)).join('')}</div>
     <div class="row"><button class="small addl"><i class="ic ic-plus"></i>Dialog</button><input class="ost" maxlength="40" value="${esc(sc.on_screen_text || '')}" placeholder="teks stiker di layar (opsional)"></div>
   </div>`;
@@ -97,7 +119,7 @@ $('#btnGenerate').onclick = async () => {
 function renderVideos() {
   const vids = D.videos_full || []; $('#videos').innerHTML = vids.length ? vids.map((v) => {
     const best = ['final', 'studio_mix', 'clean_mix', 'upload', 'silent', 'clean', 'import'].map((l) => v.versions.find((x) => x.label === l && x.exists)).find(Boolean);
-    return `<div class="vcard"><div class="vt">${esc(v.title)} <span class="badge dim">${v.source === 'generated' ? 'generate' : v.source}</span>${v.ep ? ` <span class="badge">${v.ep}</span>` : ''}</div>
+    return `<div class="vcard"><div class="vt">${esc(v.title)} <span class="badge dim">${{ generated: 'generate', claude: 'Claude' }[v.source] || v.source}</span>${v.ep ? ` <span class="badge">${v.ep}</span>` : ''}</div>
       ${best ? `<video controls preload="metadata" src="${best.url}?v=${encodeURIComponent(best.updated_at || '')}"></video>` : '<div class="hint">belum ada berkas</div>'}
       <div class="vers">${v.versions.filter((x) => x.exists).map((x) => `<a class="btn small" href="${x.url}" download title="${esc(x.label_text)} · ${x.duration} dtk · ${(x.size / 1e6).toFixed(1)} MB"><i class="ic ic-down"></i>${esc(x.label_text)}</a>`).join('')}</div>
       <div class="row">${v.ep ? `<a class="btn small primary" href="/p/${PID}/edit#${v.ep}"><i class="ic ic-mix"></i>Edit suara &amp; subtitle</a>` : ''}<button class="small danger" data-vdel="${v.id}"><i class="ic ic-trash"></i>Hapus catatan</button></div></div>`;
@@ -143,5 +165,5 @@ $('#formPub').onsubmit = async (e) => {
   } catch (err) { toast(err.message, 6000); }
 };
 
-load();
+initClaude(); load();
 window.__project = { load, get D() { return D; } };

@@ -244,3 +244,4 @@ fieldset{border:0;margin:14px 0 0;padding:0 14px;background:#fff;border-radius:v
   .tl-tools{grid-template-columns:1fr auto}.tl-tools .playbar{grid-column:1/-1;grid-row:1;justify-content:center}.dline{grid-template-columns:104px 1fr 28px}.timeline{padding-inline:12px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+.setup{margin:0 0 14px;padding-left:20px;font-size:13px;line-height:1.6;max-width:78ch}.setup li{margin-bottom:10px}.setup textarea{width:100%;margin:6px 0;font:12px/1.55 var(--mono)}#formClaude .span{grid-column:1/-1;align-items:center}.jobacts{margin:8px 0 2px;align-items:center}
