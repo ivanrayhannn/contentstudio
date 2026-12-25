@@ -2,8 +2,12 @@
 // usage: node render.js stills <ep> <t1,t2,...> [outdir] | node render.js video <ep> <out.mp4> [start] [end]   (end bawaan = duration di <ep>/timeline.json)
 const http = require('http'), fs = require('fs'), path = require('path'); const { spawn } = require('child_process');
 const { chromium } = require('playwright');
-const ROOT = __dirname; const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.css': 'text/css' };
-function serve() { return new Promise((res) => { const s = http.createServer((req, r) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(r); }); s.listen(0, '127.0.0.1', () => res(s)); }); }
+const ROOT = __dirname; const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.ttf': 'font/ttf', '.css': 'text/css', '.webm': 'video/webm', '.mp4': 'video/mp4' };
+function serve() { return new Promise((res) => { const s = http.createServer((req, r) => { const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0])); if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { r.writeHead(404); return r.end(); } 
+  // Range wajib ada: tanpa jawaban 206, Chromium menganggap <video> tidak bisa di-seek dan semua frame jadi frame pertama
+  const size = fs.statSync(p).size, type = MIME[path.extname(p)] || 'application/octet-stream'; const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+  if (m && Number(m[1]) < size) { const a = Number(m[1]), b = Math.min(size - 1, m[2] ? Number(m[2]) : size - 1); r.writeHead(206, { 'content-type': type, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': b - a + 1 }); return fs.createReadStream(p, { start: a, end: b }).pipe(r); }
+  r.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': size }); fs.createReadStream(p).pipe(r); }); s.listen(0, '127.0.0.1', () => res(s)); }); }
 function timelineDuration(ep) { try { return Number(JSON.parse(fs.readFileSync(path.join(ROOT, ep, 'timeline.json'))).duration) || 0; } catch { return 0; } }
 (async () => {
   const clean = process.argv.includes('--clean'); const [mode, ep, arg, a4, a5] = process.argv.slice(2).filter((x) => x !== '--clean');

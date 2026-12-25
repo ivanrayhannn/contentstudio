@@ -120,7 +120,8 @@ try {
   check('naskah .txt/.csv tersedia', (await p.getAttribute('#lnkScriptTxt', 'href')) === `/api/p/${PID}/ep/ep01/script.txt` && (await (await fetch(BASE + '/api/ep/ep01/script.csv')).text()).includes('05_luna_coba.wav'));
   if (TMP) {
     const src = path.join(TMP, 'audio', 'vo', '02_jingle.wav'); const rec = path.join(TMP, '05.wav'); fs.copyFileSync(src, rec);
-    await p.setInputFiles('#batchFiles', rec); await p.waitForFunction(() => document.querySelector('#batchResult')?.textContent.includes('dipasang'), null, { timeout: 30000 }); await settle(800);
+    await p.setInputFiles('#batchFiles', rec); await p.waitForFunction(() => document.querySelector('#batchResult')?.textContent.includes('dipasang'), null, { timeout: 30000 });
+    await p.waitForFunction(() => window.__studio.S.tl.vo.find((v) => v.id === '05_luna_coba')?.src === 'recording' && document.querySelector('#laneVo .vo[data-id="05_luna_coba"].rec'), null, { timeout: 15000 }).catch(() => {}); await settle(300);
     const br = await p.locator('#batchResult').textContent(); check('unggah "05.wav" dikenali sebagai 05_luna_coba', br.includes('05_luna_coba') && (await line('05_luna_coba')).src === 'recording', br.trim().slice(0, 160) + ' | src=' + (await line('05_luna_coba')).src);
     check('blok rekaman ditandai di timeline', await p.locator('#laneVo .vo[data-id="05_luna_coba"].rec').count() === 1);
   }

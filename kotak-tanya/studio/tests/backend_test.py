@@ -70,16 +70,21 @@ r = c.post(f"/api/p/{pid}/ep/ep02/vo", json={"speaker": "narator", "text": "Ini 
 check("daftar video: 2 (generate + unggahan)", len(J(c.get(f"/api/p/{pid}/videos"))) == 2)
 
 # impor MP4 ke proyek baru → tambah suara → render final (proyek ini belum pernah generate, jadi belum punya envelopes.json)
+def terang(f, t):
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", str(t), "-i", str(f), "-frames:v", "1", "-vf", "scale=8:8,format=gray", "-f", "rawvideo", "-"], capture_output=True).stdout
+    return sum(raw) / max(1, len(raw))
 def impor(dur, vo_t):
     q = J(c.post("/api/projects", json={"title": "Impor saja", "idea": "video dari luar"}))["project"]; qw = DB.DATA / q["workspace"]; f = DB.DATA / "impor.mp4"
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc2=s=360x640:r=30:d={dur}", "-f", "lavfi", "-i", f"sine=f=330:d={dur}", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", str(f)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color=black:s=360x640:r=30:d={dur},geq=lum='40+60*T':cb=128:cr=128", "-f", "lavfi", "-i", f"sine=f=330:d={dur}", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", str(f)], check=True)
     u = J(c.post(f"/api/p/{q['id']}/videos/upload", data={"file": (open(f, "rb"), "luar.mp4"), "edit": "1"}, content_type="multipart/form-data")); wait(u["job"], 300); e = u["ep"]
     c.post(f"/api/p/{q['id']}/ep/{e}/vo", json={"speaker": "narator", "text": "Narasi tambahan.", "t": vo_t})
     out = {}
     for kind in ("clean", "final"):
         d = wait(J(c.post(f"/api/p/{q['id']}/ep/{e}/render?kind={kind}"))["job"], 900); out[kind] = (d["status"], d.get("error"), VID.probe(qw / e / (f"{e}_clean.mp4" if kind == "clean" else f"{e}_final.mp4"))["duration"])
+    out["gerak"] = [(round(terang(f, t)), round(terang(qw / e / f"{e}_final.mp4", t))) for t in (0.1, dur - 0.2)]
     c.delete(f"/api/projects/{q['id']}"); return out
-r = impor(3, 1.0); check("MP4 impor: pratinjau bersih & render final jadi, panjangnya sama dengan sumber", all(v[0] == "done" and abs(v[2] - 3) < 0.2 for v in r.values()), r)
+r = impor(3, 1.0); check("MP4 impor: pratinjau bersih & render final jadi, panjangnya sama dengan sumber", all(r[k][0] == "done" and abs(r[k][2] - 3) < 0.2 for k in ("clean", "final")), r)
+check("gambar MP4 impor bergerak sesuai sumber (tidak beku di frame pertama)", all(abs(a - b) < 15 for a, b in r["gerak"]) and r["gerak"][1][1] - r["gerak"][0][1] > 80, r["gerak"])
 
 # publish (tiruan)
 check("status youtube: terkonfigurasi (fake), belum terhubung", J(c.get("/api/youtube/status"))["configured"] and not J(c.get("/api/youtube/status"))["account"])
