@@ -118,7 +118,7 @@ def api_start(pid):
     if not configured(): return jsonify({"ok": False, "error": "Claude belum disambungkan. Buka Panel admin, bagian Claude."}), 400
     if mode == "ide" and len(idea) < 10: return jsonify({"ok": False, "error": "tulis ide ceritanya dulu (minimal 10 karakter)"}), 400
     if mode == "storyboard" and not (sb and sb["scenes"]): return jsonify({"ok": False, "error": "susun storyboard dulu"}), 400
-    if JOBS.active_for_project(pid): return jsonify({"ok": False, "error": "masih ada job berjalan untuk proyek ini"}), 409
+    if msg := JOBS.blocking(pid, ("claude", "storyline", "storyboard")): return jsonify({"ok": False, "error": msg}), 409   # render di server boleh bersamaan
     jid, err = _start(g.user.id, pid, mode)
     return (jsonify({"ok": False, "error": err}), 502) if err else jsonify({"ok": True, "job": jid})
 

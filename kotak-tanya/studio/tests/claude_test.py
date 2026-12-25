@@ -56,7 +56,16 @@ requests.post = asli; os.environ["STUDIO_CLAUDE"] = "fake"
 jid = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}).get_json()["job"]; p = payload(); T = p["token"]
 with DB.session() as s: simpan = s.get(DB.ClaudeRun, jid).token_hash
 check("job berjalan dengan tautan sesi; token hanya disimpan sebagai hash", p["job"] == jid and job(jid)["status"] == "running" and job(jid)["result"]["session_url"].startswith("https://claude.ai/") and T not in simpan and T.encode() not in a.get(f"/api/jobs/{jid}").data)
-check("klik kedua ditolak selama masih berjalan", a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}).status_code == 409)
+r = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}); check("klik kedua ditolak dengan nama job yang berjalan", r.status_code == 409 and "Claude: cerita + video" in r.get_json()["error"], r.data)
+def tanam(jenis):
+    with DB.session() as s: j = DB.AiJob(user_id=job(jid)["user_id"], project_id=pid, job_type=jenis, name=f"uji {jenis}", status="running", progress=40); s.add(j); s.flush(); return j.id
+def buang(x):
+    with DB.session() as s: s.delete(s.get(DB.AiJob, x))
+with DB.session() as s: s.get(DB.AiJob, jid).status = "failed"
+x = tanam("generate"); r = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}); check("render yang sedang berjalan tidak menghalangi Claude", r.status_code == 200, r.data); jid2 = r.get_json()["job"]; buang(x)
+a.post(f"/api/claude/jobs/{jid2}/cancel"); x = tanam("storyline"); r = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}); check("storyline yang sedang disusun ditunggu dulu", r.status_code == 409 and "uji storyline" in r.get_json()["error"] and "40%" in r.get_json()["error"], r.data); buang(x)
+with DB.session() as s: s.get(DB.AiJob, jid).status = "running"
+w = CR.Workspace(DB.DATA / "ws" / pid); w.ep_dir("ep01").mkdir(); check("nomor episode yang dipesan job antre tidak dipakai video lain", w.next_ep() == "ep02")
 check("tanpa token / token salah → 404, termasuk lewat cookie admin", run(jid, method="get").status_code == 404 and run(jid, method="get", token="salah").status_code == 404 and a.get(f"/api/claude/run/{jid}").status_code == 404)
 check("token job tidak membuka API lain", APP.app.test_client().get("/api/projects", headers={"Authorization": f"Bearer {T}"}).status_code == 401)
 r = run(jid, method="get", token=T).get_json(); check("bahan berisi ide saja (tanpa data pengguna)", r["project"]["idea"] == IDE and "storyboard" not in r and "uji@contoh.id" not in json.dumps(r))

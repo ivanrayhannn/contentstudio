@@ -75,6 +75,13 @@ def active_for_project(project_id):
     with DB.session() as s:
         return [j.to_dict(exclude=("log",)) for j in s.query(DB.AiJob).filter(DB.AiJob.project_id == project_id, DB.AiJob.status.in_(["queued", "running"])).order_by(DB.AiJob.created_at)]
 
+def blocking(project_id, types):
+    """Pesan untuk pengguna bila ada job jenis `types` yang masih berjalan di proyek ini; None bila bebas."""
+    j = next((j for j in active_for_project(project_id) if j["job_type"] in types), None)
+    if not j: return None
+    state = "masih antre" if j["status"] == "queued" else f"masih berjalan ({j['progress']}%)"
+    return f"\"{j['name']}\" {state}. " + ("Tunggu hasilnya, atau batalkan dari kotak status di atas." if j["job_type"] == "claude" else "Tunggu sampai selesai, lalu coba lagi.")
+
 def wait(jid, timeout=600):
     """Untuk uji / skrip: tunggu sampai selesai."""
     t0 = time.time()

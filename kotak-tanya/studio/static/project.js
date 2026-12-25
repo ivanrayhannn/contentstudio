@@ -27,8 +27,9 @@ function renderStepper() {
 // ---------- job box ----------
 async function watchJob(jid) {
   polling = jid; const box = $('#jobBox'); box.hidden = false;
-  const j = await pollJob(jid, (j) => { const c = j.job_type === 'claude'; const head = c ? claudeInfo(j) : '';
+  const j = await pollJob(jid, (j) => { if (polling !== jid) return; const c = j.job_type === 'claude'; const head = c ? claudeInfo(j) : '';
     box.innerHTML = `<b>${esc(j.name)}</b> · ${j.status === 'running' ? 'berjalan' : j.status === 'queued' ? 'antre' : j.status}${head}<div class="bar"><i style="width:${j.progress || 0}%"></i></div><pre>${esc((j.log || '').split('\n').slice(-6).join('\n'))}</pre>`; });
+  if (polling !== jid) { toast(`${j.status === 'done' ? 'Selesai' : 'Gagal'}: ${j.name}`, 5000); await load(true); return j; }   // kotak status sedang dipakai job yang lebih baru
   polling = null;
   if (j.status === 'failed') { toast('Gagal: ' + (j.error || j.name), 6000); box.innerHTML = `<b>${esc(j.name)}</b> · <span class="warn">gagal</span>: ${esc(j.error || '')}${j.job_type === 'claude' ? claudeLink(j) : ''}<pre>${esc((j.log || '').split('\n').slice(-12).join('\n'))}</pre>`; }
   else { toast('Selesai: ' + j.name); box.hidden = true; }

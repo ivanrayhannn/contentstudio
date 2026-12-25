@@ -158,8 +158,9 @@ def api_generate():
         sbd = {**sb.to_dict(), "scenes": [sc.to_dict() for sc in sb.scenes]}
         sl = s.get(DB.Storyline, sb.storyline_id) if sb.storyline_id else None; sbd["title"] = sl.title if sl else g.project["title"]
     if not sbd["scenes"]: return jsonify({"ok": False, "error": "storyboard kosong"}), 400
-    if JOBS.active_for_project(pid): return jsonify({"ok": False, "error": "masih ada job berjalan untuk proyek ini"}), 409
+    if msg := JOBS.blocking(pid, [t for t in DB.JOB_TYPES if t != "claude"]): return jsonify({"ok": False, "error": msg}), 409
     ep = j.get("ep") if w.has_episode(j.get("ep") or "") else w.next_ep()
+    w.ep_dir(ep).mkdir(exist_ok=True)   # pesan nomornya sekarang: video dari Claude bisa tiba selama job ini antre
     jid = JOBS.enqueue(g.user.id, pid, "generate", f"generate video {ep} (storyboard v{sbd['version']})", generate_job(pid, g.user.id, w, g.project, sbd, ep), lane="cpu")
     touch_project("video"); return jsonify({"ok": True, "job": jid, "ep": ep})
 
