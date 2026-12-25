@@ -8,7 +8,9 @@ import * as AU from './audio.js';
 import { initEpisodePicker, statusChips } from './episodes.js';
 import * as VX from './voices.js';
 import { initManage } from './manage.js';
-import { api, url, STATIC, STATIC_MSG } from './net.js';
+import { api, url, apiUrl, STATIC, STATIC_MSG, PID } from './net.js';
+if (PID) { const pp = `/p/${PID}`; for (const id of ['lnkProject', 'emptyProject']) { const a = document.getElementById(id); if (a) a.href = pp; } const lp = document.getElementById('lnkPublish'); if (lp) lp.href = pp + '#publish'; }
+if (!STATIC) import('./common.js').then(({ api: capi, userMenu }) => capi('/api/auth/me').then((j) => j.user && userMenu(j.user)).catch(() => {}));
 
 const $ = (s) => document.querySelector(s); const $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -60,7 +62,7 @@ async function loadEp(ep) {
   const d = await api(`/api/ep/${ep}`); S.ep = ep; S.info = d.info; S.tl = d.timeline; S.voices = d.voices; S.media = d.media; S.sfxIds = d.sfx_ids; S.sel = null; S.fileStretch = {}; setDirty(false); H.clear();
   vo().forEach((v) => { if (v.stretch) S.fileStretch[v.id] = v.stretch; });
   location.hash = ep; picker.setCurrent(S.info); $('#epStatus').innerHTML = statusChips(S.info);
-  $('#btnSrt').href = url(`/api/ep/${ep}/srt`); $('#lnkScriptTxt').href = url(`/api/ep/${ep}/script.txt`); $('#lnkScriptCsv').href = url(`/api/ep/${ep}/script.csv`);
+  $('#btnSrt').href = url(apiUrl(`/api/ep/${ep}/srt`)); $('#lnkScriptTxt').href = url(apiUrl(`/api/ep/${ep}/script.txt`)); $('#lnkScriptCsv').href = url(apiUrl(`/api/ep/${ep}/script.csv`));
   AU.clearAll(); fillSpeakers(); renderSources(); renderAll(); renderVoices(); renderBatch();
   Promise.all(vo().map((v) => AU.load(v.id))).then(() => { drawBlockWaves(); renderEditor(); });
 }
@@ -229,7 +231,7 @@ function bindEdWave() {
 }
 
 // ---------- pratinjau mulut (lip-sync) ----------
-const FACE_IDS = () => Object.keys(S.voices).filter((k) => k !== 'jingle');
+const FACE_IDS = () => Object.keys(S.voices).filter((k) => k !== 'jingle' && k !== 'narator');  // narator tidak punya wajah di adegan
 const faceCache = {};
 function mouthFor(speaker, t) { for (const v of vo()) { if (v.speaker === speaker && t >= v.t && t < v.t + voDur(v)) return AU.mouthAt(v.id, t - v.t); } return 0; }
 function drawFaces(force = false) {

@@ -17,8 +17,10 @@ Format profil suara (voices.json) — per pembicara:
 Profil lama yang datar ({voice,pitch,speed,...}) dibaca sebagai espeak.
 Override per baris (`vo[].voice`) memakai bentuk yang sama: {"provider": "...", "<provider>": {...}}; bentuk datar lama = espeak.
 """
-import json, os, re, shutil, subprocess, urllib.request, urllib.error
+import json, os, re, shutil, subprocess, threading, urllib.request, urllib.error
 from pathlib import Path
+
+local = threading.local()   # kunci per user (diisi oleh app per request / per job): local.elevenlabs_key
 
 STUDIO = Path(__file__).resolve().parent
 SECRETS_FILE = Path(os.environ.get("KT_SECRETS") or STUDIO / ".secrets.json")   # di-ignore git (lihat studio/.gitignore)
@@ -147,7 +149,9 @@ def synth_edge(text, prm, out_wav):
 # ---------- provider: ElevenLabs ----------
 EL_API = "https://api.elevenlabs.io/v1"
 
-def elevenlabs_key(): return get_secret("ELEVENLABS_API_KEY")
+def elevenlabs_key():
+    """Kunci milik user yang sedang aktif (thread-local) → env → studio/.secrets.json."""
+    return getattr(local, "elevenlabs_key", None) or get_secret("ELEVENLABS_API_KEY")
 
 def elevenlabs_available(): return bool(elevenlabs_key())
 

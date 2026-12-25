@@ -9,3 +9,6 @@ ep*/qc/seq/
 ep*/render.log
 .DS_Store
 site/
+studio/data/
+studio/__pycache__/
+studio/site-data/

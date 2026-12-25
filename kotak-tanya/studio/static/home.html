@@ -1,0 +1,32 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Ruang Cerita — KOTAK TANYA Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css">
+<style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
+<body class="page-home">
+<header>
+  <div class="brand"><span class="logo">?</span><b>KOTAK TANYA</b> Studio <span class="sub">Ruang Cerita</span></div>
+  <div class="tools"><button id="btnNew" class="primary">＋ Proyek baru</button><span id="userMenu" class="user-menu"></span></div>
+</header>
+<main class="home">
+  <section id="aiNote" class="note" hidden></section>
+  <section id="projects" class="cards"></section>
+  <section id="emptyHome" class="empty-state" hidden>
+    <div class="empty-card"><span class="logo big">?</span><h2>Belum ada proyek</h2>
+      <p>Mulai dari satu ide cerita. Studio akan menyusun storyline, memecahnya jadi storyboard, lalu membuat videonya di dunia KOTAK TANYA. Atau unggah video yang sudah ada untuk diberi suara dan subtitle.</p>
+      <div class="row"><button id="emptyNew" class="primary">＋ Proyek baru</button></div></div>
+  </section>
+</main>
+<dialog id="dlgNew" class="dlg">
+  <form method="dialog" id="formNew">
+    <h3>Proyek baru</h3>
+    <label>Judul kerja<input id="newTitle" required minlength="3" maxlength="120" placeholder="mis. Kenapa Es Krim Meleleh?"></label>
+    <label>Ide cerita<textarea id="newIdea" rows="4" placeholder="Tulis idenya bebas: siapa, apa yang terjadi, pertanyaan apa yang dijawab. Semakin konkret, semakin bagus storyline-nya."></textarea></label>
+    <div class="row3">
+      <label>Gaya bahasa<select id="newTone"></select></label>
+      <label>Durasi target<select id="newDur"><option value="15">15 detik</option><option value="30" selected>30 detik</option><option value="45">45 detik</option><option value="60">60 detik</option><option value="90">90 detik</option></select></label>
+      <label>Platform<select id="newPlatform"><option value="youtube">YouTube Shorts</option><option value="tiktok">TikTok</option><option value="reels">Instagram Reels</option></select></label>
+    </div>
+    <div class="row end"><button value="cancel" type="button" id="newCancel">Batal</button><button class="primary" id="newGo" type="submit">Buat proyek</button></div>
+  </form>
+</dialog>
+<script type="module" src="/static/home.js"></script>
+</body></html>

@@ -4,11 +4,15 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs'; import path from 'node:path';
 const BASE = process.env.STUDIO_URL || 'http://127.0.0.1:5173'; const TMP = process.env.KT_TMP || '';
+const PID = process.env.STUDIO_PID; const SID = process.env.STUDIO_SID;  // proyek uji + cookie sesi (dibuat run.sh)
+// fetch dari Node: bawa cookie sesi dan arahkan /api/... editor ke /api/p/<pid>/...
+const scope = (u) => (/^\/api\/(p|auth|projects|jobs|ai|youtube)\b/.test(u) ? u : u.replace(/^\/api\//, `/api/p/${PID}/`));
+const fetch = (u, opt = {}) => globalThis.fetch(u.startsWith(BASE) ? BASE + scope(u.slice(BASE.length)) : u, { ...opt, headers: { cookie: `kt_sid=${SID}`, ...(opt.headers || {}) } });
 const results = []; let fails = 0; let lastCheck = '';
 const check = (name, ok, extra = '') => { lastCheck = name; results.push(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 1000 } });
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1500, height: 1000 } }); await ctx.addCookies([{ name: 'kt_sid', value: SID, url: BASE }]); const p = await ctx.newPage();
 const errs = []; p.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/status of 400/.test(m.text())) errs.push('CONSOLE ' + m.text()); });  // 400 yang disengaja (uji negatif) diabaikan
 p.on('dialog', (d) => d.accept());
 p.on('response', (r) => { if (r.status() === 404) errs.push(`404 ${r.url().replace(BASE, '')} (setelah: ${lastCheck})`); });
@@ -20,7 +24,7 @@ const settle = (ms = 250) => p.waitForTimeout(ms);
 
 try {
   // 1. muat
-  await p.goto(BASE); await p.waitForFunction(() => window.__studio?.S?.tl, null, { timeout: 20000 });
+  await p.goto(`${BASE}/p/${PID}/edit`); await p.waitForFunction(() => window.__studio?.S?.tl, null, { timeout: 20000 });
   await p.waitForFunction(() => [...document.querySelectorAll('#laneVo .vo')].length && window.__studio.AU.get(window.__studio.S.tl.vo[0].id), null, { timeout: 20000 }); await settle(400);
   let s = await S(); check('episode ep01 termuat dengan 8 baris', s.ep === 'ep01' && s.vo.length === 8);
   check('blok timeline punya waveform (canvas tergambar)', await p.evaluate(() => [...document.querySelectorAll('#laneVo .vo canvas')].every((c) => c.width > 1 && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some((x) => x))));
@@ -57,7 +61,7 @@ try {
   check('file audio ikut berubah (analisis dimuat ulang)', Math.abs(await p.evaluate(() => window.__studio.AU.get('03_bima_hantu').dur) - l3.dur) < 0.05);
   await p.keyboard.press('Control+z'); await p.waitForFunction((d) => Math.abs(window.__studio.S.tl.vo.find((v) => v.id === '03_bima_hantu').dur - d) < 0.02, before.dur, { timeout: 20000 }); await settle(200);
   l3 = await line('03_bima_hantu'); check('undo stretch memulihkan durasi & file', Math.abs(l3.dur - before.dur) < 0.02 && !l3.stretch, `dur=${l3.dur}`);
-  if (TMP) check('salinan asli tersimpan untuk stretch ulang', fs.existsSync(path.join(TMP, 'uploads', 'originals', '03_bima_hantu.wav')));
+  if (TMP) check('salinan asli tersimpan untuk stretch ulang', fs.existsSync(path.join(TMP, '.studio', 'uploads', 'originals', '03_bima_hantu.wav')));
   // seret ujung kiri: akhir tetap
   bb = await box('#laneVo .vo[data-id="03_bima_hantu"]'); const end0 = before.t + before.dur;
   await drag(bb.x + 3, bb.y + bb.height / 2, bb.x + 3 + pxPerSec * 0.6, bb.y + bb.height / 2); await p.waitForFunction(() => !window.__studio.S.busy, null, { timeout: 20000 }); await settle(300);
@@ -84,7 +88,7 @@ try {
 
   // 9. profil suara: provider per pembicara
   await p.click('.tabs nav button[data-tab="voices"]'); await settle();
-  check('4 profil pembicara dengan pemilih mesin', (await p.locator('#voices .vp').count()) === 4 && (await p.locator('#voices .vp .prov-sel').count()) === 4);
+  check('5 profil pembicara (Bima, Luna, Pak Blok, Kwek-jingle, Narator) dengan pemilih mesin', (await p.locator('#voices .vp').count()) === 5 && (await p.locator('#voices .vp .prov-sel').count()) === 5);
   check('status mesin tampil (espeak tersedia)', (await p.locator('#provStatus .chip').count()) === 4 && (await p.locator('#provStatus').textContent()).includes('● espeak'));
   await p.selectOption('.vp[data-k="luna"] .prov-sel', 'edge'); await settle();
   check('ganti mesin Luna → Edge memunculkan pilihan suara id-ID', (await p.locator('.vp[data-k="luna"] [data-prov="edge"][data-f="voice"] option').count()) >= 2 && (await p.locator('.vp[data-k="luna"] [data-prov="edge"][data-f="voice"]').inputValue()).startsWith('id-ID'));
@@ -94,14 +98,14 @@ try {
   check('ElevenLabs tanpa kunci → peringatan + kotak kunci API', (await p.locator('.vp[data-k="pakblok"] .prov-warn').count()) === 1 && (await p.locator('#elKey').count()) === 1);
   await p.fill('#elKey', 'uji-kunci-bukan-asli'); await p.click('#btnSaveKey'); await settle(800);
   check('kunci tersimpan (status ●) tanpa dikirim balik', (await p.locator('.keystate').textContent()).includes('tersimpan') && !(await p.content()).includes('uji-kunci-bukan-asli'));
-  if (TMP) check('kunci ditulis ke file rahasia di luar repo (KT_SECRETS)', fs.existsSync(path.join(TMP, '.secrets.json')));
+  check('kunci tersimpan per user di DB (bukan file di repo)', !fs.existsSync(path.join(TMP, '.secrets.json')) && (await (await fetch(BASE + '/api/tts/providers?voices=0')).json()).elevenlabs?.key_set === true);
   await p.click('#btnDelKey'); await settle(800); check('kunci bisa dihapus', (await p.locator('.keystate').textContent()).includes('belum'));
   await p.selectOption('.vp[data-k="pakblok"] .prov-sel', 'espeak'); await p.selectOption('.vp[data-k="luna"] .prov-sel', 'espeak'); await settle();
   await p.click('#btnSaveVoices'); await settle(500);
   const vj = await (await fetch(BASE + '/api/voices')).json(); check('simpan profil → voices.json bentuk baru (provider + per-provider)', vj.luna.provider === 'espeak' && vj.luna.espeak.voice === 'id+f2' && vj.luna.edge.voice.startsWith('id-ID'));
-  const ex = await p.evaluate(async () => { const r = await fetch('/api/tts/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Satu kotak, satu tanya.', profile: { provider: 'espeak', espeak: { voice: 'id+f2', pitch: 55, speed: 175 } } }) }); return r.json(); });
+  const ex = await p.evaluate(async () => { const r = await fetch(`/api/p/${window.STUDIO_PID}/tts/preview`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'Satu kotak, satu tanya.', profile: { provider: 'espeak', espeak: { voice: 'id+f2', pitch: 55, speed: 175 } } }) }); return r.json(); });
   check('Coba TTS espeak lewat adaptor menghasilkan audio', ex.provider === 'espeak' && ex.dur > 0.5, JSON.stringify(ex));
-  const exRec = await p.evaluate(async () => { const r = await fetch('/api/tts/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'x', profile: { provider: 'recording' } }) }); return [r.status, await r.json()]; });
+  const exRec = await p.evaluate(async () => { const r = await fetch(`/api/p/${window.STUDIO_PID}/tts/preview`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'x', profile: { provider: 'recording' } }) }); return [r.status, await r.json()]; });
   check('provider rekaman menolak sintesis dengan pesan jelas (400)', exRec[0] === 400 && /rekaman/i.test(exRec[1].error));
 
   // 10. override suara per baris
@@ -113,7 +117,7 @@ try {
 
   // 11. rekaman batch
   await p.click('.tabs nav button[data-tab="batch"]'); await settle();
-  check('naskah .txt/.csv tersedia', (await p.getAttribute('#lnkScriptTxt', 'href')) === '/api/ep/ep01/script.txt' && (await (await fetch(BASE + '/api/ep/ep01/script.csv')).text()).includes('05_luna_coba.wav'));
+  check('naskah .txt/.csv tersedia', (await p.getAttribute('#lnkScriptTxt', 'href')) === `/api/p/${PID}/ep/ep01/script.txt` && (await (await fetch(BASE + '/api/ep/ep01/script.csv')).text()).includes('05_luna_coba.wav'));
   if (TMP) {
     const src = path.join(TMP, 'audio', 'vo', '02_jingle.wav'); const rec = path.join(TMP, '05.wav'); fs.copyFileSync(src, rec);
     await p.setInputFiles('#batchFiles', rec); await p.waitForFunction(() => document.querySelector('#batchResult')?.textContent.includes('dipasang'), null, { timeout: 30000 }); await settle(800);

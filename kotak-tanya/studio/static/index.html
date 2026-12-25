@@ -3,7 +3,7 @@
 <style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
 <body>
 <header>
-  <div class="brand"><span class="logo">?</span><b>KOTAK TANYA</b> Studio <span class="sub">suara &amp; subtitle</span></div>
+  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita">?</a><a id="lnkProject" class="crumb-link" href="#" title="Kembali ke halaman proyek">← Proyek</a> <b>Edit video</b> <span class="sub">suara &amp; subtitle</span></div>
   <div class="ep-picker">
     <button id="epBtn" class="ep-btn" title="Pilih episode">Episode ▾</button>
     <div id="epMenu" class="ep-menu"></div>
@@ -17,6 +17,8 @@
     <button id="btnRenderFinal" title="Render ulang penuh + mix (±3 menit)">🚀 Render final</button>
     <a id="btnSrt" class="btn" href="#" download>⬇ SRT</a>
     <span id="dirty" class="dirty" hidden>belum disimpan</span>
+    <a id="lnkPublish" class="btn" href="#" title="Pilih versi video & publish ke YouTube">📤 Publish</a>
+    <span id="userMenu" class="user-menu"></span>
   </div>
 </header>
 <div id="staticBanner" class="static-banner" hidden><b>Mode demo statis</b> — ini salinan studio di GitHub Pages dengan data Episode 1 yang sudah dirender. Memilih baris, undo/redo, menggeser blok, mengedit teks/subtitle, pratinjau subtitle &amp; mulut semuanya jalan di browser; <b>TTS, stretch, simpan, mix, render, dan impor</b> butuh server studio lokal (<code>studio/app.py</code>). <a href="https://github.com/ivanrayhannn/contentstudio/tree/claude/beautiful-gates-uxxuwl/kotak-tanya/studio" target="_blank" rel="noreferrer">Kode &amp; cara menjalankan ↗</a></div>
@@ -24,9 +26,9 @@
   <section id="emptyState" class="empty-state" hidden>
     <div class="empty-card">
       <span class="logo big">?</span>
-      <h2>Belum ada episode di proyek ini</h2>
-      <p>Studio mengedit folder <code>epNN/</code> (timeline, scene, render) beserta audionya. Impor paket episode yang sudah dibuat, atau mulai episode baru.</p>
-      <div class="row"><button id="emptyImport" class="primary">⬆ Impor episode (zip / folder)</button><button id="emptyNew">＋ Episode baru</button></div>
+      <h2>Belum ada video di proyek ini</h2>
+      <p>Editor bekerja pada <b>episode</b> (timeline suara &amp; subtitle + adegan 3D). Buat video dari storyboard di halaman proyek, unggah MP4 (mis. video buatan Claude), impor paket episode, atau mulai episode kosong.</p>
+      <div class="row"><a id="emptyProject" class="btn primary" href="#">🎬 Buat / unggah video di halaman proyek</a><button id="emptyImport">⬆ Impor episode (zip / folder)</button><button id="emptyNew">＋ Episode baru</button></div>
       <p class="hint">Paket episode = zip dari tombol <b>Ekspor</b> di studio lain, atau zip/folder proyek <code>kotak-tanya</code> yang berisi <code>ep02/</code>, <code>ep03/</code>, … + <code>audio/vo</code> + <code>audio/sfx</code>.</p>
     </div>
   </section>
@@ -138,5 +140,6 @@
 </dialog>
 <div id="toast"></div>
 <div id="dragTip" class="dragtip"></div>
+<script>window.STUDIO_PID = '__PID__';</script>
 <script type="module" src="/static/app.js"></script>
 </body></html>

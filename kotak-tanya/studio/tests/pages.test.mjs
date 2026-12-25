@@ -1,0 +1,68 @@
+// Uji halaman baru (Playwright): login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard, unggah, publish tiruan).
+// Tidak merender video (lama); generate diuji di tests/backend_test.py (FULL=1).
+import { chromium } from 'playwright';
+import fs from 'node:fs'; import path from 'node:path';
+const BASE = process.env.STUDIO_URL || 'http://127.0.0.1:5173'; const TMP = process.env.KT_TMP || '';
+const results = []; let fails = 0; let last = '';
+const check = (name, ok, extra = '') => { last = name; results.push(`${ok ? '✅' : '❌'} ${name}${extra && !ok ? ' — ' + extra : ''}`); if (!ok) fails++; };
+const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1400, height: 1000 } }); const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push('PAGEERROR ' + (e.stack || e.message))); p.on('console', (m) => { if (m.type() === 'error' && !/status of (400|401|404|409)/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
+p.on('response', (r) => { if (r.status() === 404) errs.push(`404 ${r.url().replace(BASE, '')} (setelah: ${last})`); });
+const settle = (ms = 300) => p.waitForTimeout(ms);
+const email = `uji${Date.now()}@contoh.id`;
+try {
+  // login / daftar
+  await p.goto(BASE + '/'); await p.waitForURL(/\/login/); check('tanpa sesi → dialihkan ke /login', p.url().includes('/login?next='));
+  await p.click('#tabRegister'); await p.fill('#name', 'Penguji'); await p.fill('#email', email); await p.fill('#password', 'pendek'); await p.click('#btnGo'); await settle(500);
+  check('password pendek ditolak (validasi browser, tetap di /login)', p.url().includes('/login') && !(await p.evaluate(() => document.querySelector('#password').validity.valid)));
+  await p.fill('#password', 'rahasia123'); await p.click('#btnGo'); await p.waitForURL((u) => !u.pathname.includes('/login'), { timeout: 10000 }); await p.waitForSelector('#emptyHome:not([hidden]), .card', { timeout: 10000 });
+  check('daftar → masuk Ruang Cerita (kosong)', (await p.locator('#emptyHome').isVisible()) && (await p.locator('#userMenu .who').textContent()) === 'Penguji');
+  // proyek baru
+  await p.click('#btnNew'); await p.fill('#newTitle', 'Kenapa Langit Biru?'); await p.fill('#newIdea', 'Kwek bertanya kenapa langit biru padahal udara tidak berwarna. Bima menebak karena pantulan laut; Luna membuktikan dengan senter dan segelas air susu.');
+  await p.selectOption('#newTone', 'Kocak'); await p.selectOption('#newDur', '15'); await p.click('#newGo'); await p.waitForURL(/\/p\/p_/, { timeout: 10000 }); await p.waitForSelector('#stepper a.cur');
+  const pid = p.url().split('/p/')[1]; check('proyek dibuat → halaman proyek, tahap Ide aktif', (await p.locator('#stepper a.cur').textContent()).includes('Ide') && (await p.inputValue('#fIdea')).startsWith('Kwek'));
+  check('panel storyline & storyboard belum tampil', await p.locator('#pStoryline').isHidden() && await p.locator('#pStoryboard').isHidden());
+  // storyline
+  await p.click('#btnStoryline'); await p.waitForSelector('#pStoryline:not([hidden]) .beat', { timeout: 30000 }); await settle(400);
+  check('storyline tersusun: babak hook…penutup, panel job tersembunyi lagi', (await p.locator('#beats .beat').count()) >= 3 && (await p.locator('#beats .beat .bl').first().inputValue()) === 'hook' && (await p.locator('#beats .beat .bl').last().inputValue()) === 'penutup' && await p.locator('#jobBox').isHidden(), JSON.stringify([await p.locator('#beats .beat').count(), await p.locator('#beats .beat .bl').first().inputValue(), await p.locator('#jobBox').isHidden()]));
+  check('stepper maju ke Storyline', (await p.locator('#stepper a.cur').textContent()).includes('Storyline'));
+  await p.fill('#beats .beat:nth-child(1) .bc', 'Kwek berkedip panik: LANGIT BIRU, TAPI UDARA BENING?!'); await p.click('#btnSaveStoryline'); await settle(600);
+  check('sunting babak → versi 2 tersimpan', (await p.locator('#slVer').textContent()).startsWith('v2') && (await p.inputValue('#beats .beat:nth-child(1) .bc')).startsWith('Kwek berkedip'));
+  // storyboard
+  await p.click('#btnStoryboard'); await p.waitForSelector('#pStoryboard:not([hidden]) .scene', { timeout: 30000 }); await settle(400);
+  const nsc = await p.locator('#scenes .scene').count(); check('storyboard tersusun: ≥3 adegan dengan dialog, total durasi tampil', nsc >= 3 && (await p.locator('#scenes .dline').count()) >= nsc && (await p.locator('#sbTotal').textContent()).includes('target 15'));
+  await p.click('#scenes .scene:nth-child(1) .addl'); await p.selectOption('#scenes .scene:nth-child(1) .dline:last-child select', 'narator'); await p.fill('#scenes .scene:nth-child(1) .dline:last-child input', 'Siang itu langit sangat cerah.');
+  await p.selectOption('#scenes .scene:nth-child(2) .place', 'halaman'); await p.click('#btnSaveStoryboard'); await settle(700);
+  check('tambah dialog narator + ubah tempat → storyboard v2', (await p.locator('#sbVer').textContent()).startsWith('v2') && (await p.locator('#scenes .scene:nth-child(2) .place').inputValue()) === 'halaman' && (await p.locator('#scenes .scene:nth-child(1) .dline select').last().inputValue()) === 'narator');
+  check('tombol Generate video & editor tersedia', (await p.locator('#btnGenerate').isVisible()) && (await p.getAttribute('#lnkEditor', 'href')) === `/p/${pid}/edit`);
+  // unggah MP4 (video pendek dibuat ffmpeg) → episode berlatar video
+  const mp4 = path.join(TMP, 'uji-upload.mp4');
+  if (!fs.existsSync(mp4)) { const { execSync } = await import('node:child_process'); execSync(`ffmpeg -y -loglevel error -f lavfi -i testsrc=size=360x640:rate=30 -f lavfi -i sine=frequency=440 -t 2 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "${mp4}"`); }
+  await p.setInputFiles('#fileUp', mp4); await p.waitForSelector('#jobBox:not([hidden])', { timeout: 10000 }); await p.waitForFunction(() => document.querySelector('#jobBox').hidden && document.querySelectorAll('.vcard').length >= 1, null, { timeout: 90000 }); await settle(400);
+  check('unggah MP4 → kartu video "upload" dengan episode + tombol edit', (await p.locator('.vcard').count()) === 1 && (await p.locator('.vcard .badge').first().textContent()) === 'upload' && (await p.locator('.vcard a[href*="/edit#ep01"]').count()) === 1);
+  check('versi unggahan bisa diunduh; stepper di Video', (await p.locator('.vcard .vers a').count()) >= 1 && (await p.locator('#stepper a.cur').textContent()).includes('Video'));
+  // editor terbuka untuk episode unggahan
+  await p.click('.vcard a[href*="/edit#ep01"]'); await p.waitForFunction(() => window.__studio?.S?.tl, null, { timeout: 20000 }); await settle(500);
+  check('editor memuat episode video (kind video, sumber tampil, link kembali ke proyek)', (await p.evaluate(() => window.__studio.S.info.kind)) === 'video' && (await p.locator('#srcSel option').count()) >= 1 && (await p.getAttribute('#lnkProject', 'href')) === `/p/${pid}`);
+  await p.selectOption('#newSpeaker', 'narator'); await p.fill('#newText', 'Narasi tambahan di atas video unggahan.'); await p.fill('#newT', '0.5'); await p.click('#btnAddLine'); await p.waitForFunction(() => window.__studio.S.tl.vo.length === 1 && window.__studio.S.tl.vo[0].dur > 0.3, null, { timeout: 30000 }); await settle(300);
+  check('tambah voice-over narator ke video unggahan (TTS) → baris berdurasi', (await p.evaluate(() => window.__studio.S.tl.vo[0].speaker)) === 'narator');
+  await p.keyboard.press('Control+s'); await settle(600); check('simpan timeline episode video', !(await p.evaluate(() => window.__studio.S.dirty)));
+  // publish (tiruan)
+  await p.goto(`${BASE}/p/${pid}#publish`); await p.waitForSelector('#btnYtOn', { timeout: 10000 }); await p.click('#btnYtOn'); await p.waitForSelector('#btnYtOff', { timeout: 10000 });
+  check('hubungkan YouTube (tiruan) → status terhubung', (await p.locator('#ytStatus b').textContent()).includes('Kanal'));
+  check('pilihan versi berisi unggahan, judul terisi otomatis', (await p.locator('#pubVersion option').count()) >= 1 && (await p.inputValue('#pubTitle')).includes('KOTAK TANYA'));
+  await p.fill('#pubTags', 'anak, sains'); await p.selectOption('#pubPrivacy', 'public'); await p.click('#btnPublish'); await p.waitForFunction(() => document.querySelector('.pub .st.done'), null, { timeout: 30000 }); await settle(300);
+  check('publish → publikasi "terbit" dengan tautan youtu.be, proyek selesai', (await p.locator('.pub a').first().getAttribute('href')).startsWith('https://youtu.be/') && (await p.locator('#stepper a.cur').textContent()).includes('Publish'));
+  // ruang cerita menampilkan kartu + logout
+  await p.goto(BASE + '/'); await p.waitForSelector('.card'); check('Ruang Cerita: kartu proyek dengan tahap & hitungan video/terbit', (await p.locator('.card .step.cur').textContent()) === 'Publish' && (await p.locator('.card .meta.sub').textContent()).includes('1 video') && (await p.locator('.card .meta.sub').textContent()).includes('1 terbit'));
+  await p.screenshot({ path: process.env.HOME_SHOT || path.join(TMP, 'screenshot-home.png') }).catch(() => {});
+  await p.click('#btnLogout'); await p.waitForURL(/\/login/); check('keluar → /login; API ditolak', p.url().includes('/login') && (await (await globalThis.fetch(BASE + '/api/projects')).status) === 401);
+  // isolasi antar user
+  await p.click('#tabRegister'); await p.fill('#email', `lain${Date.now()}@contoh.id`); await p.fill('#password', 'rahasia123'); await p.click('#btnGo'); await p.waitForURL((u) => u.pathname === '/'); await p.waitForSelector('#emptyHome:not([hidden]), .card');
+  check('user lain: ruang cerita kosong', await p.locator('#emptyHome').isVisible());
+  const r = await p.goto(`${BASE}/p/${pid}`); check('user lain membuka proyek orang → 404', r.status() === 404);
+} catch (e) { check('uji berhenti karena error: ' + e.message.split('\n')[0], false); }
+await b.close();
+const real = errs.filter((e) => !/404 \/p\/p_[^ ]* \(setelah: user lain/.test(e));
+console.log(results.join('\n')); if (real.length) console.log('\nerror halaman:\n' + real.join('\n'));
+console.log(`\n${fails === 0 && real.length === 0 ? 'SEMUA LULUS' : fails + ' GAGAL'} (${results.length} uji)`); process.exit(fails || real.length ? 1 : 0);

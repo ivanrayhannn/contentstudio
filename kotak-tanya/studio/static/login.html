@@ -1,0 +1,33 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Masuk — KOTAK TANYA Studio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css">
+<style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
+<body class="page-login">
+<main class="auth">
+  <div class="auth-card">
+    <div class="brand big"><span class="logo">?</span><b>KOTAK TANYA</b> Studio</div>
+    <p class="hint">Ide cerita → storyline → storyboard → video → edit suara &amp; subtitle → publish YouTube. Setiap akun punya proyek dan ruang kerjanya sendiri.</p>
+    <div class="tabs-auth"><button id="tabLogin" class="on">Masuk</button><button id="tabRegister">Daftar</button></div>
+    <form id="formAuth" autocomplete="on">
+      <label id="rowName" hidden>Nama<input id="name" maxlength="80" placeholder="Nama panggilan"></label>
+      <label>Email<input id="email" type="email" required autocomplete="username" placeholder="kamu@contoh.id"></label>
+      <label>Password<input id="password" type="password" required minlength="8" autocomplete="current-password" placeholder="minimal 8 karakter"></label>
+      <button id="btnGo" class="primary wide" type="submit">Masuk</button>
+      <p id="authErr" class="err" hidden></p>
+    </form>
+  </div>
+</main>
+<script type="module">
+import { $, api } from '/static/common.js';
+let mode = 'login';
+const setMode = (m) => { mode = m; $('#tabLogin').classList.toggle('on', m === 'login'); $('#tabRegister').classList.toggle('on', m === 'register'); $('#rowName').hidden = m !== 'register'; $('#btnGo').textContent = m === 'login' ? 'Masuk' : 'Buat akun'; $('#password').autocomplete = m === 'login' ? 'current-password' : 'new-password'; };
+$('#tabLogin').onclick = () => setMode('login'); $('#tabRegister').onclick = () => setMode('register');
+api('/api/auth/me').then((j) => { if (j.user) location.href = '/'; if (j.open_signup === false) $('#tabRegister').hidden = true; });
+$('#formAuth').onsubmit = async (e) => {
+  e.preventDefault(); $('#authErr').hidden = true; $('#btnGo').disabled = true;
+  try {
+    await api(`/api/auth/${mode}`, { method: 'POST', body: JSON.stringify({ email: $('#email').value.trim(), password: $('#password').value, name: $('#name').value.trim() }) });
+    location.href = new URLSearchParams(location.search).get('next') || '/';
+  } catch (err) { $('#authErr').textContent = err.message; $('#authErr').hidden = false; }
+  $('#btnGo').disabled = false;
+};
+</script></body></html>
