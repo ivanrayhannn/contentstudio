@@ -6,10 +6,10 @@ const ago = (ts) => { const d = (Date.now() / 1000 - ts); if (d < 60) return 'ba
 
 export function statusChips(info) {
   const h = info.has || {}; const chips = [];
-  if (h.final) chips.push(['final', '🚀 final']);
-  if (h.studio_mix) chips.push(['mix', '🎚 mix']);
-  if (h.clean) chips.push(['clean', '🎬 pratinjau bersih']);
-  else if (h.silent) chips.push(['silent', '🎞 render diam']);
+  if (h.final) chips.push(['final', '<i class="ic ic-rocket"></i>final']);
+  if (h.studio_mix) chips.push(['mix', '<i class="ic ic-mix"></i>mix']);
+  if (h.clean) chips.push(['clean', '<i class="ic ic-clap"></i>pratinjau bersih']);
+  else if (h.silent) chips.push(['silent', '<i class="ic ic-film"></i>render diam']);
   if (!chips.length) chips.push(['none', 'belum dirender']);
   return chips.map(([k, l]) => `<span class="chip chip-${k}">${l}</span>`).join('');
 }
@@ -17,15 +17,15 @@ export function statusChips(info) {
 export function initEpisodePicker({ btn, menu, onPick, isDirty, onImport, onNew, onDelete }) {
   let list = [], current = null;
   const render = () => {
-    btn.innerHTML = current ? `<span class="epnum">EP ${String(current.n).padStart(2, '0')}</span><span class="eptitle">${esc(current.title)}</span><span class="caret">▾</span>` : `<span class="eptitle">${list.length ? 'Pilih episode' : 'Belum ada episode'}</span><span class="caret">▾</span>`;
+    btn.innerHTML = current ? `<span class="epnum">EP ${String(current.n).padStart(2, '0')}</span><span class="eptitle">${esc(current.title)}</span><span class="caret"><i class="ic ic-caret"></i></span>` : `<span class="eptitle">${list.length ? 'Pilih episode' : 'Belum ada episode'}</span><span class="caret"><i class="ic ic-caret"></i></span>`;
     menu.innerHTML = `<div class="ep-head">Episode <small>${list.length} tersedia · folder epNN/ dengan timeline.json</small></div>` +
       (list.length ? list.map((e) => `<div class="ep-row"><button class="ep-item ${current?.id === e.id ? 'on' : ''}" data-ep="${e.id}">
         <span class="epnum">${String(e.n).padStart(2, '0')}</span>
         <span class="ep-body"><b>${esc(e.title)}</b><span class="ep-meta">${e.lines} baris · ${e.sfx} SFX · ${e.duration} s · ${e.speakers.map(esc).join(', ')}</span><span class="ep-chips">${statusChips(e)}</span></span>
         <span class="ep-time">${ago(e.modified)}</span></button>
-        <span class="ep-actions"><a class="small btn" href="${url(apiUrl(`/api/episodes/${e.id}/export`))}" download title="Ekspor ${e.id} sebagai zip (episode + VO + SFX + pustaka)">⬇ zip</a><button class="small danger" data-del="${e.id}" title="Hapus episode">🗑</button></span></div>`).join('')
+        <span class="ep-actions"><a class="small btn" href="${url(apiUrl(`/api/episodes/${e.id}/export`))}" download title="Ekspor ${e.id} sebagai zip (episode + VO + SFX + pustaka)"><i class="ic ic-down"></i>zip</a><button class="small danger" data-del="${e.id}" title="Hapus episode" aria-label="Hapus episode"><i class="ic ic-trash"></i></button></span></div>`).join('')
         : `<p class="ep-empty">Belum ada episode. Impor paket episode (zip/folder) atau buat episode baru.</p>`) +
-      `<div class="ep-foot"><button class="small" data-act="import">⬆ Impor episode…</button><button class="small" data-act="new">＋ Episode baru…</button></div>`;
+      `<div class="ep-foot"><button class="small" data-act="import"><i class="ic ic-up"></i>Impor episode…</button><button class="small" data-act="new"><i class="ic ic-plus"></i>Episode baru…</button></div>`;
   };
   const close = () => menu.classList.remove('open');
   btn.onclick = (e) => { e.stopPropagation(); menu.classList.toggle('open'); };

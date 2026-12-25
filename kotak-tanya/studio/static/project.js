@@ -48,7 +48,7 @@ function fillStoryline() {
   $('#slVer').textContent = `v${sl.version} · ${sl.engine} · ${fmtDate(sl.created_at)}`; $('#slTitle').value = sl.title || '';
   $('#beats').innerHTML = sl.beats.map((b, i) => beatRow(b, i)).join(''); bindBeats();
 }
-const beatRow = (b, i) => `<div class="beat" data-i="${i}"><div class="lbl"><select class="bl">${opts(BEATS, b.label)}</select><small>babak ${i + 1}</small></div><textarea class="bc" placeholder="apa yang terjadi di babak ini">${esc(b.content)}</textarea><div><input class="bd" type="number" min="1" max="600" value="${b.duration_estimate ?? b.duration ?? 5}" title="durasi (detik)"> <small class="hint">dtk</small><br><button class="small danger bx" title="hapus babak">🗑</button></div></div>`;
+const beatRow = (b, i) => `<div class="beat" data-i="${i}"><div class="lbl"><select class="bl">${opts(BEATS, b.label)}</select><small>babak ${i + 1}</small></div><textarea class="bc" placeholder="apa yang terjadi di babak ini">${esc(b.content)}</textarea><div><input class="bd" type="number" min="1" max="600" value="${b.duration_estimate ?? b.duration ?? 5}" title="durasi (detik)"> <small class="hint">dtk</small><br><button class="small icon danger bx" title="hapus babak" aria-label="Hapus babak"><i class="ic ic-trash"></i></button></div></div>`;
 function bindBeats() { $$('.beat .bx').forEach((b) => (b.onclick = () => b.closest('.beat').remove())); }
 const readBeats = () => $$('#beats .beat').map((el) => ({ label: $('.bl', el).value, content: $('.bc', el).value.trim(), duration_estimate: +$('.bd', el).value })).filter((b) => b.content);
 $('#btnAddBeat').onclick = () => { $('#beats').insertAdjacentHTML('beforeend', beatRow({ label: 'konflik', content: '', duration_estimate: 5 }, $$('#beats .beat').length)); bindBeats(); };
@@ -66,13 +66,13 @@ function fillStoryboard() {
 function sceneCard(sc, i) {
   const dl = Array.isArray(sc.dialogue) ? sc.dialogue : JSON.parse(sc.dialogue_json || '[]');
   return `<div class="scene" data-i="${i}">
-    <div class="scene-head"><b>#${i + 1}</b><input class="title" value="${esc(sc.title)}" placeholder="judul adegan"><select class="beat">${opts(BEATS, sc.beat_label)}</select><select class="place">${opts(PLACES, sc.place)}</select><select class="shot">${opts(SHOTS, sc.shot)}</select><select class="mood">${opts(MOODS, sc.mood)}</select><input class="dur" type="number" min="1" step="0.5" value="${sc.duration}" title="durasi (detik)"><span class="hint">dtk</span><span class="badge ${sc.status === 'rendered' ? 'rec' : 'dim'}">${sc.status === 'rendered' ? 'sudah dirender' : 'draf'}</span><button class="small danger sx" title="hapus adegan">🗑</button></div>
+    <div class="scene-head"><b>#${i + 1}</b><input class="title" value="${esc(sc.title)}" placeholder="judul adegan"><select class="beat">${opts(BEATS, sc.beat_label)}</select><select class="place">${opts(PLACES, sc.place)}</select><select class="shot">${opts(SHOTS, sc.shot)}</select><select class="mood">${opts(MOODS, sc.mood)}</select><input class="dur" type="number" min="1" step="0.5" value="${sc.duration}" title="durasi (detik)"><span class="hint">dtk</span><span class="badge ${sc.status === 'rendered' ? 'rec' : 'dim'}">${sc.status === 'rendered' ? 'sudah dirender' : 'draf'}</span><button class="small icon danger sx" title="hapus adegan" aria-label="Hapus adegan"><i class="ic ic-trash"></i></button></div>
     <textarea class="visual" placeholder="deskripsi visual (untuk kamu & tim; mesin 3D memakai tempat/shot/ekspresi di atas)">${esc(sc.visual || '')}</textarea>
     <div class="dlg-lines">${dl.map((d) => lineRow(d)).join('')}</div>
-    <div class="row"><button class="small addl">＋ dialog</button><input class="ost" maxlength="40" value="${esc(sc.on_screen_text || '')}" placeholder="teks stiker di layar (opsional)" style="flex:1;padding:4px 7px;border:1px solid var(--line);border-radius:7px;font:inherit;font-size:12px"></div>
+    <div class="row"><button class="small addl"><i class="ic ic-plus"></i>Dialog</button><input class="ost" maxlength="40" value="${esc(sc.on_screen_text || '')}" placeholder="teks stiker di layar (opsional)"></div>
   </div>`;
 }
-const lineRow = (d) => `<div class="dline"><select>${opts(CAST, d.speaker)}</select><input maxlength="160" value="${esc(d.text)}" placeholder="kalimat"><button class="small danger lx" title="hapus">×</button></div>`;
+const lineRow = (d) => `<div class="dline"><select>${opts(CAST, d.speaker)}</select><input maxlength="160" value="${esc(d.text)}" placeholder="kalimat"><button class="small icon danger lx" title="hapus" aria-label="Hapus dialog"><i class="ic ic-x"></i></button></div>`;
 function bindScenes() {
   $$('.scene .sx').forEach((b) => (b.onclick = () => { b.closest('.scene').remove(); updateTotal(); }));
   $$('.scene .lx').forEach((b) => (b.onclick = () => b.closest('.dline').remove()));
@@ -99,8 +99,8 @@ function renderVideos() {
     const best = ['final', 'studio_mix', 'clean_mix', 'upload', 'silent', 'clean', 'import'].map((l) => v.versions.find((x) => x.label === l && x.exists)).find(Boolean);
     return `<div class="vcard"><div class="vt">${esc(v.title)} <span class="badge dim">${v.source === 'generated' ? 'generate' : v.source}</span>${v.ep ? ` <span class="badge">${v.ep}</span>` : ''}</div>
       ${best ? `<video controls preload="metadata" src="${best.url}?v=${encodeURIComponent(best.updated_at || '')}"></video>` : '<div class="hint">belum ada berkas</div>'}
-      <div class="vers">${v.versions.filter((x) => x.exists).map((x) => `<a class="btn small" href="${x.url}" download title="${esc(x.label_text)} · ${x.duration} dtk · ${(x.size / 1e6).toFixed(1)} MB">⬇ ${esc(x.label_text)}</a>`).join('')}</div>
-      <div class="row">${v.ep ? `<a class="btn small primary" href="/p/${PID}/edit#${v.ep}">🎚️ Edit suara &amp; subtitle</a>` : ''}<button class="small danger" data-vdel="${v.id}">🗑 hapus catatan</button></div></div>`;
+      <div class="vers">${v.versions.filter((x) => x.exists).map((x) => `<a class="btn small" href="${x.url}" download title="${esc(x.label_text)} · ${x.duration} dtk · ${(x.size / 1e6).toFixed(1)} MB"><i class="ic ic-down"></i>${esc(x.label_text)}</a>`).join('')}</div>
+      <div class="row">${v.ep ? `<a class="btn small primary" href="/p/${PID}/edit#${v.ep}"><i class="ic ic-mix"></i>Edit suara &amp; subtitle</a>` : ''}<button class="small danger" data-vdel="${v.id}"><i class="ic ic-trash"></i>Hapus catatan</button></div></div>`;
   }).join('') : '<div class="hint">Belum ada video. Generate dari storyboard, atau unggah MP4.</div>';
   $$('[data-vdel]').forEach((b) => (b.onclick = async () => { if (!(await confirmDlg('Hapus video dari daftar?', 'Berkas unggahan ikut dihapus; episode di editor tidak dihapus.'))) return; await api(P(`/videos/${b.dataset.vdel}`), { method: 'DELETE' }); load(true); }));
 }
@@ -121,7 +121,7 @@ async function renderPublish() {
   const st = await api('/api/youtube/status'); const box = $('#ytStatus');
   if (!st.configured) box.innerHTML = `<span class="warn">YouTube belum dikonfigurasi di server</span> <span class="hint">— ${esc(st.note)}. Lihat README (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).</span>`;
   else if (st.account) box.innerHTML = `<span class="badge rec">terhubung</span> <b>${esc(st.account.channel_title || st.account.channel_id)}</b> <span class="hint">sejak ${fmtDate(st.account.connected_at)}</span> <button id="btnYtOff" class="small">putuskan</button>`;
-  else box.innerHTML = `<span class="hint">Belum ada akun YouTube terhubung.</span> <button id="btnYtOn" class="primary">🔗 Hubungkan akun YouTube</button>`;
+  else box.innerHTML = `<span class="hint">Belum ada akun YouTube terhubung.</span> <button id="btnYtOn" class="primary"><i class="ic ic-link"></i>Hubungkan akun YouTube</button>`;
   $('#btnYtOn') && ($('#btnYtOn').onclick = async () => { const r = await api('/api/youtube/connect'); if (r.url) location.href = r.url; else renderPublish(); });
   $('#btnYtOff') && ($('#btnYtOff').onclick = async () => { await api('/api/youtube/disconnect', { method: 'POST' }); renderPublish(); });
   const vers = (D.videos_full || []).flatMap((v) => v.versions.filter((x) => x.exists && x.label !== 'silent' && x.label !== 'clean').map((x) => ({ ...x, vt: v.title })));
@@ -130,7 +130,7 @@ async function renderPublish() {
   if (!$('#pubTitle').value) $('#pubTitle').value = (D.storyline_full?.title || D.title) + ' | KOTAK TANYA';
   if (!$('#pubDesc').value) $('#pubDesc').value = D.storyline_full?.summary || D.idea || '';
   $('#pubKids').checked = !!(D.settings || {}).made_for_kids;
-  $('#pubs').innerHTML = (D.publications || []).map((p) => `<div class="pub"><span><b>${esc(p.title)}</b> <span class="hint">${esc(p.privacy)} · ${fmtDate(p.created_at)}${p.publish_at ? ' · tayang ' + fmtDate(p.publish_at) : ''}</span></span><span><span class="st ${p.status}">${{ queued: 'antre', uploading: 'mengunggah', done: 'terbit', scheduled: 'terjadwal', failed: 'gagal' }[p.status] || p.status}</span> ${p.url ? `<a href="${p.url}" target="_blank" rel="noreferrer">${esc(p.url)}</a>` : ''} ${p.status === 'failed' ? `<span class="warn">${esc(p.error || '')}</span> <button class="small" data-retry="${p.id}">ulangi</button>` : ''} <button class="small danger" data-pdel="${p.id}">×</button></span></div>`).join('') || '<div class="hint">Belum ada publikasi.</div>';
+  $('#pubs').innerHTML = (D.publications || []).map((p) => `<div class="pub"><span><b>${esc(p.title)}</b> <span class="hint">${esc(p.privacy)} · ${fmtDate(p.created_at)}${p.publish_at ? ' · tayang ' + fmtDate(p.publish_at) : ''}</span></span><span><span class="st ${p.status}">${{ queued: 'antre', uploading: 'mengunggah', done: 'terbit', scheduled: 'terjadwal', failed: 'gagal' }[p.status] || p.status}</span> ${p.url ? `<a href="${p.url}" target="_blank" rel="noreferrer">${esc(p.url)}</a>` : ''} ${p.status === 'failed' ? `<span class="warn">${esc(p.error || '')}</span> <button class="small" data-retry="${p.id}">ulangi</button>` : ''} <button class="small icon danger" data-pdel="${p.id}" aria-label="Hapus catatan publikasi"><i class="ic ic-x"></i></button></span></div>`).join('') || '<div class="hint">Belum ada publikasi.</div>';
   $$('[data-retry]').forEach((b) => (b.onclick = async () => { const r = await api(P(`/publications/${b.dataset.retry}/retry`), { method: 'POST' }); watchJob(r.job); }));
   $$('[data-pdel]').forEach((b) => (b.onclick = async () => { await api(P(`/publications/${b.dataset.pdel}`), { method: 'DELETE' }); load(true); }));
 }

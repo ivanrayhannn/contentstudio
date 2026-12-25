@@ -1,10 +1,10 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><title>Proyek — KOTAK TANYA Studio</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/icons.css">
 <style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
 <body class="page-project">
 <header>
-  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita">?</a><a class="crumb-link" href="/">← Ruang Cerita</a> <b id="hdTitle">Proyek</b></div>
-  <div class="tools"><a id="lnkEditor" class="btn" href="#">🎚️ Buka editor</a><span id="userMenu" class="user-menu"></span></div>
+  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita">?</a><a class="crumb-link" href="/"><i class="ic ic-home"></i>Ruang Cerita</a> <b id="hdTitle">Proyek</b></div>
+  <div class="tools"><a id="lnkEditor" class="btn" href="#"><i class="ic ic-mix"></i>Buka editor</a><span id="userMenu" class="user-menu"></span></div>
 </header>
 <main class="project">
   <nav class="stepper" id="stepper"></nav>
@@ -17,29 +17,29 @@
       <div><label>Gaya bahasa<select id="fTone"></select></label><label>Durasi target (detik)<input id="fDur" type="number" min="5" max="600"></label><label>Platform<select id="fPlatform"><option value="youtube">YouTube Shorts</option><option value="tiktok">TikTok</option><option value="reels">Instagram Reels</option></select></label>
         <p class="hint" id="aiInfo"></p></div>
     </div>
-    <div class="row end"><button id="btnSaveIde">💾 Simpan ide</button><button id="btnStoryline" class="primary">✨ Susun storyline</button></div>
+    <div class="row end"><button id="btnSaveIde"><i class="ic ic-save"></i>Simpan ide</button><button id="btnStoryline" class="primary"><i class="ic ic-spark"></i>Susun storyline</button></div>
   </section>
 
   <section class="panel" id="pStoryline" hidden>
     <h2>2 · Storyline <small id="slVer" class="hint"></small></h2><p class="lead">Sunting babaknya; durasi per babak dalam detik. Simpan = versi baru (riwayat tersimpan).</p>
     <label>Judul video<input id="slTitle" maxlength="80"></label>
     <div id="beats" class="beats"></div>
-    <div class="row end"><button id="btnAddBeat" class="small">＋ babak</button><button id="btnStorylineAgain">🔁 Susun ulang (AI)</button><button id="btnSaveStoryline">💾 Simpan storyline</button><button id="btnStoryboard" class="primary">🎞️ Pecah jadi storyboard</button></div>
+    <div class="row end"><button id="btnAddBeat" class="small"><i class="ic ic-plus"></i>Babak</button><button id="btnStorylineAgain"><i class="ic ic-refresh"></i>Susun ulang (AI)</button><button id="btnSaveStoryline"><i class="ic ic-save"></i>Simpan storyline</button><button id="btnStoryboard" class="primary"><i class="ic ic-film"></i>Pecah jadi storyboard</button></div>
   </section>
 
   <section class="panel" id="pStoryboard" hidden>
     <h2>3 · Storyboard <small id="sbVer" class="hint"></small></h2><p class="lead">Tiap adegan: tempat di dunia KOTAK TANYA, jenis shot, ekspresi, lalu dialog per tokoh (Bima, Luna, Pak Blok, Kwek, narator). Dialog Kwek jadi suara robot; yang lain disuarakan TTS.</p>
     <div id="scenes" class="scenes"></div>
-    <div class="row end"><span id="sbTotal" class="hint"></span><button id="btnAddScene" class="small">＋ adegan</button><button id="btnStoryboardAgain">🔁 Pecah ulang (AI)</button><button id="btnSaveStoryboard">💾 Simpan storyboard</button><button id="btnGenerate" class="primary">🎬 Generate video</button></div>
+    <div class="row end"><span id="sbTotal" class="hint"></span><button id="btnAddScene" class="small"><i class="ic ic-plus"></i>Adegan</button><button id="btnStoryboardAgain"><i class="ic ic-refresh"></i>Pecah ulang (AI)</button><button id="btnSaveStoryboard"><i class="ic ic-save"></i>Simpan storyboard</button><button id="btnGenerate" class="primary"><i class="ic ic-clap"></i>Generate video</button></div>
   </section>
 
   <section class="panel" id="pVideo">
     <h2>4 · Video</h2><p class="lead">Hasil generate dan video yang kamu unggah (mis. buatan Claude). Setiap video punya versi: render tanpa suara, mix studio, final, unggahan.</p>
     <div class="two">
-      <div id="drop" class="drop"><span id="dropText">⬆ <b>Unggah MP4</b> — klik atau seret ke sini. Video diubah jadi episode supaya bisa diberi voice-over &amp; subtitle di editor.</span></div><input id="fileUp" type="file" accept="video/mp4,video/*" hidden>
+      <div id="drop" class="drop"><span id="dropText"><i class="ic ic-up"></i> <b>Unggah MP4</b> — klik atau seret ke sini. Video diubah jadi episode supaya bisa diberi voice-over &amp; subtitle di editor.</span></div><input id="fileUp" type="file" accept="video/mp4,video/*" hidden>
       <div class="hint">Generate memakai mesin 3D KOTAK TANYA (Three.js → Chromium → ffmpeg) di server: ±0,4 detik per frame, jadi video 30 detik ≈ 6–7 menit. Pantau di kotak job di atas; hasilnya langsung muncul di sini dan di editor.</div>
     </div>
-    <div id="videos" class="vgrid" style="margin-top:12px"></div>
+    <div id="videos" class="vgrid"></div>
   </section>
 
   <section class="panel" id="pPublish">
@@ -48,10 +48,10 @@
     <form id="formPub" class="two" style="margin-top:10px">
       <div><label>Versi video<select id="pubVersion" required></select></label><label>Judul<input id="pubTitle" maxlength="100" required></label><label>Deskripsi<textarea id="pubDesc" rows="4"></textarea></label></div>
       <div><label>Tag (pisahkan koma)<input id="pubTags" placeholder="anak, sains, kotak tanya"></label><label>Privasi<select id="pubPrivacy"><option value="public">Publik</option><option value="unlisted">Tidak publik (unlisted)</option><option value="private" selected>Privat</option></select></label>
-        <label>Jadwal tayang (kosongkan = langsung)<input id="pubAt" type="datetime-local"></label><label class="row"><input id="pubKids" type="checkbox"> Dibuat untuk anak-anak (COPPA)</label>
-        <div class="row end"><button id="btnPublish" class="primary" type="submit">📤 Publish</button></div></div>
+        <label>Jadwal tayang (kosongkan = langsung)<input id="pubAt" type="datetime-local"></label><label class="row"><input id="pubKids" class="sw" type="checkbox"> Dibuat untuk anak-anak (COPPA)</label>
+        <div class="row end"><button id="btnPublish" class="primary" type="submit"><i class="ic ic-send"></i>Publish</button></div></div>
     </form>
-    <div id="pubs" class="pubs" style="margin-top:12px"></div>
+    <div id="pubs" class="pubs"></div>
   </section>
 </main>
 <dialog id="dlgConfirm" class="dlg"><form method="dialog"><h3 id="cfTitle">Yakin?</h3><p id="cfText"></p><div class="row end"><button value="cancel">Batal</button><button value="ok" class="primary">Lanjut</button></div></form></dialog>

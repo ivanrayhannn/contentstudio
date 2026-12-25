@@ -8,7 +8,7 @@ const check = (name, ok, extra = '') => { lastCheck = name; results.push([ok, na
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 900 } });
 const errs = []; p.on('console', (m) => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); }); p.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message));
 p.on('response', (r) => { if (r.status() >= 400) errs.push(`${r.status()} ${r.url().replace(BASE, '')} (setelah: ${lastCheck})`); });
-p.on('dialog', (d) => d.accept());
+p.on('dialog', (d) => d.accept()); p.on('requestfailed', (r) => { if (!/ERR_ABORTED/.test(r.failure()?.errorText || '')) errs.push(`GAGAL ${r.url().replace(BASE, '')} ${r.failure()?.errorText}`); });
 const S = () => p.evaluate(() => ({ ep: window.__studio.S.ep, vo: window.__studio.S.tl?.vo || [], sel: window.__studio.S.sel }));
 const settle = (ms = 300) => p.waitForTimeout(ms);
 try {
@@ -27,5 +27,5 @@ try {
   check('tidak ada jalur absolut /static atau /node_modules di situs', !fs.readFileSync(`${SITE}/index.html`, 'utf8').includes('"/static/') && !fs.readFileSync(`${SITE}/lib/avatar.js`, 'utf8').includes('/node_modules/'));
   if (process.env.STATIC_SHOT) await p.screenshot({ path: process.env.STATIC_SHOT });
   check('tidak ada error JS / 404 di konsol', errs.length === 0, errs.slice(0, 4).join(' | '));
-} catch (e) { check('uji berjalan sampai akhir', false, e.message); }
+} catch (e) { check('uji berjalan sampai akhir', false, [e.message, ...errs.slice(0, 4)].join(' | ')); }
 await b.close(); console.log(`\n${results.length - fails} lulus, ${fails} gagal`); process.exit(fails ? 1 : 0);

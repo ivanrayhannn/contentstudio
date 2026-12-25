@@ -1,88 +1,74 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><title>KOTAK TANYA Studio — Suara & Subtitle</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css">
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/icons.css">
 <style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
-<body>
+<body class="page-edit">
 <header>
-  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita">?</a><a id="lnkProject" class="crumb-link" href="#" title="Kembali ke halaman proyek">← Proyek</a> <b>Edit video</b> <span class="sub">suara &amp; subtitle</span></div>
+  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita" aria-label="Ruang Cerita">?</a><a id="lnkProject" class="crumb-link" href="#" title="Kembali ke halaman proyek"><i class="ic ic-home"></i>Proyek</a></div>
   <div class="ep-picker">
-    <button id="epBtn" class="ep-btn" title="Pilih episode">Episode ▾</button>
+    <button id="epBtn" class="ep-btn" title="Pilih episode">Episode</button>
     <div id="epMenu" class="ep-menu"></div>
-    <span id="epStatus" class="ep-status"></span>
   </div>
+  <span class="group"><button id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo" disabled><i class="ic ic-undo"></i></button><button id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled><i class="ic ic-redo"></i></button></span>
+  <span id="dirty" class="dirty" hidden>belum disimpan</span>
   <div class="tools">
-    <span class="group"><button id="btnUndo" title="Undo (Ctrl+Z)" disabled>↶</button><button id="btnRedo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button></span>
-    <button id="btnSave" class="primary" title="Simpan timeline (Ctrl+S)">💾 Simpan</button>
-    <button id="btnMix">🎚️ Mix ulang audio</button>
-    <button id="btnRenderClean" title="Render video tanpa subtitle untuk pratinjau WYSIWYG (±3 menit)">🎬 Render pratinjau bersih</button>
-    <button id="btnRenderFinal" title="Render ulang penuh + mix (±3 menit)">🚀 Render final</button>
-    <a id="btnSrt" class="btn" href="#" download>⬇ SRT</a>
-    <span id="dirty" class="dirty" hidden>belum disimpan</span>
-    <a id="lnkPublish" class="btn" href="#" title="Pilih versi video & publish ke YouTube">📤 Publish</a>
+    <button id="btnMix" title="Mix ulang audio" aria-label="Mix ulang audio"><i class="ic ic-mix"></i><span class="tx">Mix ulang audio</span></button>
+    <button id="btnRenderClean" title="Render pratinjau bersih: video tanpa subtitle untuk pratinjau WYSIWYG (±3 menit)" aria-label="Render pratinjau bersih"><i class="ic ic-clap"></i><span class="tx">Render pratinjau bersih</span></button>
+    <a id="btnSrt" class="btn" href="#" title="Unduh subtitle SRT" aria-label="Unduh SRT" download><i class="ic ic-down"></i><span class="tx">SRT</span></a>
+    <a id="lnkPublish" class="btn" href="#" title="Pilih versi video & publish ke YouTube"><i class="ic ic-send"></i>Publish</a>
+    <button id="btnSave" title="Simpan timeline (Ctrl+S)"><i class="ic ic-save"></i>Simpan</button>
+    <button id="btnRenderFinal" class="primary" title="Render ulang penuh + mix (±3 menit)"><i class="ic ic-rocket"></i>Render final</button>
     <span id="userMenu" class="user-menu"></span>
   </div>
 </header>
 <div id="staticBanner" class="static-banner" hidden><b>Mode demo statis</b> — ini salinan studio di GitHub Pages dengan data Episode 1 yang sudah dirender. Memilih baris, undo/redo, menggeser blok, mengedit teks/subtitle, pratinjau subtitle &amp; mulut semuanya jalan di browser; <b>TTS, stretch, simpan, mix, render, dan impor</b> butuh server studio lokal (<code>studio/app.py</code>). <a href="https://github.com/ivanrayhannn/contentstudio/tree/claude/beautiful-gates-uxxuwl/kotak-tanya/studio" target="_blank" rel="noreferrer">Kode &amp; cara menjalankan ↗</a></div>
-<main>
+<main class="editor">
   <section id="emptyState" class="empty-state" hidden>
     <div class="empty-card">
       <span class="logo big">?</span>
       <h2>Belum ada video di proyek ini</h2>
       <p>Editor bekerja pada <b>episode</b> (timeline suara &amp; subtitle + adegan 3D). Buat video dari storyboard di halaman proyek, unggah MP4 (mis. video buatan Claude), impor paket episode, atau mulai episode kosong.</p>
-      <div class="row"><a id="emptyProject" class="btn primary" href="#">🎬 Buat / unggah video di halaman proyek</a><button id="emptyImport">⬆ Impor episode (zip / folder)</button><button id="emptyNew">＋ Episode baru</button></div>
+      <div class="row"><a id="emptyProject" class="btn primary" href="#"><i class="ic ic-clap"></i>Buat / unggah video di halaman proyek</a><button id="emptyImport"><i class="ic ic-up"></i>Impor episode (zip / folder)</button><button id="emptyNew"><i class="ic ic-plus"></i>Episode baru</button></div>
       <p class="hint">Paket episode = zip dari tombol <b>Ekspor</b> di studio lain, atau zip/folder proyek <code>kotak-tanya</code> yang berisi <code>ep02/</code>, <code>ep03/</code>, … + <code>audio/vo</code> + <code>audio/sfx</code>.</p>
     </div>
   </section>
-  <section class="left">
-    <div class="player">
-      <video id="video" playsinline></video>
-      <canvas id="capCanvas" width="720" height="1280"></canvas>
-      <div class="playbar">
-        <button id="btnPlay" title="Putar/jeda (spasi)">▶</button>
-        <span class="tc"><span id="tcur">0.00</span> / <span id="tdur">30.00</span> s</span>
-        <label><input type="checkbox" id="liveCap" checked> subtitle langsung</label>
-        <select id="srcSel" title="Sumber video"></select>
-        <span class="hint">← → geser 1 frame · Shift = 1 s · Del hapus baris · Esc batal pilih</span>
-      </div>
-      <div class="facebox">
-        <div class="facebox-head"><b>Pratinjau mulut</b> <small>level dari audio baris, algoritma sama dengan render</small>
-          <select id="faceExpr" title="Ekspresi untuk pratinjau"><option>senyum</option><option>kaget</option><option>takut</option><option>serius</option><option>sedih</option><option>senang</option></select></div>
-        <div id="faces" class="faces"></div>
-      </div>
-    </div>
-    <div class="timeline" id="timeline">
-      <div class="tl-tools"><span class="hint">Seret blok = geser · seret <b>ujung</b> blok = ubah durasi (tempo audio, nada tetap) · klik kosong = pindah playhead</span>
-        <span class="zoom"><button id="zoomOut" class="small" title="perkecil">−</button><span id="zoomLbl">1.0×</span><button id="zoomIn" class="small" title="perbesar">+</button><button id="zoomFit" class="small" title="pas layar">pas</button></span></div>
-      <div class="tl-scroll" id="tlScroll"><div class="tl-inner" id="tlInner">
-        <div class="ruler" id="ruler"></div>
-        <div class="lane lane-vo" id="laneVo"></div>
-        <div class="lane lane-sfx" id="laneSfx"></div>
-        <div class="playhead" id="playhead"></div>
-      </div></div>
-    </div>
-    <div class="tabs">
-      <nav><button data-tab="lines" class="on">Baris suara</button><button data-tab="sfx">SFX</button><button data-tab="voices">Profil suara</button><button data-tab="batch">Rekaman batch</button><button data-tab="log">Log</button></nav>
-      <div class="tab on" id="tab-lines"><table id="tblLines"><thead><tr><th>#</th><th>Mulai</th><th>Durasi</th><th>Pembicara</th><th>Teks</th><th>Sumber</th><th></th></tr></thead><tbody></tbody></table>
-        <div class="row"><select id="newSpeaker"></select><input id="newText" placeholder="Teks baris baru"><input id="newT" type="number" step="0.05" value="0" style="width:90px" title="mulai (detik)"><button id="btnAddLine">+ Tambah baris</button></div></div>
-      <div class="tab" id="tab-sfx"><table id="tblSfx"><thead><tr><th>Waktu</th><th>SFX</th><th>Gain</th><th></th></tr></thead><tbody></tbody></table><button id="btnAddSfx">+ Tambah SFX di playhead</button></div>
-      <div class="tab" id="tab-voices">
+  <section class="tabs">
+    <nav aria-label="Panel"><button data-tab="lines" class="on"><i class="ic ic-lines"></i>Baris suara</button><button data-tab="sfx"><i class="ic ic-music"></i>SFX</button><button data-tab="voices"><i class="ic ic-mic"></i>Profil suara</button><button data-tab="batch"><i class="ic ic-folder"></i>Rekaman batch</button><button data-tab="log"><i class="ic ic-log"></i>Log</button></nav>
+    <div class="tab-body">
+      <div class="tab on" id="tab-lines"><h2>Baris suara</h2><table id="tblLines"><thead><tr><th>#</th><th>Mulai</th><th>Durasi</th><th>Pembicara</th><th>Teks</th><th>Sumber</th><th></th></tr></thead><tbody></tbody></table>
+        <div class="row addline"><input id="newText" placeholder="Teks baris baru" aria-label="Teks baris baru"><select id="newSpeaker" aria-label="Pembicara"></select><input id="newT" type="number" step="0.05" value="0" title="mulai (detik)" aria-label="Mulai (detik)"><button id="btnAddLine"><i class="ic ic-plus"></i>Tambah baris</button></div></div>
+      <div class="tab" id="tab-sfx"><h2>SFX</h2><table id="tblSfx"><thead><tr><th>Waktu</th><th>SFX</th><th>Gain</th><th></th></tr></thead><tbody></tbody></table><button id="btnAddSfx"><i class="ic ic-plus"></i>Tambah SFX di playhead</button></div>
+      <div class="tab" id="tab-voices"><h2>Profil suara</h2>
         <p class="hint">Mesin suara per pembicara. Baris tanpa override memakai profil ini saat <i>Regenerasi TTS</i>. Status mesin: <span id="provStatus"></span></p>
         <div id="voices"></div>
         <div class="row"><button id="btnSaveVoices" class="primary">Simpan profil suara</button><span id="voicesDirty" class="dirty" hidden>profil belum disimpan</span></div>
       </div>
-      <div class="tab" id="tab-batch">
+      <div class="tab" id="tab-batch"><h2>Rekaman batch</h2>
         <p class="hint"><b>1.</b> Unduh naskah → <b>2.</b> rekam tiap baris sebagai file terpisah dengan nama persis <code>&lt;id&gt;.wav</code> (mp3/m4a juga boleh; nama dengan nomor urut saja seperti <code>03.wav</code> juga dikenali) → <b>3.</b> unggah file-file atau satu .zip. Setiap rekaman di-trim, dinormalkan −16 LUFS, 48 kHz mono, menggantikan TTS baris itu.</p>
-        <div class="row"><a id="lnkScriptTxt" class="btn" href="#" download>⬇ Naskah .txt</a><a id="lnkScriptCsv" class="btn" href="#" download>⬇ Naskah .csv</a></div>
+        <div class="row"><a id="lnkScriptTxt" class="btn" href="#" download><i class="ic ic-down"></i>Naskah .txt</a><a id="lnkScriptCsv" class="btn" href="#" download><i class="ic ic-down"></i>Naskah .csv</a></div>
         <div id="drop" class="drop">Tarik file rekaman / .zip ke sini, atau <label class="btn">pilih file<input type="file" id="batchFiles" multiple accept="audio/*,.zip" hidden></label></div>
         <div id="batchResult"></div>
         <div id="batchLines"></div>
       </div>
-      <div class="tab" id="tab-log"><pre id="log"></pre></div>
+      <div class="tab" id="tab-log"><h2>Log</h2><pre id="log"></pre></div>
+    </div>
+  </section>
+  <section class="player">
+    <div class="player-head"><div class="player-title"><h2>Pratinjau</h2><span id="epStatus" class="ep-status"></span></div><select id="srcSel" title="Sumber video"></select></div>
+    <div class="stage"><div class="screen">
+      <video id="video" playsinline></video>
+      <canvas id="capCanvas" width="720" height="1280"></canvas>
+    </div></div>
+    <div class="facebox">
+      <div class="facebox-head"><b>Pratinjau mulut</b><small>level dari audio baris, algoritma sama dengan render</small>
+        <select id="faceExpr" title="Ekspresi untuk pratinjau"><option>senyum</option><option>kaget</option><option>takut</option><option>serius</option><option>sedih</option><option>senang</option></select></div>
+      <div id="faces" class="faces"></div>
     </div>
   </section>
   <aside class="right" id="editor">
     <h3>Baris terpilih <small id="edId"></small></h3>
     <div class="empty" id="edEmpty">Klik blok di timeline atau baris di tabel.</div>
     <div id="edForm" hidden>
+      <div class="ed-scroll">
       <div id="edMeta" class="meta"></div>
       <canvas id="edWave" height="112" title="Klik: pindah playhead · seret garis batas kata (mode manual) · klik ganda: mode manual"></canvas>
       <label>Pembicara <select id="edSpeaker"></select></label>
@@ -92,24 +78,39 @@
         <label>Mulai (detik) <input id="edT" type="number" step="0.05"></label>
         <label>Durasi audio <input id="edDur" readonly></label>
       </div>
-      <fieldset><legend><label><input type="checkbox" id="edVoiceOn"> Override suara untuk baris ini</label></legend>
+      <fieldset><legend><label class="sw-row"><input type="checkbox" class="sw" id="edVoiceOn"> Override suara untuk baris ini</label></legend>
         <div id="edVoiceBox" class="off"></div></fieldset>
-      <div class="row">
-        <button id="btnHear">🔊 Dengar</button>
-        <button id="btnPreviewTts">👂 Coba TTS</button>
-        <button id="btnTts" class="primary">♻ Regenerasi TTS</button>
-        <label class="btn">📁 Unggah rekaman<input type="file" id="edUpload" accept="audio/*" hidden></label>
-        <button id="btnDel" class="danger" title="Hapus baris (Del)">🗑</button>
-      </div>
-      <h4>Waktu per kata <label class="small"><input type="checkbox" id="edWordsManual"> manual</label> <button id="btnWordsReset" class="small">reset otomatis</button></h4>
+      <h4>Waktu per kata <label class="sw-row"><input type="checkbox" class="sw" id="edWordsManual"> Manual</label> <button id="btnWordsReset" class="small">Reset otomatis</button></h4>
       <table id="tblWords"><thead><tr><th>Kata</th><th>mulai</th><th>selesai</th></tr></thead><tbody></tbody></table>
       <h4>Pratinjau subtitle (pada waktu playhead)</h4>
       <canvas id="capPreview" width="720" height="300"></canvas>
+      </div>
+      <div class="ed-actions">
+        <button id="btnHear"><i class="ic ic-volume"></i>Dengar</button>
+        <button id="btnPreviewTts"><i class="ic ic-ear"></i>Coba TTS</button>
+        <label class="btn" title="Unggah rekaman untuk baris ini"><i class="ic ic-up"></i>Rekaman<input type="file" id="edUpload" accept="audio/*" hidden></label>
+        <button id="btnDel" class="danger icon" title="Hapus baris (Del)" aria-label="Hapus baris"><i class="ic ic-trash"></i></button>
+        <button id="btnTts" class="dark"><i class="ic ic-refresh"></i>Regenerasi TTS</button>
+      </div>
     </div>
   </aside>
+  <section class="timeline" id="timeline">
+    <div class="tl-tools">
+      <label class="sw-row"><input type="checkbox" class="sw" id="liveCap" checked> Subtitle langsung</label>
+      <div class="playbar"><button id="btnPlay" title="Putar/jeda (spasi)" aria-label="Putar atau jeda"><i class="ic ic-play"></i><i class="ic ic-pause"></i></button><span class="tc"><span id="tcur">0.00</span> / <span id="tdur">30.00</span> s</span></div>
+      <span class="zoom"><button id="zoomOut" class="small icon" title="perkecil" aria-label="Perkecil"><i class="ic ic-minus"></i></button><span id="zoomLbl">1.0×</span><button id="zoomIn" class="small icon" title="perbesar" aria-label="Perbesar"><i class="ic ic-plus"></i></button><button id="zoomFit" class="small" title="pas layar">Pas</button></span>
+    </div>
+    <div class="tl-scroll" id="tlScroll"><div class="tl-inner" id="tlInner">
+      <div class="ruler" id="ruler"></div>
+      <div class="lane lane-vo" id="laneVo"></div>
+      <div class="lane lane-sfx" id="laneSfx"></div>
+      <div class="playhead" id="playhead"></div>
+    </div></div>
+    <p class="hint tl-hint"><span>Seret blok = geser · seret <b>ujung</b> blok = ubah durasi (tempo audio, nada tetap) · klik kosong = pindah playhead</span><span>← → geser 1 frame · Shift = 1 s · Del hapus baris · Esc batal pilih</span></p>
+  </section>
 </main>
 <dialog id="dlgImport" class="dlg">
-  <div class="dlg-head"><b>Impor episode</b><button class="small" data-close title="tutup">✕</button></div>
+  <div class="dlg-head"><b>Impor episode</b><button type="button" class="small icon" data-close title="tutup" aria-label="Tutup"><i class="ic ic-x"></i></button></div>
   <section id="impStep1">
     <div id="impDrop" class="drop">Tarik <b>zip paket episode</b>, <b>zip proyek</b>, atau <b>folder episode</b> ke sini, atau
       <label class="btn">pilih zip<input type="file" id="impZip" accept=".zip,application/zip" hidden></label>
@@ -121,7 +122,7 @@
     <div id="impEpisodes"></div>
     <div id="impShared"></div>
     <label class="inline"><input type="checkbox" id="impTts" checked> Buat TTS (profil pembicara) untuk VO yang hilang dari paket</label>
-    <div class="row"><button id="impBack">‹ Pilih file lain</button><button id="impGo" class="primary">Impor</button></div>
+    <div class="row"><button id="impBack"><i class="ic ic-back"></i>Pilih file lain</button><button id="impGo" class="primary">Impor</button></div>
   </section>
   <section id="impStep3" hidden>
     <ul id="impResult"></ul>
@@ -130,7 +131,7 @@
 </dialog>
 <dialog id="dlgNew" class="dlg">
   <form>
-    <div class="dlg-head"><b>Episode baru</b><button class="small" data-close title="tutup">✕</button></div>
+    <div class="dlg-head"><b>Episode baru</b><button type="button" class="small icon" data-close title="tutup" aria-label="Tutup"><i class="ic ic-x"></i></button></div>
     <div class="grid2"><label>Nomor <input id="newNum" type="number" min="1" max="99"></label><label>Durasi (detik) <input id="newDur" type="number" value="30" min="5" max="600"></label></div>
     <label>Judul <input id="newTitle" placeholder="mis. Bayangan Hilang di Siang Bolong"></label>
     <label>Template scene <select id="newTemplate"></select></label>

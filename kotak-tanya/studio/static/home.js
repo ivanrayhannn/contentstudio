@@ -12,10 +12,10 @@ async function load() {
   $$('[data-del]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (!confirm('Hapus proyek ini beserta semua video & ruang kerjanya?')) return; await api(`/api/projects/${b.dataset.del}`, { method: 'DELETE' }); toast('Proyek dihapus'); load(); }));
 }
 function card(p) {
-  const si = stageIndex(p.stage); const busy = p.jobs?.length ? `<span class="badge run">⏳ ${esc(p.jobs[0].name)}</span>` : '';
+  const si = stageIndex(p.stage); const busy = p.jobs?.length ? `<span class="badge run"><i class="ic ic-wait"></i>${esc(p.jobs[0].name)}</span>` : '';
   const steps = STAGES.map(([k, l], i) => `<span class="step ${i < si ? 'done' : i === si ? 'cur' : ''}">${l}</span>`).join('');
   return `<article class="card" data-open="${p.id}">
-    <div class="card-head"><h3>${esc(p.title)}</h3><button class="small danger" data-del="${p.id}" title="Hapus proyek">🗑</button></div>
+    <div class="card-head"><h3>${esc(p.title)}</h3><button class="small icon danger" data-del="${p.id}" title="Hapus proyek" aria-label="Hapus proyek"><i class="ic ic-trash"></i></button></div>
     <p class="idea">${esc(p.idea || '(ide belum ditulis)')}</p>
     <div class="steps">${steps}</div>
     <div class="meta"><span>${esc(p.tone)} · ${p.target_duration} dtk · ${esc(p.platform)}</span>${busy}<span class="badge ${p.status}">${{ draft: 'draf', in_progress: 'berjalan', completed: 'selesai' }[p.status] || p.status}</span></div>

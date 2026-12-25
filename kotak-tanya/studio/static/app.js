@@ -85,8 +85,9 @@ function renderTimeline() {
   if (!S.tl) return;
   const inner = $('#tlInner'); inner.style.width = Math.round($('#tlScroll').clientWidth * S.zoom) + 'px';
   const W = laneW(); const lane = $('#laneVo');
-  const step = S.zoom >= 3 ? 0.5 : 1; const marks = []; for (let s = 0; s <= DUR(); s += step) marks.push(s);
-  $('#ruler').innerHTML = marks.map((s) => `<span class="${Number.isInteger(s) ? '' : 'half'}" style="left:${px(s)}px">${Number.isInteger(s) ? s : ''}</span>`).join('');
+  const pps = W / DUR(); const every = [1, 2, 5, 10, 15, 30, 60, 120].find((x) => x * pps >= 58) || 300;  // jarak label mengikuti lebar per detik
+  const step = pps >= 90 ? 0.5 : pps >= 9 ? 1 : every; const marks = []; for (let s = 0; s <= DUR(); s += step) marks.push(s);
+  $('#ruler').innerHTML = marks.map((s) => { const lb = s % every === 0; return `<span class="${lb ? 'lb' : ''}" style="left:${px(s)}px">${lb ? `<b>${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}</b>` : ''}</span>`; }).join('');
   lane.innerHTML = vo().map((v) => `<div class="vo ${S.voices[v.speaker] ? v.speaker : 'other'} ${S.sel === v.id ? 'sel' : ''} ${v.src === 'recording' ? 'rec' : ''}" data-id="${esc(v.id)}" style="left:${px(v.t)}px;width:${Math.max(10, px(voDur(v)))}px" title="${esc(v.text)} — ${fmt(v.t)} s, ${fmt(voDur(v))} s${v.stretch ? ` (×${v.stretch.toFixed(2)})` : ''}">
       <canvas class="wv"></canvas><span class="lbl">${esc(v.caption || v.text)}</span><span class="h l" title="Seret: geser awal (durasi berubah, akhir tetap)"></span><span class="h r" title="Seret: ubah durasi (tempo audio, nada tetap)"></span></div>`).join('');
   $('#laneSfx').innerHTML = S.tl.sfx.map((s, i) => `<div class="sfx" data-i="${i}" style="left:${px(s.t)}px" title="${esc(s.id)} @ ${fmt(s.t)}"></div>`).join('');
@@ -94,6 +95,7 @@ function renderTimeline() {
   $('#laneSfx').querySelectorAll('.sfx').forEach((el) => { el.onclick = () => { showTab('sfx'); const tr = $$('#tblSfx tbody tr')[+el.dataset.i]; tr?.scrollIntoView({ block: 'center' }); tr?.classList.add('flash'); setTimeout(() => tr?.classList.remove('flash'), 900); }; });
   drawBlockWaves(); updatePlayhead();
 }
+const WAVE_COLORS = { bima: ['#f27a1a', '#f7ab3d'], luna: ['#7a5af0', '#b08cf8'], pakblok: ['#1f9d57', '#55c98a'], jingle: ['#d39406', '#efbd3a'], other: ['#2b62ee', '#22b3c1'] };  // gelap → terang, senada --c-* di style.css
 /** Gambar waveform + pita level mulut di dalam tiap blok VO. */
 function drawBlockWaves() {
   const dpr = window.devicePixelRatio || 1;
@@ -101,8 +103,9 @@ function drawBlockWaves() {
     const v = vo().find((x) => x.id === el.dataset.id); const a = AU.get(v?.id); const c = el.querySelector('canvas'); if (!c) return;
     const w = el.clientWidth, h = el.clientHeight; c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.round(h * dpr); c.style.width = w + 'px'; c.style.height = h + 'px';
     const ctx = c.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h); if (!a) return;
-    AU.drawWave(ctx, a, { x: 0, y: 2, w, h: h - 12, color: 'rgba(255,255,255,.55)', dur: voDur(v) });
-    AU.drawLevels(ctx, a, { x: 0, y: h - 9, w, h: 7, colors: ['transparent', 'rgba(21,21,21,.35)', 'rgba(21,21,21,.7)'] });
+    const [c1, c2] = WAVE_COLORS[v.speaker] || WAVE_COLORS.other; const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, c1); g.addColorStop(1, c2);
+    AU.drawWave(ctx, a, { x: 0, y: 18, w, h: h - 28, color: g, dur: voDur(v), bar: 2 });
+    AU.drawLevels(ctx, a, { x: 0, y: h - 8, w, h: 5, colors: ['transparent', c2, c1] });
   });
 }
 /** Seret blok: tengah = geser waktu mulai; ujung kiri/kanan = ubah durasi (audio di-stretch dengan atempo, nada tetap). */
@@ -142,14 +145,14 @@ function updatePlayhead() {
 }
 
 // ---------- tabel baris ----------
-const srcBadge = (v) => v.src === 'recording' ? '<span class="badge rec">🎙 rekaman</span>' : v.src === 'placeholder' ? '<span class="badge warn">⏳ belum ada audio</span>' : v.src?.startsWith('tts:') ? `<span class="badge">${esc(v.src.slice(4))}</span>` : '<span class="badge dim">tts</span>';
+const srcBadge = (v) => v.src === 'recording' ? '<span class="badge rec"><i class="ic ic-mic"></i>rekaman</span>' : v.src === 'placeholder' ? '<span class="badge warn"><i class="ic ic-wait"></i>belum ada audio</span>' : v.src?.startsWith('tts:') ? `<span class="badge">${esc(v.src.slice(4))}</span>` : '<span class="badge dim">tts</span>';
 function renderTable() {
-  $('#tblLines tbody').innerHTML = vo().map((v, i) => `<tr data-id="${esc(v.id)}" class="${S.sel === v.id ? 'sel' : ''}"><td>${i + 1}</td><td>${fmt(v.t)}</td><td>${fmt(voDur(v))}${v.stretch ? `<small class="dim"> ×${v.stretch.toFixed(2)}</small>` : ''}</td><td><span class="dot ${esc(v.speaker)}"></span>${esc(S.voices[v.speaker]?.label?.split(' ')[0] || v.speaker)}</td><td>${esc(v.text)}${v.caption ? `<br><small class="dim">sub: ${esc(v.caption)}</small>` : ''}</td><td>${srcBadge(v)}${v.voice ? `<span class="badge ov" title="override suara">${esc(VX.profileBadge(v.voice))}</span>` : ''}</td><td><button class="small" data-hear="${esc(v.id)}" title="dengar">🔊</button></td></tr>`).join('');
+  $('#tblLines tbody').innerHTML = vo().map((v, i) => `<tr data-id="${esc(v.id)}" class="${S.sel === v.id ? 'sel' : ''}"><td>${i + 1}</td><td>${fmt(v.t)}</td><td>${fmt(voDur(v))}${v.stretch ? `<small class="dim"> ×${v.stretch.toFixed(2)}</small>` : ''}</td><td><span class="dot ${esc(v.speaker)}"></span>${esc(S.voices[v.speaker]?.label?.split(' ')[0] || v.speaker)}</td><td>${esc(v.text)}${v.caption ? `<br><small class="dim">sub: ${esc(v.caption)}</small>` : ''}</td><td>${srcBadge(v)}${v.voice ? `<span class="badge ov" title="override suara">${esc(VX.profileBadge(v.voice))}</span>` : ''}</td><td><button class="small icon" data-hear="${esc(v.id)}" title="dengar" aria-label="Dengar baris"><i class="ic ic-volume"></i></button></td></tr>`).join('');
   $$('#tblLines tbody tr').forEach((tr) => { tr.onclick = (e) => { if (e.target.dataset.hear) return hear(e.target.dataset.hear); select(tr.dataset.id); video.currentTime = vo().find((v) => v.id === tr.dataset.id).t; updatePlayhead(); }; });
 }
 function renderSfx() {
   const opts = S.sfxIds.map((s) => `<option>${esc(s)}</option>`).join('');
-  $('#tblSfx tbody').innerHTML = S.tl.sfx.map((s, i) => `<tr data-i="${i}"><td><input type="number" step="0.05" value="${s.t}" data-k="t"></td><td><select data-k="id">${opts.replace(`<option>${s.id}</option>`, `<option selected>${s.id}</option>`)}</select> <button class="small" data-play="${esc(s.id)}">▶</button></td><td><input type="number" step="0.05" value="${s.gain ?? 0.55}" data-k="gain"></td><td><button class="small danger" data-del="${i}">✕</button></td></tr>`).join('');
+  $('#tblSfx tbody').innerHTML = S.tl.sfx.map((s, i) => `<tr data-i="${i}"><td><input type="number" step="0.05" value="${s.t}" data-k="t"></td><td><select data-k="id">${opts.replace(`<option>${s.id}</option>`, `<option selected>${s.id}</option>`)}</select> <button class="small icon" data-play="${esc(s.id)}" title="dengar" aria-label="Dengar SFX"><i class="ic ic-play"></i></button></td><td><input type="number" step="0.05" value="${s.gain ?? 0.55}" data-k="gain"></td><td><button class="small icon danger" data-del="${i}" title="hapus" aria-label="Hapus SFX"><i class="ic ic-x"></i></button></td></tr>`).join('');
   $('#tblSfx').onchange = (e) => { const tr = e.target.closest('tr'); const k = e.target.dataset.k; if (!k) return; const val = k === 'id' ? e.target.value : +e.target.value; mutate('ubah SFX', () => { S.tl.sfx[+tr.dataset.i][k] = val; }, { render: 'timeline' }); };
   $('#tblSfx').onclick = (e) => { if (e.target.dataset.del) { mutate('hapus SFX', () => { S.tl.sfx.splice(+e.target.dataset.del, 1); }, { render: 'none' }); renderSfx(); renderTimeline(); } if (e.target.dataset.play) new Audio(url(`/sfx/${e.target.dataset.play}.wav`)).play(); };
 }
@@ -211,15 +214,15 @@ function drawEdWave(force = false) {
   const w = c.clientWidth || 380, h = WAVE_H; if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const t = video.currentTime, inSel = t >= v.t && t <= v.t + voDur(v); if (!force && !inSel && !edWaveHadPh) return; edWaveHadPh = inSel;  // gambar ulang hanya bila playhead di dalam baris (atau baru keluar)
   const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h); const d = voDur(v); const X = (s) => (s / d) * w;
+  const d = voDur(v); const X = (s) => (s / d) * w;
   const ws = v.words || autoWords(v);
-  ws.forEach((wd, i) => { ctx.fillStyle = i % 2 ? 'rgba(255,225,90,.10)' : 'rgba(47,109,246,.16)'; ctx.fillRect(X(wd.s), 0, X(wd.e) - X(wd.s), h - LEVEL_H); });
-  if (a) { AU.drawWave(ctx, a, { x: 0, y: 6, w, h: h - LEVEL_H - 12, color: 'rgba(209,250,229,.85)', dur: d }); AU.drawLevels(ctx, a, { x: 0, y: h - LEVEL_H, w, h: LEVEL_H - 2, colors: ['transparent', '#f59e0b', '#ffe15a'] }); }
-  else { ctx.fillStyle = '#94a3b8'; ctx.font = '12px system-ui'; ctx.fillText('memuat waveform…', 10, h / 2); }
-  ctx.font = '600 11px system-ui'; ctx.textBaseline = 'top';
-  ws.forEach((wd, i) => { const x0 = X(wd.s), x1 = X(wd.e); ctx.fillStyle = v.words ? '#ffe15a' : '#cbd5e1'; if (i) { ctx.fillRect(x0 - 0.5, 0, v.words ? 2 : 1, h - LEVEL_H); } ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, h); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillText(wd.w, x0 + 3, 3); ctx.restore(); });
-  if (inSel) { ctx.fillStyle = '#e11'; ctx.fillRect(X(t - v.t) - 1, 0, 2, h); }
-  ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.font = '10px system-ui'; ctx.textAlign = 'right'; ctx.fillText(`${fmt(d)} s · mulut: ▮ setengah ▮ buka`, w - 6, h - LEVEL_H - 11); ctx.textAlign = 'left';
+  ws.forEach((wd, i) => { ctx.fillStyle = i % 2 ? '#ffffff' : '#e9f0ff'; ctx.fillRect(X(wd.s), 0, X(wd.e) - X(wd.s), h - LEVEL_H); });
+  if (a) { const g = ctx.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#2b62ee'); g.addColorStop(1, '#22b3c1'); AU.drawWave(ctx, a, { x: 0, y: 16, w, h: h - LEVEL_H - 30, color: g, dur: d, bar: 2 }); AU.drawLevels(ctx, a, { x: 0, y: h - LEVEL_H, w, h: LEVEL_H - 2, colors: ['transparent', '#f7cf8d', '#f0a336'] }); }
+  else { ctx.fillStyle = '#57648a'; ctx.font = '12px Inter, system-ui'; ctx.fillText('memuat waveform…', 10, h / 2); }
+  ctx.font = '600 11px Inter, system-ui'; ctx.textBaseline = 'top';
+  ws.forEach((wd, i) => { const x0 = X(wd.s), x1 = X(wd.e); ctx.fillStyle = v.words ? '#2b62ee' : '#c3d0ef'; if (i) { ctx.fillRect(x0 - 0.5, 0, v.words ? 2 : 1, h - LEVEL_H); } ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, x1 - x0, h); ctx.clip(); ctx.fillStyle = '#3a4666'; ctx.fillText(wd.w, x0 + 3, 3); ctx.restore(); });
+  if (inSel) { ctx.fillStyle = '#14161d'; ctx.fillRect(X(t - v.t) - 1, 0, 2, h); }
+  ctx.fillStyle = '#57648a'; ctx.font = '500 10px Inter, system-ui'; ctx.textAlign = 'right'; ctx.fillText(`${fmt(d)} s · mulut: ▮ setengah ▮ buka`, w - 6, h - LEVEL_H - 11); ctx.textAlign = 'left';
 }
 function bindEdWave() {
   const c = $('#edWave'); let drag = null;
@@ -256,7 +259,7 @@ $('#liveCap').onchange = drawLiveCaptions;
 // ---------- tab profil suara ----------
 function renderVoices() {
   $('#voices').innerHTML = Object.entries(S.voices).map(([k, p]) => `<div class="vp" data-k="${esc(k)}">
-      <div class="vp-head"><span class="dot ${esc(k)}"></span><b>${esc(k)}</b><label>Label<input data-f="label" value="${esc(p.label || '')}"></label><label>Mesin${VX.providerSelect(p.provider)}</label><button class="small" data-try="${esc(k)}">👂 contoh</button></div>
+      <div class="vp-head"><span class="dot ${esc(k)}"></span><b>${esc(k)}</b><label>Label<input data-f="label" value="${esc(p.label || '')}"></label><label>Mesin${VX.providerSelect(p.provider)}</label><button class="small" data-try="${esc(k)}"><i class="ic ic-ear"></i>Contoh</button></div>
       <div class="vp-fields">${VX.providerFields(p.provider, p[p.provider])}</div></div>`).join('') + VX.keyBox();
   $('#voices').onchange = (e) => { const row = e.target.closest('.vp'); if (!row) return; const k = row.dataset.k; S.voices[k] = VX.readProfile(row, S.voices[k]); if (e.target.dataset.f === 'provider') row.querySelector('.vp-fields').innerHTML = VX.providerFields(S.voices[k].provider, S.voices[k][S.voices[k].provider]); $('#voicesDirty').hidden = false; };
   $('#voices').onclick = async (e) => {
@@ -302,7 +305,7 @@ $('#btnAddLine').onclick = async (e) => {
   catch (err) { toast('Gagal: ' + err.message, 5000); } e.target.disabled = false;
 };
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
-$('#btnPlay').onclick = () => video.paused ? video.play() : video.pause(); video.onplay = () => ($('#btnPlay').textContent = '⏸'); video.onpause = () => ($('#btnPlay').textContent = '▶');
+$('#btnPlay').onclick = () => video.paused ? video.play() : video.pause(); video.onplay = () => $('#btnPlay').classList.add('playing'); video.onpause = () => $('#btnPlay').classList.remove('playing');
 video.onloadedmetadata = () => { $('#tdur').textContent = fmt(video.duration || DUR()); };
 $('#srcSel').onchange = () => setSource($('#srcSel').value);
 function showTab(k) { $$('.tabs nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k)); $$('.tab').forEach((t) => t.classList.toggle('on', t.id === 'tab-' + k)); }
