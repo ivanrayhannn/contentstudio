@@ -151,10 +151,14 @@ def stretch_vo(vid, tempo):
     else: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(orig), "-af", f"atempo={tempo:.4f},aresample=48000", "-ac", "1", str(live)], check=True)
     return tempo, ffprobe_dur(live)
 
+def build_envelopes(w: Workspace):
+    """Level lip-sync & durasi tiap baris suara (audio/envelopes.json): dibaca render (mulut, waktu subtitle) dan mix (ducking)."""
+    subprocess.run(["node", "envelopes.js"], cwd=str(w.audio), check=True, capture_output=True, text=True)
+
 def do_mix(w: Workspace, ep, log=None):
     """envelopes (lip-sync) + mix audio + mux ke video terakhir yang ada. Berjalan di workspace `w` (bisa dari job)."""
     d = w.ep_dir(ep); out = d / f"{ep}_studio_mix.mp4"
-    subprocess.run(["node", "envelopes.js"], cwd=str(w.audio), check=True, capture_output=True, text=True)
+    build_envelopes(w)
     silent = d / f"{ep}_silent.mp4"
     if not silent.exists(): raise JOBS.JobError("belum ada render video (ep_silent.mp4). Jalankan Render dulu.")
     r = subprocess.run(["node", "mix.js", ep, str(silent), str(out)], cwd=str(w.root), capture_output=True, text=True)
@@ -435,6 +439,7 @@ def _render_job(w: Workspace, ep, kind, pid, label_final):
         d = w.ep_dir(ep); out = d / (f"{ep}_clean.mp4" if kind == "clean" else f"{ep}_silent.mp4")
         tl = json.loads((d / "timeline.json").read_text()); dur = tl.get("duration", 30); total = int(dur * FPS)
         cmd = ["node", "render.js", "video", ep, str(out), "0", str(dur)] + (["--clean"] if kind == "clean" else [])
+        build_envelopes(w)  # sebelum render: episode impor belum punya berkasnya, dan suara yang baru diganti harus ikut terbaca
         ctx.log("$ " + " ".join(cmd))
         p = subprocess.Popen(cmd, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in p.stdout:
@@ -442,7 +447,9 @@ def _render_job(w: Workspace, ep, kind, pid, label_final):
             if m: ctx.progress(5 + 80 * int(m.group(1)) / max(1, int(m.group(2)) or total))
         p.wait()
         if p.returncode != 0: raise JOBS.JobError(f"render gagal (exit {p.returncode}) — lihat log")
-        ctx.progress(88); ctx.log(do_mix(w, ep))
+        ctx.progress(88)
+        if kind == "clean" and not (d / f"{ep}_silent.mp4").exists(): ctx.log("mix dilewati: belum ada render final")
+        else: ctx.log(do_mix(w, ep))
         if kind == "final":
             final = d / label_final; shutil.copy(d / f"{ep}_studio_mix.mp4", final); ctx.log(f"final → {final.name}")
         VID.sync_episode_renders(pid, ep, w.root, ctx.id)
