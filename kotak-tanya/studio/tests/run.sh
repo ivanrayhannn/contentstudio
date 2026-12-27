@@ -11,10 +11,11 @@ trap cleanup EXIT
 export KT_DATA="$TMP/data" STUDIO_AI=template STUDIO_YOUTUBE=fake STUDIO_CLAUDE=fake
 PORT=${PORT:-5199}
 
-if [ -n "${FULL:-}" ]; then echo "== backend ujung-ke-ujung (dengan render) =="; KT_DATA="$TMP/data-full" "$PY" "$KT/studio/tests/backend_test.py"; echo; fi
+if [ -n "${FULL:-}" ]; then echo "== backend ujung-ke-ujung (dengan render) =="; KT_DATA="$TMP/data-full" "$PY" "$KT/studio/tests/backend_test.py"; "$PY" "$KT/studio/tests/jobs_test.py" --render; echo; fi
 
 echo "== keamanan login & manage.py =="; "$PY" "$KT/studio/tests/security_test.py"; echo
 echo "== buat video dengan Claude =="; "$PY" "$KT/studio/tests/claude_test.py" 2>/dev/null; echo
+echo "== menu job =="; "$PY" "$KT/studio/tests/jobs_test.py"; echo
 
 # akun + proyek contoh berisi salinan ep01 (VO, envelopes, render yang ada ditautkan)
 SEED=$(cd "$KT/studio" && "$PY" demo.py)

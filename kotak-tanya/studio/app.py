@@ -11,13 +11,13 @@ from urllib.parse import quote
 from flask import Flask, jsonify, redirect, request, send_from_directory, abort, Response
 
 import db as DB, jobs as JOBS, tts
-import auth, story, editor, generate, publish, admin, claude_run  # noqa: F401  (generate menambah route ke editor.bp)
+import auth, story, editor, generate, publish, admin, claude_run, jobs_api  # noqa: F401  (generate menambah route ke editor.bp)
 from auth import current_user, page_login_required
 from workspace import STUDIO, KT
 
 app = Flask(__name__, static_folder=str(STUDIO / "static"), static_url_path="/static")
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
-app.register_blueprint(auth.bp); app.register_blueprint(story.bp); app.register_blueprint(editor.bp); app.register_blueprint(editor.files_bp); app.register_blueprint(publish.bp); app.register_blueprint(admin.bp); app.register_blueprint(claude_run.bp)
+app.register_blueprint(auth.bp); app.register_blueprint(story.bp); app.register_blueprint(editor.bp); app.register_blueprint(editor.files_bp); app.register_blueprint(publish.bp); app.register_blueprint(admin.bp); app.register_blueprint(claude_run.bp); app.register_blueprint(jobs_api.bp)
 
 if os.environ.get("STUDIO_TRUST_PROXY") == "1":   # di belakang Caddy/nginx: alamat klien & https dari X-Forwarded-*
     from werkzeug.middleware.proxy_fix import ProxyFix
@@ -45,6 +45,10 @@ def project_page(pid): editor.load_project(pid); return page("project.html", PID
 @page_login_required
 def editor_page(pid): editor.load_project(pid); return page("index.html", PID=pid)
 
+@app.get("/jobs")
+@page_login_required
+def jobs_page(): return page("jobs.html")
+
 @app.get("/admin")
 @page_login_required
 def admin_page():
@@ -63,7 +67,7 @@ def assets(p): return send_from_directory(KT / "assets", p)
 @app.get("/api/health")
 def health():
     """Dicek skrip VPS: aplikasi hidup, dan `busy` = ada job (render/unggah) yang tidak boleh terputus restart."""
-    with DB.session() as s: busy = s.query(DB.AiJob.id).filter(DB.AiJob.status.in_(("queued", "running")), DB.AiJob.job_type != "claude").first() is not None
+    with DB.session() as s: busy = s.query(DB.AiJob.id).filter(DB.AiJob.status.in_(DB.JOB_ACTIVE), DB.AiJob.job_type != "claude").first() is not None
     return jsonify({"ok": True, "busy": busy, "ai": __import__("ai").describe()["engine"], "youtube": publish.configured()})
 
 @app.errorhandler(tts.TTSError)

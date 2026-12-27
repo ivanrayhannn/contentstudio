@@ -28,7 +28,7 @@ function timelineDuration(ep) { try { return Number(JSON.parse(fs.readFileSync(p
     const fps = 30, start = Number(a4 || 0), end = Number(a5 || timelineDuration(ep) || 30); const n = Math.round((end - start) * fps);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', '-r', String(fps), arg], { stdio: ['pipe', 'inherit', 'inherit'] });
     const t0 = Date.now();
-    for (let i = 0; i < n; i++) { const buf = await grab(start + i / fps); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); if (i % 150 === 0) console.log(`frame ${i}/${n}  ${((Date.now() - t0) / 1000 / Math.max(1, i)).toFixed(2)} s/frame`); }
+    for (let i = 0; i < n; i++) { const buf = await grab(start + i / fps); if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r)); if (i % 30 === 0) console.log(`frame ${i}/${n}  ${((Date.now() - t0) / 1000 / Math.max(1, i)).toFixed(2)} s/frame`); }
     ff.stdin.end(); await new Promise((r) => ff.on('close', r)); console.log(`video done: ${n} frames in ${((Date.now() - t0) / 1000).toFixed(0)}s → ${arg}`);
   }
   await browser.close(); server.close();

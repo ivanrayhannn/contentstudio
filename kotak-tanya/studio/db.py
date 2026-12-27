@@ -157,7 +157,8 @@ class Scene(Base):
     status = Column(String, nullable=False, default="pending")  # pending | rendered | failed
 
 JOB_TYPES = ["storyline", "storyboard", "generate", "claude", "render", "mix", "import", "upload", "publish"]
-JOB_STATUSES = ["queued", "running", "done", "failed"]
+JOB_STATUSES = ["queued", "running", "paused", "done", "failed", "canceled"]
+JOB_ACTIVE = ("queued", "running", "paused")
 
 class AiJob(Base):
     __tablename__ = "ai_jobs"

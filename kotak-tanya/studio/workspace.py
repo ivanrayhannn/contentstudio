@@ -38,7 +38,7 @@ class Workspace:
     def ep_dir(self, ep): return self.root / ep
 
     def next_ep(self):
-        nums = [int(e[2:]) for e in self.episodes()]
+        nums = [int(p.name[2:]) for p in self.root.glob("ep[0-9][0-9]") if p.is_dir()]   # termasuk folder yang baru dipesan
         return f"ep{(max(nums) + 1) if nums else 1:02d}"
 
     def load_voices(self):

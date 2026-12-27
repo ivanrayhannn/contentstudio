@@ -57,5 +57,5 @@ def sync_episode_renders(project_id, ep, ws_root, job_id=None):
     for label, n in names.items():
         if (d / n).exists(): record_version(vid, label, d / n, job_id)
     for f in d.glob("*.mp4"):
-        if f.name not in names.values() and not f.name.endswith(("_silent.mp4", "_clean.mp4")): record_version(vid, "final", f, job_id)
+        if f.name not in names.values() and not f.name.endswith(("_silent.mp4", "_clean.mp4", ".part.mp4")): record_version(vid, "final", f, job_id)
     return vid

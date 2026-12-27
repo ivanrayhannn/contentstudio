@@ -6,7 +6,6 @@ mengambil bahan dari studio ini, menulis cerita + animasi, merender, lalu mengir
 API pengguna (admin):
   GET  /api/claude                         {configured, can_use}
   POST /api/p/<pid>/claude {mode}          mode: ide (cerita + video) | storyboard (video dari storyboard terbaru)
-  POST /api/claude/jobs/<jid>/cancel
   GET/PUT/DELETE /api/admin/claude         sambungan: Fire URL + token (token tak pernah dikirim balik), prompt untuk routine
   POST /api/admin/claude/test              sesi uji: hanya memastikan routine bisa menghubungi studio
 API untuk sesi Claude — Authorization: Bearer <token sekali pakai milik satu job>, tanpa akses ke data lain:
@@ -90,6 +89,8 @@ def _finish(jid, status, *, error=None, result=None):
         if result: j.result_json = DB.jdump({**DB.jload(j.result_json), **result})
         return True
 
+def cancel(jid): return _finish(jid, "canceled", error="Dibatalkan. Sesi Claude berhenti saat menghubungi studio lagi; untuk menghentikannya sekarang, tutup dari claude.ai/code.")
+
 def expire_stale():
     with DB.session() as s:
         ids = [r.job_id for r in s.scalars(select(DB.ClaudeRun).join(DB.AiJob, DB.AiJob.id == DB.ClaudeRun.job_id).where(DB.AiJob.status == "running", DB.ClaudeRun.touched_at < time.time() - STALE))]
@@ -118,18 +119,9 @@ def api_start(pid):
     if not configured(): return jsonify({"ok": False, "error": "Claude belum disambungkan. Buka Panel admin, bagian Claude."}), 400
     if mode == "ide" and len(idea) < 10: return jsonify({"ok": False, "error": "tulis ide ceritanya dulu (minimal 10 karakter)"}), 400
     if mode == "storyboard" and not (sb and sb["scenes"]): return jsonify({"ok": False, "error": "susun storyboard dulu"}), 400
-    if JOBS.active_for_project(pid): return jsonify({"ok": False, "error": "masih ada job berjalan untuk proyek ini"}), 409
+    if msg := JOBS.blocking(pid, ("claude", "storyline", "storyboard")): return jsonify({"ok": False, "error": msg}), 409   # render di server boleh bersamaan
     jid, err = _start(g.user.id, pid, mode)
     return (jsonify({"ok": False, "error": err}), 502) if err else jsonify({"ok": True, "job": jid})
-
-@bp.post("/api/claude/jobs/<jid>/cancel")
-@login_required
-def api_cancel(jid):
-    with DB.session() as s:
-        j = s.get(DB.AiJob, jid)
-        if not j or j.user_id != g.user.id or j.job_type != "claude": abort(404)
-    _finish(jid, "failed", error="Dibatalkan. Sesi Claude berhenti saat menghubungi studio lagi; untuk menghentikannya sekarang, tutup dari claude.ai/code.")
-    return jsonify({"ok": True})
 
 @bp.get("/api/admin/claude")
 @admin_required

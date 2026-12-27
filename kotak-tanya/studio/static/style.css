@@ -60,7 +60,7 @@ label.btn{display:inline-flex;margin:0;color:var(--ink);font-size:13px}label.btn
 
 /* ---- lencana ---- */
 .badge,.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;line-height:1.35;padding:2px 8px;border-radius:999px;background:var(--blue-bg);color:#33509f;white-space:nowrap}.badge .ic,.chip .ic{width:12px;height:12px}
-.badge.dim,.chip-silent{background:#e8edf8;color:var(--mut)}.badge.rec,.badge.completed,.chip-final{background:var(--green-bg);color:var(--green-tx)}.badge.warn,.badge.in_progress,.chip-mix,.chip-none{background:var(--amber-bg);color:var(--amber-tx)}.badge.ov{background:var(--violet-bg);color:var(--violet-tx)}.badge.run{background:var(--blue);color:#fff}
+.badge.dim,.chip-silent{background:#e8edf8;color:var(--mut)}.badge.rec,.badge.completed,.chip-final{background:var(--green-bg);color:var(--green-tx)}.badge.warn,.badge.in_progress,.chip-mix,.chip-none{background:var(--amber-bg);color:var(--amber-tx)}.badge.ov{background:var(--violet-bg);color:var(--violet-tx)}.badge.run{background:var(--blue);color:#fff}.badge.bad{background:#fde8e8;color:var(--red)}
 .dot{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--sp,var(--c-other));vertical-align:middle}
 .bima{--sp:var(--c-bima)}.luna{--sp:var(--c-luna)}.pakblok{--sp:var(--c-pakblok)}.jingle{--sp:var(--c-jingle)}.narator{--sp:var(--c-narator)}.other{--sp:var(--c-other)}
 .dirty{display:inline-flex;align-items:center;gap:6px;color:var(--amber-tx);font-size:12px;font-weight:500;white-space:nowrap}.dirty::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber)}
@@ -245,3 +245,9 @@ fieldset{border:0;margin:14px 0 0;padding:0 14px;background:#fff;border-radius:v
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 .setup{margin:0 0 14px;padding-left:20px;font-size:13px;line-height:1.6;max-width:78ch}.setup li{margin-bottom:10px}.setup textarea{width:100%;margin:6px 0;font:12px/1.55 var(--mono)}#formClaude .span{grid-column:1/-1;align-items:center}.jobacts{margin:8px 0 2px;align-items:center}
+/* menu job */
+.count{min-width:17px;padding:1px 5px;border-radius:999px;background:var(--blue);color:#fff;font-size:11px;font-weight:600;line-height:1.4;text-align:center}
+.joblist{display:grid;gap:10px}.job{background:#fff;border-radius:var(--r-card);padding:14px 18px;box-shadow:var(--sh-card);font-size:13px}.job-head{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap}.job-head b{font-size:14px;font-weight:600;overflow-wrap:anywhere}.job-head .pct{margin-left:auto;font:600 14px var(--mono)}
+.job .bar{height:6px;background:#dbe4f8;border-radius:3px;overflow:hidden;margin:10px 0 8px}.job .bar i{display:block;height:100%;background:var(--blue-grad);border-radius:3px;transition:width .3s}.job.paused .bar i,.jobbox.paused .bar i{background:var(--amber)}
+.job-meta{margin-top:6px;color:var(--mut);font-size:12px;overflow-wrap:anywhere}.job-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.job-foot button{background:var(--well);box-shadow:none}.job details{margin-top:8px;font-size:12px;color:var(--mut)}.job summary{cursor:pointer;width:max-content}.job pre{margin:8px 0 0;max-height:220px;overflow:auto;font:11px/1.6 var(--mono);background:var(--well);border-radius:10px;padding:10px 12px;color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.panel-head h2{margin:0}

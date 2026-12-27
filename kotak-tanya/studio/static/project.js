@@ -1,4 +1,4 @@
-import { $, $$, api, esc, toast, requireUser, userMenu, fmtDate, STAGES, stageIndex, pollJob } from './common.js';
+import { $, $$, api, esc, toast, requireUser, userMenu, fmtDate, STAGES, stageIndex, pollJob, countJobs, jobActive, jobButtons, bindJobButtons, JOB_TEXT } from './common.js';
 
 const PID = window.STUDIO_PID; const P = (p) => `/api/p/${PID}${p}`;
 const TONES = ['Santai', 'Hangat & nostalgia', 'Haru', 'Kocak', 'Inspiratif', 'Misteri', 'Dokumenter'];
@@ -26,21 +26,21 @@ function renderStepper() {
 
 // ---------- job box ----------
 async function watchJob(jid) {
-  polling = jid; const box = $('#jobBox'); box.hidden = false;
-  const j = await pollJob(jid, (j) => { const c = j.job_type === 'claude'; const head = c ? claudeInfo(j) : '';
-    box.innerHTML = `<b>${esc(j.name)}</b> · ${j.status === 'running' ? 'berjalan' : j.status === 'queued' ? 'antre' : j.status}${head}<div class="bar"><i style="width:${j.progress || 0}%"></i></div><pre>${esc((j.log || '').split('\n').slice(-6).join('\n'))}</pre>`; });
+  polling = jid; const box = $('#jobBox'); box.hidden = false; countJobs();
+  const j = await pollJob(jid, (j) => {
+    if (polling !== jid) return; const c = j.job_type === 'claude'; box.classList.toggle('paused', j.status === 'paused');
+    box.innerHTML = `<b>${esc(j.name)}</b> · ${JOB_TEXT[j.status]} · ${j.progress || 0}%<div class="bar"><i style="width:${j.progress || 0}%"></i></div>${jobActive(j) ? `<div class="row jobacts">${jobButtons(j)}${c ? claudeLink(j) : ''}<a href="/jobs">Semua job</a>${c ? '<span class="hint">Lebih lama dari Generate video. Halaman ini boleh ditutup.</span>' : ''}</div>` : ''}<pre>${esc((j.log || '').split('\n').slice(-6).join('\n'))}</pre>`;
+  });
+  countJobs();
+  if (polling !== jid) { toast(`${j.name}: ${JOB_TEXT[j.status]}`, 5000); await load(true); return j; }   // kotak status sedang dipakai job yang lebih baru
   polling = null;
-  if (j.status === 'failed') { toast('Gagal: ' + (j.error || j.name), 6000); box.innerHTML = `<b>${esc(j.name)}</b> · <span class="warn">gagal</span>: ${esc(j.error || '')}${j.job_type === 'claude' ? claudeLink(j) : ''}<pre>${esc((j.log || '').split('\n').slice(-12).join('\n'))}</pre>`; }
-  else { toast('Selesai: ' + j.name); box.hidden = true; }
+  if (j.status === 'done') { toast('Selesai: ' + j.name); box.hidden = true; }
+  else { toast(j.status === 'failed' ? 'Gagal: ' + (j.error || j.name) : 'Dibatalkan: ' + j.name, 6000); box.innerHTML = `<b>${esc(j.name)}</b> · <span class="warn">${JOB_TEXT[j.status]}</span>${j.status === 'canceled' && j.job_type !== 'claude' ? '' : `: ${esc(j.error || '')}`}${j.job_type === 'claude' ? claudeLink(j) : ''}<pre>${esc((j.log || '').split('\n').slice(-12).join('\n'))}</pre>`; }
   await load(); return j;
 }
+const confirmDlg = (title, text) => new Promise((res) => { $('#cfTitle').textContent = title; $('#cfText').textContent = text; const d = $('#dlgConfirm'); d.returnValue = ''; d.onclose = () => res(d.returnValue === 'ok'); d.showModal(); });
+bindJobButtons($('#jobBox'), confirmDlg);
 const claudeLink = (j) => (/^https:\/\/claude\.ai\//.test(j.result?.session_url || '') ? ` <a href="${esc(j.result.session_url)}" target="_blank" rel="noreferrer">Buka sesi Claude</a>` : '');
-const claudeInfo = (j) => (j.status !== 'running' ? '' : `<div class="row jobacts"><span class="hint">Lebih lama dari Generate video. Halaman ini boleh ditutup.</span>${claudeLink(j)}<button class="small danger" data-ccancel="${j.id}"><i class="ic ic-x"></i>Batalkan</button></div>`);
-$('#jobBox').addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-ccancel]'); if (!b) return;
-  if (!(await confirmDlg('Batalkan pembuatan video?', 'Studio berhenti menunggu hasilnya. Sesi Claude yang sudah terbuka akan berhenti sendiri saat menghubungi studio lagi.'))) return;
-  try { await api(`/api/claude/jobs/${b.dataset.ccancel}/cancel`, { method: 'POST' }); } catch (err) { toast(err.message, 5000); }
-});
 async function askClaude(mode, save) {
   if (!claude.configured) { if (await confirmDlg('Sambungkan Claude dulu', 'Claude belum tersambung ke studio ini. Buka panel admin untuk menyambungkannya sekali saja.')) location.href = '/admin#claude'; return; }
   try {
@@ -56,7 +56,6 @@ async function initClaude() {
   $('#btnClaudeIdea').onclick = () => askClaude('ide', saveIde); $('#btnClaudeBoard').onclick = () => askClaude('storyboard', saveStoryboard);
 }
 async function runJob(path, body) { const r = await api(P(path), { method: 'POST', body: JSON.stringify(body || {}) }); return watchJob(r.job); }
-const confirmDlg = (title, text) => new Promise((res) => { $('#cfTitle').textContent = title; $('#cfText').textContent = text; const d = $('#dlgConfirm'); d.onclose = () => res(d.returnValue === 'ok'); d.showModal(); });
 
 // ---------- 1. ide ----------
 function fillIde() { $('#fTitle').value = D.title; $('#fIdea').value = D.idea || ''; $('#fTone').value = D.tone; $('#fDur').value = D.target_duration; $('#fPlatform').value = D.platform; }

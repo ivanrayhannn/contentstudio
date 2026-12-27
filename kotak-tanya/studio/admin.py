@@ -23,7 +23,7 @@ def _counts(s, uid):
     vid = s.scalar(select(func.count()).select_from(DB.Video).join(DB.Project, DB.Video.project_id == DB.Project.id).where(DB.Project.user_id == uid))
     pub = s.scalar(select(func.count()).select_from(DB.Publication).where(DB.Publication.user_id == uid, DB.Publication.status == "done"))
     ses = s.scalar(select(func.count()).select_from(DB.LoginSession).where(DB.LoginSession.user_id == uid, DB.LoginSession.expires_at > time.time()))
-    jobs = s.scalar(select(func.count()).select_from(DB.AiJob).where(DB.AiJob.user_id == uid, DB.AiJob.status.in_(("queued", "running"))))
+    jobs = s.scalar(select(func.count()).select_from(DB.AiJob).where(DB.AiJob.user_id == uid, DB.AiJob.status.in_(DB.JOB_ACTIVE)))
     return {"projects": pr, "videos": vid, "published": pub, "sessions": ses, "active_jobs": jobs, "youtube": bool(s.get(DB.YoutubeAccount, uid))}
 
 def _user_row(s, u): return {**u.public(), **_counts(s, u.id)}
@@ -89,7 +89,7 @@ def users_delete(uid):
         u = s.get(DB.User, uid)
         if not u: abort(404)
         if u.is_admin and _last_admin(s, uid): return jsonify({"ok": False, "error": "tidak bisa menghapus admin terakhir"}), 400
-        if s.scalar(select(func.count()).select_from(DB.AiJob).where(DB.AiJob.user_id == uid, DB.AiJob.status.in_(("queued", "running")))): return jsonify({"ok": False, "error": "masih ada job berjalan milik user ini; tunggu selesai"}), 409
+        if s.scalar(select(func.count()).select_from(DB.AiJob).where(DB.AiJob.user_id == uid, DB.AiJob.status.in_(DB.JOB_ACTIVE))): return jsonify({"ok": False, "error": "masih ada job berjalan milik user ini; tunggu selesai"}), 409
         wsdirs = [DB.DATA / p.workspace for p in s.scalars(select(DB.Project).where(DB.Project.user_id == uid)) if p.workspace]
         for p in s.scalars(select(DB.Project).where(DB.Project.user_id == uid)): s.delete(p)
         s.execute(DB.LoginSession.__table__.delete().where(DB.LoginSession.user_id == uid))
