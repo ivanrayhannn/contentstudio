@@ -100,6 +100,9 @@ def patch_project(pid):
 @login_required
 def delete_project(pid):
     with DB.session() as s:
+        _project_or_404(s, pid)
+    for j in JOBS.active_for_project(pid): JOBS.cancel(j["id"])   # jangan biarkan render menulis ke folder yang dihapus
+    with DB.session() as s:
         p = _project_or_404(s, pid); wsdir = DB.DATA / p.workspace if p.workspace else None; s.delete(p)
     if wsdir and wsdir.exists() and wsdir.resolve().is_relative_to(DB.DATA.resolve()): remove_ws(wsdir)
     return jsonify({"ok": True})
@@ -185,10 +188,3 @@ def storyboard_put(pid):
     if not scenes: return jsonify({"ok": False, "error": "minimal satu adegan"}), 400
     _save_storyboard(pid, (cur or {}).get("storyline_id"), scenes, "manual")
     with DB.session() as s: return jsonify({"ok": True, "storyboard": _latest_storyboard(s, pid)})
-
-@bp.get("/api/jobs/<jid>")
-@login_required
-def job_status(jid):
-    j = JOBS.job_info(jid)
-    if not j or j["user_id"] != g.user.id: abort(404)
-    return jsonify(j)

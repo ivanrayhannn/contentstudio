@@ -45,6 +45,8 @@ Demo cepat dengan Episode 1 yang sudah ada: `KT_DATA=/tmp/kt studio/.venv/bin/py
 
 Token routine disimpan di database studio dan tidak pernah dikirim balik ke browser. Tiap permintaan membawa token sekali pakai yang hanya berlaku untuk satu job dan mati begitu job selesai, dibatalkan, atau 3 jam tanpa kabar. Bila kuota atau batas per jam habis, tombol memberi tahu; job tidak diulang otomatis. `STUDIO_CLAUDE=fake` = tiruan untuk uji.
 
+**Menu Job** (`/jobs`, `jobs.py` + `jobs_api.py`): semua pekerjaan latar milik pengguna dengan persen, baris log terakhir, dan riwayat. **Jeda** membekukan render di tempat dan memberi giliran ke job berikutnya; **Lanjutkan** meneruskan dari frame yang sama begitu jalurnya kosong; **Batalkan** mematikan prosesnya tanpa merusak video yang sudah jadi; **Hapus** hanya membuang catatan job yang sudah berakhir. Unggahan dan langkah AI berhenti di antara potongan kerja, jadi jedanya bisa terlambat beberapa detik. Video dari Claude dikerjakan di sesi Claude: bisa dibatalkan, tidak bisa dijeda. Job yang dijeda hilang bila server dimulai ulang, karena itu pembaruan otomatis VPS menunggu sampai tidak ada job aktif.
+
 **Video dari luar (Claude, dll.)**: kotak *Unggah MP4* di halaman proyek → disimpan sebagai versi `upload`, dan otomatis dibuat episode berlatar video (`studio/engine/video-scene.js`: frame diambil dari `source.webm`, audio asli jadi lapisan musik) sehingga bisa diberi VO/subtitle/SFX dan dirender ulang seperti episode 3D.
 
 **Keamanan login**: maksimal 5 percobaan password per email + alamat IP dan 30 per IP dalam 15 menit (429 + `Retry-After`), 10 pendaftaran per IP per jam; ganti password memutus sesi di perangkat lain; `?next=` hanya menuju halaman studio; cookie `Secure` di HTTPS. Hitungan disimpan di memori, jadi kembali nol saat server restart.
@@ -53,7 +55,7 @@ Token routine disimpan di database studio dan tidak pernah dikirim balik ke brow
 
 **Akun & sesi**: email + password (`werkzeug` hash), cookie `kt_sid` (tabel `sessions`, 30 hari), setiap proyek punya folder kerja sendiri `KT_DATA/ws/<proyek>/` (salinan `audio/`, `render.js`, `mix.js`; `lib/`, `assets/`, `node_modules/` di-symlink). Pengguna hanya melihat proyeknya sendiri; pengguna pertama = admin.
 
-**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `claude_run.py` (routine Claude Code) + `routine/` (panduan & alat sesi) · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3) · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `manage.py` perintah server · `build_static.py`.
+**Struktur kode** (`studio/`): `db.py` model & tabel · `auth.py` · `admin.py` · `claude_run.py` (routine Claude Code) + `routine/` (panduan & alat sesi) · `story.py` proyek/storyline/storyboard · `ai.py` Claude/template · `generate.py` + `engine/` · `editor.py` (API editor di bawah `/api/p/<proyek>/…`, berkas di `/p/<proyek>/…`) · `videos.py` · `publish.py` · `jobs.py` antrean (lane cpu=1, io=3), jeda/batal · `jobs_api.py` menu Job · `workspace.py` · `tts.py` · `episodes_io.py` · `demo.py` · `manage.py` perintah server · `build_static.py`.
 
 ## Editor suara & subtitle (`/p/<id>/edit`)
 Mengubah **baris suara (VO)** dan **subtitle per kata** sebuah episode tanpa menyentuh kode, lalu mix ulang audio dalam hitungan detik, atau render ulang penuh. Pratinjau subtitle memakai `lib/overlay.js` dan pratinjau mulut memakai `lib/avatar.js` — kode yang sama dengan render, jadi yang terlihat di studio = hasil render.
@@ -131,12 +133,13 @@ studio/tests/run.sh          # KEEP=1 simpan folder sementara; FULL=1 tambah uji
 Semua berjalan di folder data sementara (DB + workspace), proyek asli tidak tersentuh:
 - `tests/backend_test.py` (FULL=1 / langsung): daftar → login → proyek → storyline → storyboard → **generate video** (render pendek) → unggah MP4 jadi episode video → VO narator → publish tiruan (langsung & terjadwal) → panel admin (buat/nonaktif/reset/hapus akun, tutup pendaftaran) → hapus proyek. 48 pemeriksaan.
 - `tests/ui.test.mjs`: editor, 65 pemeriksaan (muat episode & waveform, pemilih episode, undo/redo, geser & stretch, batas kata, pratinjau mulut, provider TTS & kunci per user, override, rekaman batch, tambah/hapus/simpan, SRT, mix, ekspor → impor → episode baru → hapus → impor kembali).
-- `tests/pages.test.mjs`: login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard → unggah MP4 → editor → publish tiruan), isolasi antar pengguna, panel admin. 31 pemeriksaan.
+- `tests/pages.test.mjs`: login/daftar, Ruang Cerita, halaman proyek (ide → storyline → storyboard → unggah MP4 → editor → publish tiruan), isolasi antar pengguna, panel admin. 38 pemeriksaan.
+- `tests/jobs_test.py`: menu Job (jeda, lanjut, batal, hapus, izin), 22 pemeriksaan; `--render` (ikut FULL=1) mengulanginya pada render sungguhan, 9 pemeriksaan.
 - `tests/security_test.py`: pembatas login, cookie, OAuth, `manage.py`. 19 pemeriksaan.
 - `tests/static.test.mjs`: situs statis, 11 pemeriksaan.
 
 ## Endpoint
-Akun: `POST /api/auth/register|login|logout`, `GET /api/auth/me`. Proyek: `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/<id>`, `GET /api/projects/<id>/full`. Alur cerita: `POST /api/p/<id>/storyline/generate`, `PUT /api/p/<id>/storyline`, `POST /api/p/<id>/storyboard/generate`, `PUT /api/p/<id>/storyboard`, `POST /api/p/<id>/generate`, `GET /api/jobs/<job>`. Video: `GET /api/p/<id>/videos`, `POST /api/p/<id>/videos/upload`, `GET /p/<id>/file/<versi>`. YouTube: `GET /api/youtube/status|connect|callback`, `POST /api/youtube/disconnect`, `POST /api/p/<id>/publish`, `GET /api/p/<id>/publications`.
+Akun: `POST /api/auth/register|login|logout`, `GET /api/auth/me`. Proyek: `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/<id>`, `GET /api/projects/<id>/full`. Alur cerita: `POST /api/p/<id>/storyline/generate`, `PUT /api/p/<id>/storyline`, `POST /api/p/<id>/storyboard/generate`, `PUT /api/p/<id>/storyboard`, `POST /api/p/<id>/generate`, `GET /api/jobs[?count=1]`, `GET/DELETE /api/jobs/<job>`, `POST /api/jobs/<job>/pause|resume|cancel`, `DELETE /api/jobs` (hapus riwayat). Video: `GET /api/p/<id>/videos`, `POST /api/p/<id>/videos/upload`, `GET /p/<id>/file/<versi>`. YouTube: `GET /api/youtube/status|connect|callback`, `POST /api/youtube/disconnect`, `POST /api/p/<id>/publish`, `GET /api/p/<id>/publications`.
 
 Editor (semua di bawah `/api/p/<id>`):
 

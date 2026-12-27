@@ -4,7 +4,7 @@ Semua route ada di bawah /api/p/<pid>/... (API) dan /p/<pid>/... (berkas media),
 Pipeline render/mix (render.js, mix.js, audio/envelopes.js) tetap skrip produksi yang sama: studio hanya menulis
 epNN/timeline.json dan audio/vo/<id>.wav di workspace proyek, lalu memanggil skrip itu lewat antrean job.
 """
-import csv, io, json, re, shutil, subprocess, time, uuid, zipfile
+import csv, io, json, os, re, shutil, subprocess, time, uuid, zipfile
 from array import array
 from pathlib import Path
 from flask import Blueprint, g, jsonify, request, send_from_directory, abort, Response
@@ -153,7 +153,7 @@ def stretch_vo(vid, tempo):
 
 def build_envelopes(w: Workspace):
     """Level lip-sync & durasi tiap baris suara (audio/envelopes.json): dibaca render (mulut, waktu subtitle) dan mix (ducking)."""
-    subprocess.run(["node", "envelopes.js"], cwd=str(w.audio), check=True, capture_output=True, text=True)
+    JOBS.run(["node", "envelopes.js"], cwd=str(w.audio), check=True, capture_output=True, text=True)
 
 def do_mix(w: Workspace, ep, log=None):
     """envelopes (lip-sync) + mix audio + mux ke video terakhir yang ada. Berjalan di workspace `w` (bisa dari job)."""
@@ -161,7 +161,7 @@ def do_mix(w: Workspace, ep, log=None):
     build_envelopes(w)
     silent = d / f"{ep}_silent.mp4"
     if not silent.exists(): raise JOBS.JobError("belum ada render video (ep_silent.mp4). Jalankan Render dulu.")
-    r = subprocess.run(["node", "mix.js", ep, str(silent), str(out)], cwd=str(w.root), capture_output=True, text=True)
+    r = JOBS.run(["node", "mix.js", ep, str(silent), str(out)], cwd=str(w.root), capture_output=True, text=True)
     if r.returncode != 0: raise JOBS.JobError((r.stderr or r.stdout)[-2000:])
     clean = d / f"{ep}_clean.mp4"
     if clean.exists():
@@ -434,19 +434,28 @@ def api_tmp(name): return send_from_directory(ws().uploads, name, max_age=0)
 
 
 # ---------- API: mix & render (job latar) ----------
+def render_video(w: Workspace, ep, out, dur, ctx, start, span, clean=False):
+    """render.js → `out`. Ditulis ke berkas sementara dulu, supaya render yang gagal atau dibatalkan tidak merusak video sebelumnya."""
+    tmp = out.with_name(f"{out.stem}.part.mp4"); cmd = ["node", "render.js", "video", ep, str(tmp), "0", str(dur)] + (["--clean"] if clean else [])
+    ctx.log("$ " + " ".join(cmd)); p = None
+    try:
+        p = JOBS.popen(cmd, late=True, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in p.stdout:
+            m = re.match(r"frame (\d+)/(\d+)", line)
+            if m: JOBS.can_stop(); ctx.progress(start + span * int(m.group(1)) / max(1, int(m.group(2))))
+            ctx.log(line)
+        if p.wait(): raise JOBS.JobError(f"render gagal (exit {p.returncode}) — lihat log")
+        JOBS.checkpoint(); os.replace(tmp, out)
+    finally:
+        if p: JOBS.end(p)
+        tmp.unlink(missing_ok=True)
+
 def _render_job(w: Workspace, ep, kind, pid, label_final):
     def run(ctx):
         d = w.ep_dir(ep); out = d / (f"{ep}_clean.mp4" if kind == "clean" else f"{ep}_silent.mp4")
-        tl = json.loads((d / "timeline.json").read_text()); dur = tl.get("duration", 30); total = int(dur * FPS)
-        cmd = ["node", "render.js", "video", ep, str(out), "0", str(dur)] + (["--clean"] if kind == "clean" else [])
+        tl = json.loads((d / "timeline.json").read_text()); dur = tl.get("duration", 30)
         build_envelopes(w)  # sebelum render: episode impor belum punya berkasnya, dan suara yang baru diganti harus ikut terbaca
-        ctx.log("$ " + " ".join(cmd))
-        p = subprocess.Popen(cmd, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        for line in p.stdout:
-            ctx.log(line); m = re.match(r"frame (\d+)/(\d+)", line)
-            if m: ctx.progress(5 + 80 * int(m.group(1)) / max(1, int(m.group(2)) or total))
-        p.wait()
-        if p.returncode != 0: raise JOBS.JobError(f"render gagal (exit {p.returncode}) — lihat log")
+        render_video(w, ep, out, dur, ctx, 5, 80, clean=kind == "clean")
         ctx.progress(88)
         if kind == "clean" and not (d / f"{ep}_silent.mp4").exists(): ctx.log("mix dilewati: belum ada render final")
         else: ctx.log(do_mix(w, ep))

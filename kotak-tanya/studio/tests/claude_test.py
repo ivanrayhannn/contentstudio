@@ -63,7 +63,7 @@ def buang(x):
     with DB.session() as s: s.delete(s.get(DB.AiJob, x))
 with DB.session() as s: s.get(DB.AiJob, jid).status = "failed"
 x = tanam("generate"); r = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}); check("render yang sedang berjalan tidak menghalangi Claude", r.status_code == 200, r.data); jid2 = r.get_json()["job"]; buang(x)
-a.post(f"/api/claude/jobs/{jid2}/cancel"); x = tanam("storyline"); r = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}); check("storyline yang sedang disusun ditunggu dulu", r.status_code == 409 and "uji storyline" in r.get_json()["error"] and "40%" in r.get_json()["error"], r.data); buang(x)
+a.post(f"/api/jobs/{jid2}/cancel"); x = tanam("storyline"); r = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}); check("storyline yang sedang disusun ditunggu dulu", r.status_code == 409 and "uji storyline" in r.get_json()["error"] and "40%" in r.get_json()["error"], r.data); buang(x)
 with DB.session() as s: s.get(DB.AiJob, jid).status = "running"
 w = CR.Workspace(DB.DATA / "ws" / pid); w.ep_dir("ep01").mkdir(); check("nomor episode yang dipesan job antre tidak dipakai video lain", w.next_ep() == "ep02")
 check("tanpa token / token salah → 404, termasuk lewat cookie admin", run(jid, method="get").status_code == 404 and run(jid, method="get", token="salah").status_code == 404 and a.get(f"/api/claude/run/{jid}").status_code == 404)
@@ -74,8 +74,8 @@ check("server dimulai ulang: job Claude tetap berjalan dan tidak menahan pembaru
 check("suara: teks kosong/terlalu panjang/tokoh asing ditolak", all(run(jid, "/tts", token=T, json=x).status_code == 400 for x in ({"speaker": "bima", "text": ""}, {"speaker": "bima", "text": "x" * 301}, {"speaker": "../x", "text": "halo"})))
 with DB.session() as s: s.get(DB.ClaudeRun, jid).tts_used = CR.MAX_TTS
 check("suara: ada batas per job", run(jid, "/tts", token=T, json={"speaker": "bima", "text": "halo"}).status_code == 429)
-check("orang lain tidak bisa membatalkan", b.post(f"/api/claude/jobs/{jid}/cancel").status_code == 404)
-a.post(f"/api/claude/jobs/{jid}/cancel"); check("dibatalkan → token mati (410)", job(jid)["status"] == "failed" and run(jid, method="get", token=T).status_code == 410 and run(jid, "/result", token=T).status_code == 410)
+check("orang lain tidak bisa membatalkan", b.post(f"/api/jobs/{jid}/cancel").status_code == 404)
+a.post(f"/api/jobs/{jid}/cancel"); check("dibatalkan → token mati (410)", job(jid)["status"] == "canceled" and run(jid, method="get", token=T).status_code == 410 and run(jid, "/result", token=T).status_code == 410)
 jid = a.post(f"/api/p/{pid}/claude", json={"mode": "ide"}).get_json()["job"]
 with DB.session() as s: s.get(DB.ClaudeRun, jid).touched_at = time.time() - CR.STALE - 5
 CR.expire_stale(); check("tanpa kabar 3 jam → gagal dengan penjelasan", job(jid)["status"] == "failed" and "3 jam" in job(jid)["error"])

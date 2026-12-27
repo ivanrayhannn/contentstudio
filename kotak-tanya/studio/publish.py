@@ -123,6 +123,11 @@ def upload_video(token, path, meta, ctx):
             sent = end + 1; ctx.progress(10 + 85 * sent / size)
     raise JOBS.JobError("unggahan selesai tanpa jawaban id video")
 
+def _pub_failed(pub_id, why):
+    with DB.session() as s:
+        p = s.get(DB.Publication, pub_id)
+        if p and p.status in ("queued", "uploading"): p.status = "failed"; p.error = why; p.updated_at = DB.now()
+
 def publish_job(pub_id, user_id):
     def run(ctx):
         with DB.session() as s:
@@ -167,7 +172,7 @@ def publish_create(pid):
         if "made_for_kids" in j: pr.settings_json = DB.jdump({**DB.jload(pr.settings_json), "made_for_kids": bool(j["made_for_kids"])})
         pub = DB.Publication(project_id=pid, user_id=g.user.id, version_id=vv.id, title=title, description=(j.get("description") or "")[:5000], tags_json=DB.jdump(tags), privacy=privacy, publish_at=publish_at)
         s.add(pub); s.flush(); pub_id = pub.id
-    jid = JOBS.enqueue(g.user.id, pid, "publish", f"unggah ke YouTube: {title}", publish_job(pub_id, g.user.id), lane="io")
+    jid = JOBS.enqueue(g.user.id, pid, "publish", f"unggah ke YouTube: {title}", publish_job(pub_id, g.user.id), lane="io", on_abort=lambda why: _pub_failed(pub_id, why))
     with DB.session() as s: s.get(DB.Publication, pub_id).job_id = jid
     return jsonify({"ok": True, "publication_id": pub_id, "job": jid})
 
@@ -187,7 +192,8 @@ def publication_retry(pid, pub_id):
         if not p or p.project_id != pid or p.user_id != g.user.id: abort(404)
         if p.status not in ("failed", "queued"): return jsonify({"ok": False, "error": "hanya publikasi gagal yang bisa diulang"}), 400
         p.status = "queued"; p.error = None; title = p.title
-    jid = JOBS.enqueue(g.user.id, pid, "publish", f"unggah ulang ke YouTube: {title}", publish_job(pub_id, g.user.id), lane="io")
+    jid = JOBS.enqueue(g.user.id, pid, "publish", f"unggah ulang ke YouTube: {title}", publish_job(pub_id, g.user.id), lane="io", on_abort=lambda why: _pub_failed(pub_id, why))
+    with DB.session() as s: s.get(DB.Publication, pub_id).job_id = jid
     return jsonify({"ok": True, "job": jid})
 
 @bp.delete("/api/p/<pid>/publications/<pub_id>")
@@ -208,7 +214,7 @@ def _scheduler():
             with DB.session() as s:
                 for p in s.query(DB.Publication).filter(DB.Publication.status == "uploading"):
                     j = s.get(DB.AiJob, p.job_id) if p.job_id else None
-                    if not j or j.status == "failed": p.status = "failed"; p.error = (j.error if j else None) or "job terputus"; p.updated_at = DB.now()
+                    if not j or j.status in ("failed", "canceled"): p.status = "failed"; p.error = (j.error if j else None) or "job terputus"; p.updated_at = DB.now()
         except Exception:
             pass
 
@@ -222,5 +228,5 @@ def publication_get(pid, pub_id):
         p = s.get(DB.Publication, pub_id)
         if not p or p.project_id != pid or p.user_id != g.user.id: abort(404)
         j = s.get(DB.AiJob, p.job_id) if p.job_id else None
-        if j and j.status == "failed" and p.status in ("queued", "uploading"): p.status = "failed"; p.error = j.error; p.updated_at = DB.now()
+        if j and j.status in ("failed", "canceled") and p.status in ("queued", "uploading"): p.status = "failed"; p.error = j.error; p.updated_at = DB.now()
         d = p.to_dict(); d["job"] = j.to_dict(exclude=("log",)) if j else None; return jsonify(d)

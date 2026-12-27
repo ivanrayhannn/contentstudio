@@ -12,7 +12,7 @@ from flask import g, jsonify, request, abort
 from sqlalchemy import select, desc
 
 import db as DB, jobs as JOBS, tts, videos as VID
-from editor import bp, ws, load_project, synth_to_vo, build_envelopes, do_mix, ffprobe_dur, normalize_wav, safe_id, episode_info, media_for, touch_project, FPS, _analysis_cache
+from editor import bp, ws, load_project, synth_to_vo, build_envelopes, do_mix, render_video, ffprobe_dur, normalize_wav, safe_id, episode_info, media_for, touch_project, FPS, _analysis_cache
 from workspace import Workspace, STUDIO, KT
 
 ENGINE = STUDIO / "engine"
@@ -131,13 +131,7 @@ def generate_job(pid, uid, w: Workspace, project, sb, ep):
             try: return synth_to_vo(w, text, prof, out)
             except tts.TTSError as e: ctx.log(f"TTS {out.stem} gagal ({e}) → espeak"); return synth_to_vo(w, text, prof, out, "espeak")
         tl, _ = build_episode(w, ep, title, scenes, say=say, target=project["target_duration"], log=ctx.log, progress=ctx.progress, storyboard=sb); duration = tl["duration"]
-        out = d / f"{ep}_silent.mp4"; cmd = ["node", "render.js", "video", ep, str(out), "0", str(duration)]; ctx.log("$ " + " ".join(cmd))
-        p = subprocess.Popen(cmd, cwd=str(w.root), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        for line in p.stdout:
-            ctx.log(line); m = re.match(r"frame (\d+)/(\d+)", line)
-            if m: ctx.progress(22 + 68 * int(m.group(1)) / max(1, int(m.group(2))))
-        p.wait()
-        if p.returncode != 0: raise JOBS.JobError(f"render gagal (exit {p.returncode}) — lihat log")
+        out = d / f"{ep}_silent.mp4"; render_video(w, ep, out, duration, ctx, 22, 68)
         ctx.progress(92); ctx.log(do_mix(w, ep)); shutil.copy(d / f"{ep}_studio_mix.mp4", d / f"{ep}_final.mp4")
         vid = VID.get_or_create(pid, source="generated", ep=ep, title=title, storyboard_id=sb["id"]); VID.sync_episode_renders(pid, ep, w.root, ctx.id)
         with DB.session() as s:
@@ -161,7 +155,7 @@ def api_generate():
     if msg := JOBS.blocking(pid, [t for t in DB.JOB_TYPES if t != "claude"]): return jsonify({"ok": False, "error": msg}), 409
     ep = j.get("ep") if w.has_episode(j.get("ep") or "") else w.next_ep()
     w.ep_dir(ep).mkdir(exist_ok=True)   # pesan nomornya sekarang: video dari Claude bisa tiba selama job ini antre
-    jid = JOBS.enqueue(g.user.id, pid, "generate", f"generate video {ep} (storyboard v{sbd['version']})", generate_job(pid, g.user.id, w, g.project, sbd, ep), lane="cpu")
+    jid = JOBS.enqueue(g.user.id, pid, "generate", f"generate video {ep} (storyboard v{sbd['version']})", generate_job(pid, g.user.id, w, g.project, sbd, ep), lane="cpu", on_abort=lambda _: next(w.ep_dir(ep).iterdir(), None) or w.ep_dir(ep).rmdir())
     touch_project("video"); return jsonify({"ok": True, "job": jid, "ep": ep})
 
 # ---------- video unggahan → episode berlatar video ----------
@@ -169,7 +163,7 @@ def create_video_episode(w: Workspace, ep, source: Path, title, ctx=None):
     d = w.ep_dir(ep); d.mkdir(exist_ok=True); log = ctx.log if ctx else (lambda *_: None)
     dur = ffprobe_dur(source) or 10
     log("transcode ke WebM (VP9) supaya bisa dibaca Chromium headless …")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-vf", "scale='if(gt(a,9/16),-2,720)':'if(gt(a,9/16),1280,-2)'", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-row-mt", "1", "-an", str(d / "source.webm")], check=True)
+    JOBS.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source), "-vf", "scale='if(gt(a,9/16),-2,720)':'if(gt(a,9/16),1280,-2)'", "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "32", "-row-mt", "1", "-an", str(d / "source.webm")], check=True)
     if ctx: ctx.progress(70)
     has_audio = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(source)], capture_output=True, text=True).stdout.strip() != ""
     music = []
@@ -201,7 +195,10 @@ def api_video_upload():
         def run(ctx):
             ctx.log(f"episode {ep} dari {dest.name} ({info['duration']} dtk)"); create_video_episode(w, ep, dest, title, ctx)
             VID.sync_episode_renders(pid, ep, w.root, ctx.id); return {"ep": ep}
-        jid = JOBS.enqueue(g.user.id, pid, "upload", f"siapkan episode dari video {title}", run, lane="cpu")
+        def urung(_):   # videonya tetap tersimpan, hanya episodenya yang tidak jadi
+            with DB.session() as s:
+                if v := s.get(DB.Video, vid): v.ep = ""
+        jid = JOBS.enqueue(g.user.id, pid, "upload", f"siapkan episode dari video {title}", run, lane="cpu", on_abort=urung)
     else: jid = None
     touch_project("video")
     return jsonify({"ok": True, "video_id": vid, "ep": ep, "job": jid, **info})

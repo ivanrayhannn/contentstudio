@@ -17,6 +17,7 @@ SHARED = ["render.js", "mix.js", "audio/envelopes.js", "audio/synth.js", "audio/
 SHARED_DIRS = ["lib"]
 AUDIO_EXT = (".wav", ".mp3", ".m4a", ".ogg", ".flac")
 SKIP_IN_EP = ("backups/", "qc/seq/", "mix.m4a", "render.log", ".DS_Store")
+PART = ".part.mp4"   # render yang belum selesai
 
 
 def _sha(b): return hashlib.sha1(b).hexdigest()[:12]
@@ -48,7 +49,7 @@ def export_zip(root, ep, title, include_lib=True, include_renders=False):
         if not f.is_file(): continue
         rel = f.relative_to(root).as_posix(); inner = f.relative_to(d).as_posix()
         if any(inner.startswith(s) or inner == s for s in SKIP_IN_EP): continue
-        if f.suffix in (".mp4", ".m4a") and not include_renders: continue
+        if f.name.endswith(PART) or (f.suffix in (".mp4", ".m4a") and not include_renders): continue
         z.write(f, rel); files.append(rel)
     for vid in vo_ids:
         f = root / "audio" / "vo" / f"{vid}.wav"
