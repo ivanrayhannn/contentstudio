@@ -18,7 +18,7 @@ p.on('dialog', (d) => d.accept());
 p.on('response', (r) => { if (r.status() === 404) errs.push(`404 ${r.url().replace(BASE, '')} (setelah: ${lastCheck})`); });
 const S = () => p.evaluate(() => { const s = window.__studio.S; return { ep: s.ep, sel: s.sel, dirty: s.dirty, vo: s.tl.vo.map((v) => ({ id: v.id, t: v.t, dur: v.dur, text: v.text, words: v.words, stretch: v.stretch || null, src: v.src || null, voice: v.voice || null })), sfx: s.tl.sfx.length, canUndo: window.__studio.H.canUndo, canRedo: window.__studio.H.canRedo }; });
 const line = async (id) => (await S()).vo.find((v) => v.id === id);
-const box = async (sel) => await p.locator(sel).boundingBox();
+const box = async (sel) => { for (let i = 0; i < 50; i++) { const r = await p.locator(sel).boundingBox(); if (r) return r; await p.waitForTimeout(100); } throw new Error('tidak terlihat: ' + sel); };   // blok bisa sedang digambar ulang
 const drag = async (x0, y0, x1, y1, steps = 12) => { await p.mouse.move(x0, y0); await p.mouse.down(); for (let i = 1; i <= steps; i++) await p.mouse.move(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps); await p.mouse.up(); };
 const settle = (ms = 250) => p.waitForTimeout(ms);
 
@@ -89,7 +89,7 @@ try {
   // 9. profil suara: provider per pembicara
   await p.click('.tabs nav button[data-tab="voices"]'); await settle();
   check('5 profil pembicara (Bima, Luna, Pak Blok, Kwek-jingle, Narator) dengan pemilih mesin', (await p.locator('#voices .vp').count()) === 5 && (await p.locator('#voices .vp .prov-sel').count()) === 5);
-  check('status mesin tampil (espeak tersedia)', (await p.locator('#provStatus .chip').count()) === 4 && (await p.locator('#provStatus').textContent()).includes('● espeak'));
+  check('pilihan mesin menandai yang belum tersedia (espeak tersedia)', (await p.locator('.vp[data-k="luna"] .prov-sel option').count()) === 4 && (await p.locator('.vp[data-k="luna"] .prov-sel option[value=espeak]:not(.off)').count()) === 1);
   await p.selectOption('.vp[data-k="luna"] .prov-sel', 'edge'); await settle();
   check('ganti mesin Luna → Edge memunculkan pilihan suara id-ID', (await p.locator('.vp[data-k="luna"] [data-prov="edge"][data-f="voice"] option').count()) >= 2 && (await p.locator('.vp[data-k="luna"] [data-prov="edge"][data-f="voice"]').inputValue()).startsWith('id-ID'));
   await p.selectOption('.vp[data-k="pakblok"] .prov-sel', 'recording'); await settle();
@@ -120,7 +120,7 @@ try {
   check('naskah .txt/.csv tersedia', (await p.getAttribute('#lnkScriptTxt', 'href')) === `/api/p/${PID}/ep/ep01/script.txt` && (await (await fetch(BASE + '/api/ep/ep01/script.csv')).text()).includes('05_luna_coba.wav'));
   if (TMP) {
     const src = path.join(TMP, 'audio', 'vo', '02_jingle.wav'); const rec = path.join(TMP, '05.wav'); fs.copyFileSync(src, rec);
-    await p.setInputFiles('#batchFiles', rec); await p.waitForFunction(() => document.querySelector('#batchResult')?.textContent.includes('dipasang'), null, { timeout: 30000 });
+    await p.setInputFiles('#batchFiles', rec); if (await p.evaluate(() => window.__studio.S.dirty)) await p.click('#dlgConfirm button[value=ok]'); await p.waitForFunction(() => document.querySelector('#batchResult')?.textContent.includes('dipasang'), null, { timeout: 30000 });
     await p.waitForFunction(() => window.__studio.S.tl.vo.find((v) => v.id === '05_luna_coba')?.src === 'recording' && document.querySelector('#laneVo .vo[data-id="05_luna_coba"].rec'), null, { timeout: 15000 }).catch(() => {}); await settle(300);
     const br = await p.locator('#batchResult').textContent(); check('unggah "05.wav" dikenali sebagai 05_luna_coba', br.includes('05_luna_coba') && (await line('05_luna_coba')).src === 'recording', br.trim().slice(0, 160) + ' | src=' + (await line('05_luna_coba')).src);
     check('blok rekaman ditandai di timeline', await p.locator('#laneVo .vo[data-id="05_luna_coba"].rec').count() === 1);
@@ -137,7 +137,7 @@ try {
 
   // 13. mix (hanya bila render diam tersedia)
   const hasSilent = (await (await fetch(BASE + '/api/episodes')).json())[0].has.silent;
-  if (hasSilent) { await p.click('#btnMix'); await p.waitForFunction(() => document.querySelector('#toast').textContent.includes('Mix selesai') || document.querySelector('#toast').textContent.includes('gagal'), null, { timeout: 120000 }); check('Mix ulang berhasil → video studio_mix', (await p.locator('#toast').textContent()).includes('Mix selesai') && (await p.locator('#srcSel option').allTextContents()).some((t) => t.includes('Mix studio'))); }
+  if (hasSilent) { await p.click('[popovertarget=mMore]'); await p.click('#btnMix'); await p.waitForFunction(() => document.querySelector('#toast').textContent.includes('Mix selesai') || document.querySelector('#toast').textContent.includes('gagal'), null, { timeout: 120000 }); check('pasang audio ke video berhasil → video studio_mix', (await p.locator('#toast').textContent()).includes('Mix selesai') && (await p.locator('#srcSel option').allTextContents()).some((t) => t.includes('Video dengan audio'))); }
   else results.push('⏭ Mix dilewati (belum ada ep01_silent.mp4)');
 
   // 14. kelola episode: ekspor → impor (nomor baru) → episode baru → hapus → keadaan kosong → impor kembali
@@ -160,12 +160,12 @@ try {
     check('dialog episode baru: nomor bebas berikutnya 3, template ep02 terpilih', (await p.inputValue('#newNum')) === '3' && (await p.inputValue('#newTemplate')) === 'ep02');
     await p.fill('#newTitle', 'Episode Uji Baru'); await p.click('#newGo'); await p.waitForFunction(() => window.__studio.S.ep === 'ep03', null, { timeout: 20000 }); await settle(300);
     check('ep03 dibuat dari template: timeline kosong, scene.js & index.html disalin dengan rujukan ep03', (await S()).vo.length === 0 && fs.existsSync(path.join(TMP, 'ep03', 'scene.js')) && fs.readFileSync(path.join(TMP, 'ep03', 'index.html'), 'utf8').includes('/ep03/') && (await p.locator('#epBtn').textContent()).includes('Episode Uji Baru'));
-    await p.click('#epBtn'); await p.click('#epMenu [data-del="ep03"]'); await p.waitForFunction(() => window.__studio.picker.list.length === 2 && window.__studio.S.ep !== 'ep03' && window.__studio.S.tl, null, { timeout: 20000 }); await settle(300);
+    await p.click('#epBtn'); await p.click('#epMenu [data-del="ep03"]'); await p.click('#dlgConfirm button[value=ok]'); await p.waitForFunction(() => window.__studio.picker.list.length === 2 && window.__studio.S.ep !== 'ep03' && window.__studio.S.tl, null, { timeout: 20000 }); await settle(300);
     check('hapus ep03 → kembali ke episode lain, folder terhapus', !fs.existsSync(path.join(TMP, 'ep03')) && ['ep01', 'ep02'].includes((await S()).ep));
-    for (const ep of ['ep02', 'ep01']) { await p.evaluate((e) => window.__studio.manage.remove(e, ''), ep); await p.waitForFunction((n) => window.__studio.picker.list.length === n, ep === 'ep02' ? 1 : 0, { timeout: 20000 }); }
+    for (const ep of ['ep02', 'ep01']) { await p.evaluate((e) => { window.__studio.manage.remove(e, ''); }, ep); await p.click('#dlgConfirm button[value=ok]'); await p.waitForFunction((n) => window.__studio.picker.list.length === n, ep === 'ep02' ? 1 : 0, { timeout: 20000 }); }
     await settle(400); check('tanpa episode → tampilan awal (impor / episode baru)', (await p.locator('#emptyState').isVisible()) && (await p.locator('#epBtn').textContent()).includes('Belum ada'));
     await p.click('#emptyImport'); await p.setInputFiles('#impZip', zipPath); await p.waitForFunction(() => !document.querySelector('#impStep2').hidden, null, { timeout: 60000 }); await settle(200);
-    check('impor ulang ke proyek kosong: status baru (tanpa konflik)', (await p.locator('#impEpisodes .badge.rec').count()) === 1);
+    check('impor ulang ke proyek kosong: status baru (tanpa konflik)', (await p.locator('#impEpisodes .badge.good').count()) === 1);
     await p.click('#impGo'); await p.waitForFunction(() => !document.querySelector('#impStep3').hidden, null, { timeout: 60000 }); await p.click('#impOpen');
     await p.waitForFunction((n) => window.__studio.S.ep === 'ep01' && window.__studio.S.tl?.vo.length === n, nLines, { timeout: 20000 }); await settle(500);
     s = await S(); check('ep01 kembali dari paket dengan id VO asli', s.vo[0].id === '01_bima_kenapa' && !(await p.locator('#emptyState').isVisible()), JSON.stringify([s.ep, s.vo.map((v) => v.id), await p.locator('#emptyState').isVisible()]));

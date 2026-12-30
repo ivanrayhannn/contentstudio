@@ -192,7 +192,7 @@ def synth_elevenlabs(text, prm, out_wav):
 
 # ---------- provider: rekaman ----------
 def synth_recording(text, prm, out_wav):
-    raise TTSError("Pembicara ini memakai rekaman manusia — tidak ada TTS. Unggah rekaman untuk baris ini atau pakai Rekaman batch.")
+    raise TTSError("Pembicara ini memakai rekaman manusia — tidak ada TTS. Unggah rekaman untuk baris ini atau sekaligus di tab Rekaman.")
 
 
 # ---------- umum ----------

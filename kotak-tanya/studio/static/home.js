@@ -1,25 +1,22 @@
-import { $, $$, api, esc, toast, requireUser, userMenu, fmtDate, STAGES, stageIndex } from './common.js';
+import { $, $$, api, ask, cap, esc, toast, requireUser, userMenu, fmtDate, STAGES, stageIndex } from './common.js';
 
 const TONES = ['Santai', 'Hangat & nostalgia', 'Haru', 'Kocak', 'Inspiratif', 'Misteri', 'Dokumenter'];
 const user = await requireUser(); userMenu(user);
 $('#newTone').innerHTML = TONES.map((t) => `<option>${t}</option>`).join('');
 
 async function load() {
-  const [list, ai] = await Promise.all([api('/api/projects'), api('/api/ai')]);
-  $('#aiNote').hidden = ai.engine === 'claude'; $('#aiNote').textContent = ai.engine === 'claude' ? '' : `Mesin AI: template (tanpa Claude). ${ai.note} — storyline & storyboard tetap bisa disusun dan disunting manual.`;
-  $('#emptyHome').hidden = list.length > 0; $('#projects').innerHTML = list.map(card).join('');
-  $$('[data-open]').forEach((el) => (el.onclick = () => (location.href = `/p/${el.dataset.open}`)));
-  $$('[data-del]').forEach((b) => (b.onclick = async (e) => { e.stopPropagation(); if (!confirm('Hapus proyek ini beserta semua video & ruang kerjanya?')) return; await api(`/api/projects/${b.dataset.del}`, { method: 'DELETE' }); toast('Proyek dihapus'); load(); }));
+  const list = await api('/api/projects');
+  $('#emptyHome').hidden = list.length > 0; $('#btnNew').hidden = !list.length; $('#projects').innerHTML = list.map(card).join('');
+  $$('[data-del]').forEach((b) => (b.onclick = async () => { const p = list.find((x) => x.id === b.dataset.del); if (!(await ask(`Hapus "${p.title}"?`, 'Semua video dan berkas proyek ini ikut terhapus. Tidak bisa dibatalkan.', { ok: 'Hapus proyek', danger: true }))) return; await api(`/api/projects/${p.id}`, { method: 'DELETE' }); toast('Proyek dihapus'); load(); }));
 }
 function card(p) {
-  const si = stageIndex(p.stage); const busy = p.jobs?.length ? `<span class="badge run"><i class="ic ic-wait"></i>${esc(p.jobs[0].name)}</span>` : '';
-  const steps = STAGES.map(([k, l], i) => `<span class="step ${i < si ? 'done' : i === si ? 'cur' : ''}">${l}</span>`).join('');
-  return `<article class="card" data-open="${p.id}">
-    <div class="card-head"><h3>${esc(p.title)}</h3><button class="small icon danger" data-del="${p.id}" title="Hapus proyek" aria-label="Hapus proyek"><i class="ic ic-trash"></i></button></div>
-    <p class="idea">${esc(p.idea || '(ide belum ditulis)')}</p>
-    <div class="steps">${steps}</div>
-    <div class="meta"><span>${esc(p.tone)} · ${p.target_duration} dtk · ${esc(p.platform)}</span>${busy}<span class="badge ${p.status}">${{ draft: 'draf', in_progress: 'berjalan', completed: 'selesai' }[p.status] || p.status}</span></div>
-    <div class="meta sub">${p.storyline ? `storyline v${p.storyline.version}` : 'belum ada storyline'} · ${p.storyboard ? `${p.storyboard.scenes} adegan` : 'belum ada storyboard'} · ${p.videos} video · ${p.published} terbit · diubah ${fmtDate(p.updated_at)}</div>
+  const si = stageIndex(p.stage), done = p.status === 'completed'; const job = p.jobs?.[0];
+  const count = [p.videos && `${p.videos} video`, p.published && `${p.published} terbit`].filter(Boolean).join(' · ');
+  return `<article class="card">
+    <h2><a href="/p/${p.id}">${esc(p.title)}</a></h2><button class="small icon ghost del" data-del="${p.id}" title="Hapus proyek" aria-label="Hapus proyek ${esc(p.title)}"><i class="ic ic-trash"></i></button>
+    <p class="idea">${esc(p.idea || 'Ide belum ditulis')}</p>
+    <div class="steps" aria-hidden="true">${STAGES.map((_, i) => `<i class="${done || i <= si ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="meta">${job ? `<span class="badge run">${esc(cap(job.name))}</span>` : `<span class="now">${done ? 'Selesai' : STAGES[si][1]}</span>`}<span class="sub">${count || fmtDate(p.updated_at)}</span></div>
   </article>`;
 }
 const openNew = () => { $('#formNew').reset(); $('#dlgNew').showModal(); $('#newTitle').focus(); };

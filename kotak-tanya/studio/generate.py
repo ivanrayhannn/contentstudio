@@ -148,14 +148,14 @@ def api_generate():
     j = request.get_json(silent=True) or {}; w = ws(); pid = g.project["id"]
     with DB.session() as s:
         sb = s.scalar(select(DB.Storyboard).where(DB.Storyboard.project_id == pid).order_by(desc(DB.Storyboard.version)).limit(1))
-        if not sb: return jsonify({"ok": False, "error": "susun storyboard dulu"}), 400
+        if not sb: return jsonify({"ok": False, "error": "buat storyboard dulu"}), 400
         sbd = {**sb.to_dict(), "scenes": [sc.to_dict() for sc in sb.scenes]}
         sl = s.get(DB.Storyline, sb.storyline_id) if sb.storyline_id else None; sbd["title"] = sl.title if sl else g.project["title"]
     if not sbd["scenes"]: return jsonify({"ok": False, "error": "storyboard kosong"}), 400
     if msg := JOBS.blocking(pid, [t for t in DB.JOB_TYPES if t != "claude"]): return jsonify({"ok": False, "error": msg}), 409
     ep = j.get("ep") if w.has_episode(j.get("ep") or "") else w.next_ep()
     w.ep_dir(ep).mkdir(exist_ok=True)   # pesan nomornya sekarang: video dari Claude bisa tiba selama job ini antre
-    jid = JOBS.enqueue(g.user.id, pid, "generate", f"generate video {ep} (storyboard v{sbd['version']})", generate_job(pid, g.user.id, w, g.project, sbd, ep), lane="cpu", on_abort=lambda _: next(w.ep_dir(ep).iterdir(), None) or w.ep_dir(ep).rmdir())
+    jid = JOBS.enqueue(g.user.id, pid, "generate", f"buat video {ep}", generate_job(pid, g.user.id, w, g.project, sbd, ep), lane="cpu", on_abort=lambda _: next(w.ep_dir(ep).iterdir(), None) or w.ep_dir(ep).rmdir())
     touch_project("video"); return jsonify({"ok": True, "job": jid, "ep": ep})
 
 # ---------- video unggahan → episode berlatar video ----------
@@ -198,7 +198,7 @@ def api_video_upload():
         def urung(_):   # videonya tetap tersimpan, hanya episodenya yang tidak jadi
             with DB.session() as s:
                 if v := s.get(DB.Video, vid): v.ep = ""
-        jid = JOBS.enqueue(g.user.id, pid, "upload", f"siapkan episode dari video {title}", run, lane="cpu", on_abort=urung)
+        jid = JOBS.enqueue(g.user.id, pid, "upload", f"siapkan video {title}", run, lane="cpu", on_abort=urung)
     else: jid = None
     touch_project("video")
     return jsonify({"ok": True, "video_id": vid, "ep": ep, "job": jid, **info})

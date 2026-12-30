@@ -1,4 +1,4 @@
-// Form profil suara per provider (espeak | edge | elevenlabs | recording) — dipakai di tab Profil suara dan override per baris.
+// Form profil suara per provider (espeak | edge | elevenlabs | recording) — dipakai di tab Suara dan suara khusus per baris.
 // Bentuk profil: { label, provider, espeak:{...}, edge:{...}, elevenlabs:{...} } (lihat studio/tts.py).
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let PROV = {};  // info dari /api/tts/providers
@@ -9,13 +9,13 @@ export const PROVIDER_ORDER = ['espeak', 'edge', 'elevenlabs', 'recording'];
 
 export function providerSelect(value, { name = 'provider' } = {}) {
   return `<select data-f="${name}" class="prov-sel">${PROVIDER_ORDER.filter((k) => PROV[k]).map((k) => {
-    const p = PROV[k]; return `<option value="${k}" ${k === value ? 'selected' : ''} ${p.available ? '' : 'class="off"'}>${esc(p.label)}${p.available ? '' : ' — ' + esc(p.note)}</option>`; }).join('')}</select>`;
+    const p = PROV[k]; return `<option value="${k}" ${k === value ? 'selected' : ''} ${p.available ? '' : 'class="off"'}>${esc(p.label)}${p.available ? '' : ', ' + esc(p.note)}</option>`; }).join('')}</select>`;
 }
 
 /** Field parameter untuk satu provider; nilai dari `params`. Setiap input punya data-prov & data-f agar mudah dibaca balik. */
 export function providerFields(prov, params = {}) {
   const info = PROV[prov]; if (!info) return '';
-  if (prov === 'recording') return `<div class="prov-note">Pembicara ini diisi rekaman manusia: unggah per baris (tombol Rekaman) atau sekaligus lewat tab <b>Rekaman batch</b>. Tidak ada TTS.</div>`;
+  if (prov === 'recording') return `<div class="prov-note">Memakai rekaman sendiri. Unggah per baris, atau sekaligus di tab <b>Rekaman</b>.</div>`;
   return `<div class="prov-fields">` + info.fields.map(([key, label, type, min, max, step]) => {
     const val = params[key] ?? '';
     if (type === 'select') {
@@ -49,7 +49,6 @@ export function profileBadge(p) {
 
 export function keyBox() {
   const el = PROV.elevenlabs; if (!el) return '';
-  return `<div class="keybox"><b>Kunci API ElevenLabs</b> <span class="keystate ${el.key_set ? 'ok' : ''}">${el.key_set ? '● tersimpan' : '○ belum ada'}</span>
-    <div class="row"><input type="password" id="elKey" placeholder="${el.key_set ? 'ganti kunci…' : 'tempel kunci xi-api-key'}" autocomplete="off"><button id="btnSaveKey" class="small">Simpan kunci</button>${el.key_set ? '<button id="btnDelKey" class="small danger">Hapus</button>' : ''}</div>
-    <small>Disimpan di <code>studio/.secrets.json</code> (di-ignore git, chmod 600) — bukan di repo. Bisa juga lewat variabel lingkungan <code>ELEVENLABS_API_KEY</code>.</small></div>`;
+  return `<div class="keybox"><div class="row"><b>Kunci ElevenLabs</b> <span class="keystate ${el.key_set ? 'ok' : ''}">${el.key_set ? 'tersimpan' : 'belum ada'}</span></div>
+    <div class="row"><input type="password" id="elKey" placeholder="${el.key_set ? 'Isi untuk mengganti' : 'Tempel kunci di sini'}" autocomplete="off"><button id="btnSaveKey">Simpan</button>${el.key_set ? '<button id="btnDelKey" class="ghost danger">Hapus</button>' : ''}</div></div>`;
 }

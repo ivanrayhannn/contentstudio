@@ -36,8 +36,8 @@ def record_version(video_id, label, path, job_id=None):
         for old in s.scalars(select(DB.VideoVersion).where(DB.VideoVersion.video_id == video_id, DB.VideoVersion.label == label)): s.delete(old)
         vv = DB.VideoVersion(video_id=video_id, label=label, path=rel(path), job_id=job_id, **info); s.add(vv); s.flush(); return vv.id
 
-LABELS = {"silent": "render tanpa suara", "clean": "pratinjau bersih (tanpa subtitle)", "clean_mix": "pratinjau bersih + audio",
-          "studio_mix": "render + mix studio", "final": "final (siap publish)", "upload": "unggahan", "import": "impor"}
+LABELS = {"silent": "video, belum ada audio", "clean": "pratinjau, belum ada audio", "clean_mix": "pratinjau",
+          "studio_mix": "video dengan audio terakhir", "final": "video final", "upload": "unggahan", "import": "impor"}
 
 def list_for_project(project_id):
     with DB.session() as s:

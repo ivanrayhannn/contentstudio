@@ -132,7 +132,7 @@ def storyline_generate(pid):
         except AI.AIError as e: raise JOBS.JobError(str(e))
         ctx.progress(90); sid, ver = _save_storyline(pid, res, res["engine"]); ctx.log(f"storyline v{ver}: {len(res['beats'])} babak")
         return {"storyline_id": sid, "version": ver, "tokens_used": res["tokens"]}
-    jid = JOBS.enqueue(g.user.id, pid, "storyline", "susun storyline", run, lane="io")
+    jid = JOBS.enqueue(g.user.id, pid, "storyline", "buat storyline", run, lane="io")
     return jsonify({"ok": True, "job": jid})
 
 @bp.put("/api/p/<pid>/storyline")
@@ -164,7 +164,7 @@ def _save_storyboard(pid, storyline_id, scenes, engine):
 def storyboard_generate(pid):
     with DB.session() as s:
         project = _project_or_404(s, pid).to_dict(); sl = _latest_storyline(s, pid)
-    if not sl: return jsonify({"ok": False, "error": "susun storyline dulu"}), 400
+    if not sl: return jsonify({"ok": False, "error": "buat storyline dulu"}), 400
     sl_data = {"title": sl["title"], "summary": sl["summary"], "beats": [{"label": b["label"], "content": b["content"], "duration": b["duration_estimate"]} for b in sl["beats"]]}
     def run(ctx):
         ctx.log(f"mesin: {AI.engine()} · storyline v{sl['version']}"); ctx.progress(10)
@@ -172,7 +172,7 @@ def storyboard_generate(pid):
         except AI.AIError as e: raise JOBS.JobError(str(e))
         ctx.progress(90); sid, ver = _save_storyboard(pid, sl["id"], res["scenes"], res["engine"]); ctx.log(f"storyboard v{ver}: {len(res['scenes'])} adegan")
         return {"storyboard_id": sid, "version": ver, "tokens_used": res["tokens"]}
-    jid = JOBS.enqueue(g.user.id, pid, "storyboard", "susun storyboard", run, lane="io")
+    jid = JOBS.enqueue(g.user.id, pid, "storyboard", "buat storyboard", run, lane="io")
     return jsonify({"ok": True, "job": jid})
 
 @bp.put("/api/p/<pid>/storyboard")

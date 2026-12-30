@@ -1,23 +1,17 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><title>Job — KOTAK TANYA Studio</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/icons.css">
-<style>@font-face{font-family:'Baloo2';src:url('/assets/fonts/Baloo2-ExtraBold.ttf');font-weight:800}</style></head>
-<body class="page-jobs">
-<header>
-  <div class="brand"><a href="/" class="crumb" title="Ruang Cerita">?</a><a class="crumb-link" href="/"><i class="ic ic-home"></i>Ruang Cerita</a> <b>Job</b> <span class="sub">pekerjaan yang berjalan</span></div>
+<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/icons.css"></head>
+<body>
+<header class="bar">
+  <a class="logo" href="/" aria-label="Proyek">?</a><nav class="crumbs" aria-label="Lokasi"><a href="/">Proyek</a><b>Job</b></nav>
   <div class="tools"><span id="userMenu" class="user-menu"></span></div>
 </header>
-<main class="home">
-  <section class="panel">
-    <div class="panel-head"><h2>Sedang dikerjakan</h2></div>
-    <p class="lead">Job yang dijeda memberi giliran ke job berikutnya. Selama masih ada job di sini, pembaruan aplikasi di server ditunda.</p>
-    <div id="active" class="joblist"></div>
-  </section>
-  <section class="panel">
-    <div class="panel-head"><h2>Riwayat</h2><button id="btnClear" class="small danger" hidden><i class="ic ic-trash"></i>Hapus semua riwayat</button></div>
-    <p class="lead">Menghapus riwayat hanya menghapus catatannya. Video dan proyeknya tetap ada.</p>
-    <div id="past" class="joblist"></div>
+<main class="page">
+  <div class="page-head"><h1>Job</h1></div>
+  <section class="panel"><div id="active" class="list"></div></section>
+  <section class="panel" id="pPast" hidden>
+    <div class="panel-head"><h2>Riwayat</h2><button id="btnClear" class="small ghost danger">Hapus riwayat</button></div>
+    <div id="past" class="list"></div>
   </section>
 </main>
-<dialog id="dlgConfirm" class="dlg"><form method="dialog"><h3 id="cfTitle">Yakin?</h3><p id="cfText"></p><div class="row end"><button value="cancel">Batal</button><button value="ok" class="primary">Lanjut</button></div></form></dialog>
 <script type="module" src="/static/jobs.js"></script>
 </body></html>

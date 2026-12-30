@@ -11,7 +11,7 @@ const scoped = (p) => (PID && /^\/(vo|sfx|media)\//.test(p) ? `/p/${PID}${p}` : 
 export const url = (p) => (STATIC && p.startsWith('/') ? BASE + p : scoped(p));
 const apiPath = (p) => (PID && p.startsWith('/api/') && !/^\/api\/(p|auth|projects|jobs|ai|youtube)\b/.test(p) ? `/api/p/${PID}${p.slice(4)}` : p);
 export const apiUrl = (p) => apiPath(p);
-export const STATIC_MSG = 'Mode demo statis: aksi ini butuh server studio. Jalankan `studio/.venv/bin/python studio/app.py` di komputer Anda.';
+export const STATIC_MSG = 'Ini demo. Aksi ini butuh server studio.';
 
 export async function api(path, opt = {}) {
   if (STATIC) {

@@ -2,6 +2,7 @@
 const $ = (s, r = document) => r.querySelector(s); const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 import { api } from './net.js';
+import { ask } from './ui.js';
 
 /** Kumpulkan File dari drop: zip langsung; folder ditelusuri (webkitGetAsEntry) dan tiap file diberi jalur relatifnya. */
 async function filesFromDrop(dt) {
@@ -37,12 +38,12 @@ export function initManage({ onEpisodesChanged, onOpen, toast, currentEp }) {
       const vo = `${e.vo_in_package.length} di paket${e.vo_reuse.length ? `, ${e.vo_reuse.length} dari proyek` : ''}${e.vo_missing.length ? `, <b class="warn">${e.vo_missing.length} hilang</b>` : ''}`;
       const sfx = `${e.sfx} dipakai${e.sfx_new.length ? `, ${e.sfx_new.length} baru` : ''}${e.sfx_missing.length ? `, <b class="warn">${e.sfx_missing.length} tidak ada</b>` : ''}`;
       const target = e.exists ? nextFree++ : null;
-      const status = e.exists ? `<span class="badge warn">sudah ada</span> <select data-mode="${i}"><option value="renumber">impor sebagai nomor baru</option><option value="overwrite">timpa ${esc(e.ep)}</option></select> <input type="number" min="1" max="99" value="${target}" data-target="${i}" style="width:64px" title="nomor episode tujuan">` : `<span class="badge rec">baru</span>`;
+      const status = e.exists ? `<span class="badge warn">sudah ada</span> <select data-mode="${i}"><option value="renumber">impor sebagai nomor baru</option><option value="overwrite">timpa ${esc(e.ep)}</option></select> <input type="number" min="1" max="99" value="${target}" data-target="${i}" title="nomor episode tujuan">` : `<span class="badge good">baru</span>`;
       return `<tr><td><input type="checkbox" data-sel="${i}" checked></td><td><b>${esc(e.ep)}</b>${e.has_scene ? '' : ' <span class="badge warn" title="tanpa scene.js/index.html: tidak bisa dirender">tanpa scene</span>'}</td><td>${esc(e.title)}</td><td>${e.lines}</td><td>${vo}</td><td>${sfx}</td><td>${status}</td></tr>`; }).join('')}</tbody></table>`
       : `<p class="warn">Tidak ada <code>epNN/timeline.json</code> di unggahan (${stage.files} file dikenali). Pastikan zip/folder berisi folder episode seperti <code>ep02/</code>.</p>`;
     $('#impShared').innerHTML = stage.shared.length ? `<details ${stage.shared.some((s) => s.status !== 'same') ? 'open' : ''}><summary>Pustaka bersama di paket (${stage.shared.filter((s) => s.status !== 'same').length} berbeda dari proyek)</summary>
       <p class="hint">lib/, render.js, mix.js, skrip audio dipakai SEMUA episode. Episode produksi belakangan biasanya butuh pustaka versi terbarunya; salinan lama disimpan sebagai <code>*.sebelum-impor</code>.</p>
-      ${stage.shared.map((s) => `<label class="inline"><input type="checkbox" data-shared="${esc(s.path)}" ${s.status === 'same' ? 'disabled' : 'checked'}> <code>${esc(s.path)}</code> <span class="badge ${s.status === 'same' ? 'dim' : s.status === 'new' ? 'rec' : 'warn'}">${{ same: 'sama', new: 'baru', changed: 'berbeda' }[s.status]}</span></label>`).join('')}</details>` : '';
+      ${stage.shared.map((s) => `<label class="check"><input type="checkbox" data-shared="${esc(s.path)}" ${s.status === 'same' ? 'disabled' : 'checked'}> <code>${esc(s.path)}</code> <span class="badge ${s.status === 'same' ? '' : s.status === 'new' ? 'good' : 'warn'}">${{ same: 'sama', new: 'baru', changed: 'berbeda' }[s.status]}</span></label>`).join('')}</details>` : '';
     $('#impGo').disabled = !eps.some((e) => !e.error);
     $('#impEpisodes').onchange = (e) => { const i = e.target.dataset.mode; if (i != null) { const inp = $(`[data-target="${i}"]`); inp.disabled = e.target.value === 'overwrite'; } };
   }
@@ -71,7 +72,7 @@ export function initManage({ onEpisodesChanged, onOpen, toast, currentEp }) {
   // ---------- episode baru ----------
   async function openNew(list) {
     const { number } = await api('/api/episodes/next-free'); $('#newNum').value = number; $('#newTitle').value = '';
-    $('#newTemplate').innerHTML = '<option value="">(kosong — tanpa scene, hanya audio/subtitle)</option>' + list.map((e) => `<option value="${esc(e.id)}" ${e.id === currentEp() ? 'selected' : ''}>${esc(e.id)} — ${esc(e.title)}</option>`).join('');
+    $('#newTemplate').innerHTML = '<option value="">Tidak ada, hanya audio dan subtitle</option>' + list.map((e) => `<option value="${esc(e.id)}" ${e.id === currentEp() ? 'selected' : ''}>${esc(e.id)}, ${esc(e.title)}</option>`).join('');
     dlgNew.showModal(); $('#newTitle').focus();
   }
   $('#newGo').onclick = async (e) => {
@@ -83,8 +84,8 @@ export function initManage({ onEpisodesChanged, onOpen, toast, currentEp }) {
 
   // ---------- hapus ----------
   async function remove(ep, title) {
-    if (!confirm(`Hapus ${ep} "${title}"? Folder ${ep}/ akan dihapus (render, dokumen, timeline).`)) return null;
-    const withAudio = confirm(`Hapus juga file VO ${ep} di audio/vo/ yang tidak dipakai episode lain?\nOK = ya, hapus audionya · Batal = simpan audionya`);
+    const a = await ask(`Hapus ${ep} "${title}"?`, 'Naskah dan rendernya dihapus permanen. Audio tiap baris boleh ikut dihapus atau disimpan.', { ok: 'Hapus semua', alt: 'Simpan audionya', danger: true }); if (!a) return null;
+    const withAudio = a === 'ok';
     const r = await api(`/api/episodes/${ep}?with_audio=${withAudio ? 1 : 0}`, { method: 'DELETE' }); toast(`${ep} dihapus${r.removed_vo.length ? ` (+${r.removed_vo.length} VO)` : ''}`); onEpisodesChanged(r.episodes); return r;
   }
 

@@ -1,4 +1,6 @@
 // Dipakai semua halaman: fetch JSON, toast, penjaga login, format kecil.
+import { ask } from './ui.js';
+export { ask };
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,7 +27,10 @@ export async function requireUser() {
 
 export function userMenu(user) {
   const el = $('#userMenu'); if (!el) return;
-  el.innerHTML = `<a class="btn small" href="/jobs" id="navJobs" title="Job: pantau, jeda, atau batalkan pekerjaan"><i class="ic ic-log"></i><span class="tx">Job</span><span class="count" id="navJobsN" hidden></span></a>${user.is_admin && location.pathname !== '/admin' ? '<a class="btn small" href="/admin" title="Panel admin: manajemen pengguna"><i class="ic ic-settings"></i><span class="tx">Admin</span></a>' : ''}<span class="who" data-initial="${esc((user.name || user.email).trim()[0]?.toUpperCase())}" title="${esc(user.name || '')} (${esc(user.email)})">${esc(user.name || user.email)}</span><button id="btnLogout" class="small" title="Keluar"><i class="ic ic-logout"></i><span class="tx">Keluar</span></button>`;
+  const name = user.name || user.email;
+  el.innerHTML = `<a class="btn small ghost" href="/jobs" id="navJobs">Job<span class="count" id="navJobsN" hidden></span></a>
+    <button class="avatar" popovertarget="mUser" aria-label="Akun ${esc(name)}">${esc(name.trim()[0]?.toUpperCase())}</button>
+    <div class="menu" id="mUser" popover><div class="id"><b class="who">${esc(name)}</b><small>${esc(user.email)}</small></div>${user.is_admin ? '<a href="/admin">Panel admin</a>' : ''}<button id="btnLogout">Keluar</button></div>`;
   $('#btnLogout').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.href = '/login'; };
   countJobs(); setInterval(() => { if (!document.hidden) countJobs(); }, 15000);
 }
@@ -35,24 +40,36 @@ export async function countJobs(n) {
 }
 
 // ---------- job ----------
-export const JOB_TEXT = { queued: 'antre', running: 'berjalan', paused: 'dijeda', done: 'selesai', failed: 'gagal', canceled: 'dibatalkan' };
+export const JOB_TEXT = { queued: 'Antre', running: 'Berjalan', paused: 'Dijeda', done: 'Selesai', failed: 'Gagal', canceled: 'Dibatalkan' };
+const JOB_TONE = { queued: '', running: 'run', paused: 'warn', done: 'good', failed: 'bad', canceled: '' };
+export const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const jobActive = (j) => ['queued', 'running', 'paused'].includes(j.status);
-/** Tombol sesuai status: jeda/lanjut + batal selama aktif, hapus setelah berakhir. */
-export function jobButtons(j, { remove = true } = {}) {
-  const b = (act, icon, text, cls = '') => `<button class="small ${cls}" data-job="${j.id}" data-act="${act}"><i class="ic ic-${icon}"></i>${text}</button>`;
-  if (!jobActive(j)) return remove ? b('remove', 'trash', 'Hapus', 'danger') : '';
-  const pause = j.job_type === 'claude' ? '' : j.status === 'paused' ? b('resume', 'play', 'Lanjutkan') : b('pause', 'pause', 'Jeda');
-  return pause + b('cancel', 'x', 'Batalkan', 'danger');
+export const sessionLink = (j) => (/^https:\/\/claude\.ai\//.test(j.result?.session_url || '') ? `<a href="${esc(j.result.session_url)}" target="_blank" rel="noreferrer">Buka sesi Claude</a>` : '');
+const secs = (a, b) => (new Date(b) - new Date(a)) / 1000;
+/** Satu job, sama di menu Job dan di halaman proyek. Jeda/lanjut + batal selama aktif, hapus setelah berakhir. */
+export function jobCard(j, { now = Date.now(), project = false, logOpen = false } = {}) {
+  const on = jobActive(j), claude = j.job_type === 'claude'; const last = j.last ?? (j.log || '').trimEnd().split('\n').pop();
+  const b = (act, text, cls = '') => `<button class="small ${cls}" data-job="${j.id}" data-act="${act}">${text}</button>`;
+  const acts = !on ? b('remove', '<i class="ic ic-trash"></i>', 'icon ghost').replace('<button', '<button title="Hapus dari riwayat" aria-label="Hapus dari riwayat"') : (claude ? '' : j.status === 'paused' ? b('resume', 'Lanjutkan') : b('pause', 'Jeda')) + b('cancel', 'Batalkan', 'ghost danger');
+  const took = j.started_at && j.finished_at ? secs(j.started_at, j.finished_at) : 0;
+  const meta = [sessionLink(j), project && j.project_title ? `<a href="/p/${j.project_id}">${esc(j.project_title)}</a>` : '',
+    ...(j.status === 'queued' ? ['Menunggu giliran'] : on ? [`${fmtDur(Math.max(0, secs(j.started_at, now)))}`, esc(last)] : [fmtDate(j.finished_at || j.created_at), took >= 1 ? fmtDur(took) : '', j.error && (j.status === 'failed' || claude) ? `<span class="bad">${esc(j.error)}</span>` : ''])].filter(Boolean);
+  return `<article class="job ${j.status}" id="${j.id}">
+    <div class="job-head"><b>${esc(cap(j.name))}</b><span class="badge ${JOB_TONE[j.status]}">${JOB_TEXT[j.status]}</span>${on && j.started_at ? `<span class="pct">${j.progress || 0}%</span>` : ''}</div>
+    <div class="job-meta">${meta.join(' · ')}</div><div class="job-acts">${acts}</div>
+    ${on && j.started_at ? `<div class="progress" role="progressbar" aria-valuenow="${j.progress || 0}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(j.name)}"><i style="width:${j.progress || 0}%"></i></div>` : ''}
+    ${j.log ? `<details data-log="${j.id}" ${logOpen ? 'open' : ''}><summary>Log</summary><pre>${esc(j.log)}</pre></details>` : ''}
+  </article>`;
 }
-/** Pasang sekali pada wadah; `ask(judul, teks)` → Promise<boolean>, `after()` dipanggil setelah aksi. */
-export function bindJobButtons(root, ask, after) {
+/** Pasang sekali pada wadah; `after(tindakan)` dipanggil setelah aksi. */
+export function bindJobButtons(root, after) {
   root.addEventListener('click', async (e) => {
-    const b = e.target.closest('[data-act]'); if (!b) return; const { job, act } = b.dataset;
-    if (act === 'cancel' && !(await ask('Batalkan job ini?', 'Yang sudah dikerjakan tidak bisa dilanjutkan. Video yang sudah jadi sebelumnya tidak berubah.'))) return;
+    const b = e.target.closest('[data-act][data-job]'); if (!b) return; const { job, act } = b.dataset;
+    if (act === 'cancel' && !(await ask('Batalkan job ini?', 'Yang sudah dikerjakan tidak bisa dilanjutkan. Video yang sudah jadi tidak berubah.', { ok: 'Batalkan job', danger: true }))) return;
     b.disabled = true;
     try { await api(`/api/jobs/${job}${act === 'remove' ? '' : `/${act}`}`, { method: act === 'remove' ? 'DELETE' : 'POST' }); }
     catch (err) { toast(err.message, 5000); }
-    b.disabled = false; countJobs(); after?.();
+    b.disabled = false; countJobs(); after?.(act);
   });
 }
 

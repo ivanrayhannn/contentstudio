@@ -13,6 +13,7 @@ PORT=${PORT:-5199}
 
 if [ -n "${FULL:-}" ]; then echo "== backend ujung-ke-ujung (dengan render) =="; KT_DATA="$TMP/data-full" "$PY" "$KT/studio/tests/backend_test.py"; "$PY" "$KT/studio/tests/jobs_test.py" --render; echo; fi
 
+echo "== sistem desain =="; "$PY" "$KT/studio/tests/design_test.py"; echo
 echo "== keamanan login & manage.py =="; "$PY" "$KT/studio/tests/security_test.py"; echo
 echo "== buat video dengan Claude =="; "$PY" "$KT/studio/tests/claude_test.py" 2>/dev/null; echo
 echo "== menu job =="; "$PY" "$KT/studio/tests/jobs_test.py"; echo
@@ -25,7 +26,7 @@ for i in $(seq 1 60); do curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null
 curl -sf "http://127.0.0.1:$PORT/api/health" >/dev/null || { echo "server tidak naik"; cat "$TMP/server.log"; exit 1; }
 echo "== UI editor =="
 STUDIO_URL="http://127.0.0.1:$PORT" STUDIO_PID="$PID" STUDIO_SID="$SID" KT_TMP="$TMP/data/ws/$PID" node "$KT/studio/tests/ui.test.mjs"
-echo; echo "== halaman login / ruang cerita / proyek =="
+echo; echo "== halaman login / daftar proyek / proyek =="
 STUDIO_URL="http://127.0.0.1:$PORT" KT_TMP="$TMP" ADMIN_EMAIL=demo@kotaktanya.local ADMIN_PASSWORD=demo12345 node "$KT/studio/tests/pages.test.mjs"
 
 # --- situs statis (GitHub Pages): proyek demo dari data sementara, dilayani di sub-jalur /contentstudio/ ---

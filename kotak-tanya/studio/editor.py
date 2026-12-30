@@ -468,7 +468,7 @@ def _render_job(w: Workspace, ep, kind, pid, label_final):
 @bp.post("/ep/<ep>/render")
 def api_render(ep):
     kind = request.args.get("kind", "final"); ep_dir(ep); touch_project("video")
-    jid = JOBS.enqueue(g.user.id, g.project["id"], "render", f"render {kind} {ep}", _render_job(ws(), ep, kind, g.project["id"], final_name(ep)), lane="cpu")
+    jid = JOBS.enqueue(g.user.id, g.project["id"], "render", f"render {'pratinjau' if kind == 'clean' else 'final'} {ep}", _render_job(ws(), ep, kind, g.project["id"], final_name(ep)), lane="cpu")
     return jsonify({"job": jid})
 
 @bp.post("/ep/<ep>/mix")
