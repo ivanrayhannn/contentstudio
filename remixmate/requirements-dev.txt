@@ -1,0 +1,20 @@
+# =============================================================================
+# AI RemixMate — Development / Testing Dependencies
+# =============================================================================
+# Install:  pip install -r requirements-dev.txt
+# =============================================================================
+
+-r requirements.txt          # include all production deps
+
+# --- Testing ---
+pytest==9.0.3
+pytest-asyncio==1.4.0      # for testing async FastAPI routes
+httpx==0.28.1               # starlette TestClient transport (fastapi.testclient imports it)
+
+# --- Code quality ---
+black==26.5.1               # formatter
+ruff==0.15.21                # fast linter (replaces flake8 + isort)
+mypy==2.2.0                # static type checker
+
+# --- Pre-commit hooks ---
+pre-commit==4.6.0

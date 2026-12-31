@@ -1,0 +1,105 @@
+# =============================================================================
+# AI RemixMate — Production Dependencies
+# =============================================================================
+# To install:  pip install -r requirements.txt
+# After that:  pip install -e .   (installs the remixmate package itself)
+# =============================================================================
+
+# --- Audio core ---
+librosa==0.11.0
+soundfile==0.13.1
+soxr==0.5.0.post1
+audioread==3.0.1
+
+# --- Stem separation ---
+# Invoked as `python -m demucs` (subprocess, never imported) by scripts/core/stems.py
+# for /stems/split and the auto-analyze path. Not on the generative request path.
+demucs==4.0.1
+
+# --- ML / embeddings ---
+torch==2.7.1
+torchaudio==2.7.1
+scikit-learn==1.7.1
+# transformers / safetensors / huggingface-hub moved to the `generative` extra
+# in pyproject.toml — only scripts/core/{model_manager,codec_tokens}.py import
+# them, and both are behind the flag-gated /ai/* routes (Phase 2).
+
+# --- Numerical / signal processing ---
+numpy==2.2.6
+scipy==1.16.0
+numba==0.61.2
+
+# --- Data ---
+pandas==2.3.1
+PyYAML==6.0.2
+
+# --- Audio metadata ---
+mutagen==1.47.0             # read/write audio metadata (ID3, MP4, etc.) — Serato GEOB cue export
+
+# --- Web / API (Phase 1 — backend) ---
+fastapi==0.141.1
+starlette==1.3.1            # pinned: 7 advisories fixed in 1.3.1; fastapi 0.141.1 allows >=0.46
+uvicorn[standard]==0.35.0
+python-multipart==0.0.31    # file upload support for FastAPI
+
+# --- Auth (Phase 4 — Supabase JWT) ---
+# scripts/api/auth.py verifies Supabase RS256 access tokens against the project
+# JWKS. Imported lazily and only exercised when REMIXMATE_AUTH_ENABLED is truthy,
+# so local single-user dev runs without a token. [crypto] pulls `cryptography`
+# for RS256.
+PyJWT[crypto]==2.13.0
+
+# --- Persistence (SQLAlchemy Core) ---
+# scripts/core/db.py builds one engine per store from a SQLite path, or one
+# shared engine from DATABASE_URL (postgresql+psycopg://...) when hosted.
+# psycopg is only imported by SQLAlchemy when a postgres URL is actually built,
+# so a SQLite-only install never loads it.
+SQLAlchemy==2.0.52
+psycopg[binary]==3.2.13
+
+# --- Progress / CLI ---
+tqdm==4.67.1
+click==8.3.3
+
+# --- Loudness / mastering (AI Studio per-stem LUFS analysis) ---
+pyloudnorm>=0.1.1              # ITU-R BS.1770-4 integrated loudness + true peak
+
+# Streamlit demo UI (streamlit, altair) is not deployed — see scripts/ui/.
+# Wordplay lyric matching (lyricsgenius, nltk) is a soft dependency of
+# scripts/core/wordplay.py; /setlist/wordplay degrades to score 0.0 without it.
+# Install either set explicitly when you want them:
+#   pip install streamlit altair          # local Streamlit UI
+#   pip install "ai-remixmate[wordplay]"   # Genius lyric transitions
+
+# --- Neural audio codecs (optional — install separately if you want DAC tokenization) ---
+# descript-audio-codec conflicts with streamlit's protobuf requirement and is
+# imported with a try/except fallback — all core features work without it.
+# To enable DAC tokenization:  pip install descript-audio-codec
+# See pyproject.toml [project.optional-dependencies] generative group.
+
+# --- VampNet (optional — inpainting via masked acoustic token modeling) ---
+# VampNet is NOT on PyPI. Install from source when needed:
+#   pip install git+https://github.com/hugofloresgarcia/vampnet
+# The inpainting pipeline degrades gracefully to cosine-interpolation fallback
+# if VampNet is not installed — all other AI Studio features work without it.
+
+# --- Utilities ---
+requests==2.33.0
+tenacity==9.1.2
+python-dateutil==2.9.0.post0
+packaging==25.0
+typing_extensions==4.14.1
+# Transitive, pinned for security fixes
+anyio==4.14.2
+msgpack==1.2.1
+
+# =============================================================================
+# MUSIC SOURCING
+# =============================================================================
+# The hosted product does not download audio on the request path. Its catalogue
+# is built by the operator ingest tool (python -m scripts.download) from
+# Creative-Commons / public-domain sources whose licence AND platform terms
+# permit download + derivatives: ccMixter, Internet Archive netlabels, and
+# (pending) Free Music Archive, Musopen. See scripts/core/license.py for the
+# publish gate and app/DEPLOYMENT_PLAN.md Phase 1 for the teardown.
+# =============================================================================

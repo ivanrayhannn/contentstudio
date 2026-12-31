@@ -25,11 +25,15 @@ if [ "${1:-}" = admin ]; then
   read -rp "Email admin: " EMAIL
   manage admin --email "$EMAIL"
   if [ -f "$VOICES_LAMA" ]; then manage import-episodes --email "$EMAIL" --voices "$VOICES_LAMA"; else manage import-episodes --email "$EMAIL"; fi
+  install -d -m 755 /etc/caddy/conf.d
   cat > /etc/caddy/Caddyfile.baru <<CADDY
 $DOMAIN {
 	encode gzip
 	reverse_proxy 127.0.0.1:5173
 }
+
+# Situs lain di VPS ini (mis. AI RemixMate di subdomain, deploy/remixmate-setup.sh)
+import /etc/caddy/conf.d/*.caddy
 CADDY
   caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile.baru >/dev/null 2>&1 || { echo "Konfigurasi Caddy tidak valid"; exit 1; }
   install -o root -g caddy -m 640 /etc/caddy/Caddyfile.baru /etc/caddy/Caddyfile
@@ -120,8 +124,9 @@ UNIT
 systemctl daemon-reload
 systemctl enable kotaktanya
 systemctl restart kotaktanya
+install -d -m 755 /etc/caddy/conf.d
 if ! grep -q 'reverse_proxy 127.0.0.1:5173' /etc/caddy/Caddyfile; then
-  printf '%s {\n\trespond "Situs sedang disiapkan" 503\n}\n' "$DOMAIN" > /etc/caddy/Caddyfile
+  printf '%s {\n\trespond "Situs sedang disiapkan" 503\n}\n\nimport /etc/caddy/conf.d/*.caddy\n' "$DOMAIN" > /etc/caddy/Caddyfile
 fi
 systemctl enable caddy
 systemctl restart caddy
