@@ -1,0 +1,129 @@
+# ============================================================
+#  AI RemixMate — .gitignore
+# ============================================================
+
+# ── Runtime data (large / user-specific, never commit) ──────
+library/
+archive/library/
+outputs/
+separated/
+runs/
+data/
+audio_input/
+audio_output/
+output/
+stems/
+lyrics/
+/models/
+Downloads/
+
+# ── Virtual environment ──────────────────────────────────────
+remix-env/
+.venv/
+.venv-old/
+.venv-new/
+catalog/
+catalog_data/
+library_quarantine/
+app/deploy/remixmate.env
+.streamlit/secrets.toml
+venv/
+env/
+
+# ── Python cache ─────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# ── Build / packaging ────────────────────────────────────────
+dist/
+build/
+*.egg-info/
+*.egg
+.eggs/
+
+# ── JavaScript dependencies ──────────────────────────────────
+node_modules/
+frontend/node_modules/
+
+# ── Test cache ───────────────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+tests/test_report.json
+
+# ── Editor & OS ──────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# ── Secrets / local config ───────────────────────────────────
+.env
+.env.*
+config.local.yaml
+*.pem
+*.key
+*.crt
+certs/*.pem
+certs/*.key
+certs/*.crt
+
+# ── Audio files (too large for git) ──────────────────────────
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.aiff
+*.aif
+*.m4a
+*.aac
+*.opus
+*.wma
+*.webm
+*.mp4
+
+# ── Embeddings / index caches ────────────────────────────────
+embeddings.json
+*.faiss
+*.index
+*.npy
+
+# ── Misc ─────────────────────────────────────────────────────
+*.log
+*.tmp
+pipeline.log
+github_files/
+.claude/
+AI_RemixMate_Launch_Plan.md
+
+# Vitest cache (feature lab runs vitest with a local cache dir)
+.vitest-cache/
+
+# Vite's config loader writes a throwaway compiled config on every dev/build start
+frontend/vite.config.ts.timestamp-*.mjs
+
+# Graphify local output, never pushed
+graphify-out
+
+# Git bundles never ship in the tree
+*.bundle
+
+# Tool caches and local agent state (never part of the public tree)
+.mypy_cache/
+.ruff_cache/
+*.db
+MEMORY.md
+.task/
+.fable/
+.archify/
